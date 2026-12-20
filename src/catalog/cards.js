@@ -1017,14 +1017,14 @@ export function initializeCatalogCards() {
   })], {
     grade: "2☆",
     negEnergyPay: true
-  }), state_catalog_cards.C("cupcake", "컵케이키", 120, "화상 연계", "없음.", [state_catalog_cards.S("flameMoth", "불나방", "R*", "대상이 화상이면 70D, 아니면 30D.", "enemy", [{
+  }), state_catalog_cards.C("cupcake", "컵케이키", 120, "화상 연계", "없음.", [state_catalog_cards.S("flameMoth", "캐러멜 토치", "R*", "대상이 화상이면 70D, 아니면 30D.", "enemy", [{
     type: "damage",
     amount: 30,
     targetStatusBonus: {
       status: "burn",
       amount: 40
     }
-  }], ["damage"]), state_catalog_cards.S("wingDust", "날개가루", "*", "대상의 화상 지속 +4턴. 화상이 없으면 효과 없음.", "enemy", [{
+  }], ["damage"]), state_catalog_cards.S("wingDust", "꺼지지 않는 초", "*", "대상의 화상 지속 +4턴. 화상이 없으면 효과 없음.", "enemy", [{
     type: "extendStatus",
     status: "burn",
     amount: 4
