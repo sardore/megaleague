@@ -508,7 +508,7 @@ function bossRaidPool() {
   for (const v of raw) {
     const id = String(v || ""),
       c = state_catalog_cards.CARDS.find(x => x.id === id);
-    if (!c || id === "timeora" || id === "red_timeora" || c.tags?.includes("zombie") || seen.has(id)) continue;
+    if (!c || id === "timeora" || id === "red_timeora" || seen.has(id)) continue;
     seen.add(id);
     out.push(id);
   }
