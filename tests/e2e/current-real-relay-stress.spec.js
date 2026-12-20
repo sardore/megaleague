@@ -136,7 +136,8 @@ async function formSlot(page, surface, group) {
     const card = el.closest('.card');
     const root = card?.parentElement;
     const cards = root ? [...root.children].filter(node => node.classList?.contains('card')) : [];
-    const rarity = [...(card?.querySelectorAll('.card-title-line .tiny') || [])].map(x => x.textContent || '').find(x => /☆/.test(x)) || '';
+    const rarity = card.querySelector(".tile-stars").getAttribute("aria-label");
+    if (!rarity) throw new Error("Missing tile grade");
     return {
       index: cards.indexOf(card),
       id: card?.dataset.cardId || null,

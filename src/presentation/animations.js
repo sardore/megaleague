@@ -861,16 +861,12 @@ export function playVisualsCoreBase() {
       }
       return;
     }
-    if (["deepTrioFx", "deepMindHeal", "deepMindChip", "vortexSwapFx"].includes(v.type)) {
+    if (["deepTrioFx", "deepMindChip", "vortexSwapFx"].includes(v.type)) {
       const actorEl = state_presentation_coordinates.battleEntityElement(v.uid),
         targetEl = v.targetUid ? state_presentation_coordinates.battleEntityElement(v.targetUid) : actorEl;
       if (!arena || !actorEl) return;
       const from = state_presentation_coordinates.VfxCoordinateOwner.point(arena, actorEl),
         to = state_presentation_coordinates.VfxCoordinateOwner.point(arena, targetEl || actorEl);
-      if (v.type === "deepMindHeal") {
-        visualNode(targetEl, "float-num deepmind-heal", `+${v.amount || 10}`, 900);
-        return;
-      }
       if (v.type === "deepMindChip") {
         let chip = visualNode(arena, "abigate-energy-chip", `${v.color || ""}½`, 900);
         positionFx(chip, to);
@@ -916,7 +912,6 @@ export function playVisualsCoreBase() {
             TimerManager.setTimeout(() => {
               const arr = visualNode(arena, "eterna-heal-arrival", "", 900);
               positionFx(arr, dest);
-              visualNode(allyEl, "float-num heal", `+${Math.round(result.amount || 0)}`, 900);
             }, 620);
           }
           if (v.rTargetUid) {
@@ -979,8 +974,7 @@ export function playVisualsCoreBase() {
       if (actionSkillHasEffect(v, "suctionPad")) {
         let r = visualNode(arena, "eterna-r-rise", "R", 1000);
         positionFx(r, to);
-        if (v.allied) visualNode(targetEl, "float-num direct-hp", "-20", 900);
-      } else if (actionSkillHasEffect(v, "toxiousUnseal")) visualNode(actorEl, "float-num direct-hp", "-20", 900);
+      }
       return;
     }
     if (v.type === "grandWave") {
@@ -1037,8 +1031,6 @@ export function playVisualsCoreBase() {
         cloud?.style.setProperty("--cloud-rot", `${k * 29 - 40}deg`);
         if (cloud) cloud.style.animationDelay = `${k * 95}ms`;
       });
-      if (v.extraR) visualNode(target, "float-num damage", `+${30 * v.extraR}D`, 900);
-      if (v.extraW && !v.healBlocked) visualNode(el, "float-num heal", `HP +${v.healed}`, 900);
       return;
     }
     if (v.type === "mutualEnergyTrade") {

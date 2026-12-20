@@ -159,12 +159,6 @@ export function playFoxStrikeVisual(v) {
       ring.style.left = `${to.x}px`;
       ring.style.top = `${to.y}px`;
     }
-    const shownDamage = Math.max(0, combatInt(v.amount || 0));
-    const pop = visualNode(arena, `fox-strike-pop${v.enhanced ? " enhanced" : ""}`, `${shownDamage}D`, 900);
-    if (pop) {
-      pop.style.left = `${to.x}px`;
-      pop.style.top = `${to.y - 30}px`;
-    }
   }, 190);
 }
 

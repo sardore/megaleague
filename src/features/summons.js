@@ -8,7 +8,7 @@ import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "../engine/actions.js";
 import { applyStatus, dealDamage, findUnit, nonAttackDamage, queueVisual, teamOf, traitsActive } from "../engine/combat.js";
 import { cloneRngForPreview, drawRandomEnergyColor, naturalColors, registerScheduledAction } from "../engine/effects.js";
-import { allEnergy, bestEnergyReplacementPlan, canPayAction, energyStore, gainEnergy, notifyReactiveEnergyMutation, status, totalEnergy } from "../engine/energy.js";
+import { allEnergy, bestEnergyReplacementPlan, canPayAction, spendPaymentPlan, energyStore, gainEnergy, notifyReactiveEnergyMutation, status, totalEnergy } from "../engine/energy.js";
 import { card, cardCapability, cardHasCapability, firstSkillByEffect, makeUnit, registerRuntimeSkillContainer, skillIdByEffect, skillIdByEffectGlobal, state_engine_entities } from "../engine/entities.js";
 import { advanceDualOrEnd } from "../engine/execution.js";
 import { clearColorEnergy, colorAmount, energyStoresWithLabels, grantEnergyWithDiscard } from "./character-rules.js";
@@ -120,7 +120,8 @@ export function targetRef(g, t, u) {
 }
 export function makeSummon(g, t, owner, type) {
   const def = state_features_summons.SUMMON_DEFS[type],
-    u = makeUnit(owner.card, `sm-${type}-${g.turnSerial}-${Math.random().toString(36).slice(2, 7)}`);
+    serial = (g._summonSerial || 0) + 1,
+    u = makeUnit(owner.card, `sm-${type}-${g.turnSerial}-${serial}`);
   u.card = type;
   u.name = def.name;
   u.hp = u.maxHp = def.maxHp;
@@ -132,7 +133,7 @@ export function makeSummon(g, t, owner, type) {
   u.dead = false;
   u.isSummon = true;
   u.ownerUid = owner.uid;
-  u.summonSerial = g._summonSerial = (g._summonSerial || 0) + 1;
+  u.summonSerial = g._summonSerial = serial;
   u.deathBaseline = g.teams[t].deathSerial || 0;
   return u;
 }
@@ -308,6 +309,25 @@ export function vortexSlotIdentity(ref) {
   if (!ref || !Number.isInteger(Number(ref.index))) return "";
   return `${ref.uid}:${ref.actor || "main"}:${Number(ref.index)}`;
 }
+export function validVortexSwaps(g, actor, action, plan) {
+  const pairs = action.vortexSwaps;
+  if (!Array.isArray(pairs)) return false;
+  const slots = new Map();
+  for (const uid of action.vortexTargets) {
+    const unit = findUnit(g, uid);
+    if (!unit || unit.dead) return false;
+    for (const slot of vortexEnergySlots(unit, actor, plan)) slots.set(vortexSlotIdentity(slot), slot);
+  }
+  for (const pair of pairs) {
+    if (!Array.isArray(pair) || pair.length !== 2) return false;
+    const [a, b] = pair.map(vortexSlotIdentity);
+    const left = slots.get(a), right = slots.get(b);
+    if (!left || !right || left.uid === right.uid || left.c === right.c) return false;
+    slots.delete(a);
+    slots.delete(b);
+  }
+  return true;
+}
 export function applyRestrictedVortex(g, actor, action) {
   const ids = action?.vortexTargets || [];
   if (ids.length !== 2 || ids[0] === ids[1]) return 0;
@@ -365,7 +385,12 @@ export function resolveVoltageBurst(g, t, u, target, skill, sim = false) {
   u.scheduledAction = null;
   return d;
 }
-export function vortexEnergySlots(u) {
+// UI, AI, 실행 모두 지불이 끝난 뒤의 슬롯을 기준으로 선택한다.
+export function vortexEnergySlots(u, actorUnit, paymentPlan) {
+  if (u.uid === actorUnit?.uid && paymentPlan) {
+    u = { ...u, energy: u.energy.map(e => ({ ...e })) };
+    spendPaymentPlan(u, paymentPlan);
+  }
   const out = [];
   for (const {
     actor,
@@ -501,7 +526,6 @@ export function playJcVisual(v) {
     TimerManager.setTimeout(() => {
       const core = visualNode(arena, 'jc-fx voltage-core', '', 1200);
       positionFx(core, to);
-      visualNode(state_presentation_coordinates.battleEntityElement(v.targetUid), 'float-num status-pop', `${v.amount}D`, 900);
     }, 360);
     return;
   }

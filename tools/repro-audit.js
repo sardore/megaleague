@@ -11,7 +11,7 @@ const server=http.createServer(async(req,res)=>{
   try{res.end(await fs.readFile('.'+req.url.split('?')[0]));}catch{res.statusCode=404;res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});let passed=0;
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
 await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.Megaleague&&window.wellerFixture);
 const r=await page.evaluate(()=>{const M=Megaleague,out={};
@@ -45,5 +45,80 @@ const r=await page.evaluate(()=>{const M=Megaleague,out={};
  // 6 불법 행동: 코스트 없는 기술 / 남의 슬롯
  {const g=mk(['mole','turtle','boar','hermit'],['boar','turtle','mole','hermit']);const u=g.teams.P.field[0];u.energy=[];
   const ok=M.execute(g,'P',0,{type:'skill',skill:'pierce',target:{team:'A',slot:0},costOverride:''});out.costOverrideForge={ok,targetHp:g.teams.A.field[0].hp};}
+ // 처치 전용 공격은 확률·실제 판정·반사·보호막·통계까지 함께 확인한다.
+ const {combat,energy}=probe;
+ const battle=(attacker,defender,ally='mole')=>{
+   const g=mk([attacker,'turtle','boar','hermit'],[defender,ally,'turtle','boar']);
+   const u=g.teams.P.field[0], t=g.teams.A.field[0];
+   zero(t); t.shield=0;
+   return {g,u,t};
+ };
+ out.lethal=[];
+ for(const hp of [55,56]){
+   const {g,u,t}=battle('axshrimp','hermit','silvrae');
+   const guard=g.teams.A.field[1], shield=100, old=u.hp;guard.shield=shield;
+   t.hp=hp;
+   const effect={amount:110,crit:0,failUnlessDefeat:true};
+   const sk={id:'axeChop',name:'도끼질'};
+   const prediction=combat.damageRange(g,u,t,effect,sk).defeatChance;
+   const dealt=combat.dealDamage(g,u,t,effect,sk);
+   out.lethal.push({prediction,dead:t.dead,hp:t.hp,redirect:shield-guard.shield,reflect:old-u.hp,dealt});
+ }
+ {
+   const {g,u,t}=battle('axshrimp','weller');
+   t.hp=10;
+   combat.dealDamage(g,u,t,{amount:110,failUnlessDefeat:true},{id:'axeChop',name:'도끼질'});
+   out.grave={hp:t.hp,used:!!t.graveUpConsumed};
+ }
+ {
+   const {g,u,t}=battle('mole','boar');
+   t.hp=100;t.hpProtectionBarriers=[{amount:30},{amount:40}];
+   combat.applyResolvedDamagePacket(g,u,t,50);
+   out.layers=[t.hp,t.hpProtectionBarriers.map(x=>x.amount),u.damageDealt,t.damageTaken];
+ }
+ out.crit=[0,-10].map(attackMod=>{
+   const {g,u,t}=battle('stareel','boar');u.attackMod=attackMod;t.hp=200;
+   return combat.dealDamage(g,u,t,{amount:70,forceCritical:true},{id:'whip',name:'전기채찍'});
+ });
+ {
+   const {g,u,t}=battle('yggdrasil','hermit','flappis'), old=u.hp;
+   combat.dealProportionalDamage(g,u,t,'cur',.33,{id:'lifeBurst',name:'라이프버스트'});
+   out.reactions=[old-u.hp,energy.totalEnergy(g.teams.A.field[1])];
+ }
+ {
+   const {g,u,t}=battle('mole','boar');
+   u.energy=[{c:'R',a:2}];M.prepareCurrentTurn(g);
+   const legal=M.legalActions(g,'P',0).find(a=>a.skill==='pierce');
+   out.forged=[{costOverride:''},{copySkill:'whip',copyCard:'stareel'},{target:{...legal.target,uid:g.teams.A.bench[0].uid}},{targetUids:[g.teams.A.bench[0].uid]}].map(x=>!!probe.actions.admitLegalAction(g,'P',0,{...legal,...x}));
+   out.payment=M.execute(g,'P',0,{...legal,paymentPlan:{R:2,W:0,B:0}})&&energy.totalEnergy(u);
+ }
+ {
+   const {g,u}=battle('abigate','mole');
+   const ally=g.teams.P.field[1];
+   u.energy=[{c:'R',a:1},{c:'B',a:1}];ally.energy=[{c:'W',a:1}];M.prepareCurrentTurn(g);
+   const a=M.legalActions(g,'P',0).find(x=>x.skill==='abyssVortex'&&x.vortexTargets.includes(u.uid)&&x.vortexTargets.includes(ally.uid));
+   const cast=index=>M.execute(g,'P',0,{...a,paymentPlan:{R:0,W:0,B:1},vortexSwaps:[[{uid:u.uid,index},{uid:ally.uid,index:0}]]});
+   out.vortex=[cast(1),energy.totalEnergy(u),cast(0),u.energy[0]?.c,ally.energy[0]?.c];
+ }
  return out;});
-console.log(JSON.stringify(r,null,1));console.log('errors',errors);await browser.close();server.close();
+await browser.close();server.close();
+console.log(JSON.stringify(r,null,1));
+assert.deepEqual(errors,[]);
+for(const key of ['switchForge','benchTarget','benchTargetSeq','costOverrideForge'])assert.equal(r[key].ok,false,key);
+assert.deepEqual(r.axeBarrier,{ok:true,hp:85,barrier:85,dead:false});
+assert.deepEqual(r.axeShield,{ok:true,hp:60,shield:60,dead:false});
+assert.equal(r.axeSilvrae.dead,true);
+assert.equal(r.silStats.dealt,r.silStats.tTaken+r.silStats.silTaken);
+assert.deepEqual(r.overkill,{taken:10,dealt:10});
+assert.deepEqual(r.barrier,{hp:80,barrier:0,taken:70,dealt:70});
+assert.deepEqual(r.layers,[100,[20],50,50]);
+assert.deepEqual(r.lethal,[
+ {prediction:1,dead:true,hp:0,redirect:55,reflect:30,dealt:110},
+ {prediction:0,dead:false,hp:56,redirect:0,reflect:0,dealt:0}
+]);
+assert.deepEqual(r.grave,{hp:10,used:false});
+assert.deepEqual(r.crit,[105,105]);
+assert.deepEqual(r.reactions,[30,.5]);
+assert.deepEqual(r.forged,[false,false,false,false]);
+assert.equal(r.payment,0);
+assert.deepEqual(r.vortex,[false,2,true,'W','R']);

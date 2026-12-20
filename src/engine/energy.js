@@ -374,70 +374,43 @@ export function reqAcceptsCounts(r, c, u = null) {
   }
   return Math.floor(p.R + 1e-6) + Math.floor(p.W + 1e-6) + Math.floor(p.B + 1e-6) >= Number(r.any || 0);
 }
-export function findPaymentPlan(g, t, u, cost, actor = null, predicate = () => true) {
-  let r = transformedSkillReq(g, t, u, cost).req,
-    need = r.R + r.W + r.B + r.wb + (r.rb || 0) + r.any,
-    atoms = [];
+// 같은 색의 반 칸을 어느 순서로 골라도 남은 선택지가 같으면 한 번만 탐색한다.
+function visitPaymentPlans(g, t, u, cost, actor, visit) {
+  const req = transformedSkillReq(g, t, u, cost).req;
+  const need = req.R + req.W + req.B + req.wb + (req.rb || 0) + req.any;
+  const atoms = [];
   for (const e of energyStore(u, actor)) for (let x = 0; x < Math.round(e.a * 2); x++) atoms.push(e.c);
-  let chosen = {
-      R: 0,
-      W: 0,
-      B: 0
-    },
-    answer = null;
+  const chosen = { R: 0, W: 0, B: 0 }, seen = new Set();
   function dfs(i, left) {
-    if (answer) return;
-    if (left < -0.001) return;
-    if (i === atoms.length) {
-      if (Math.abs(left) < 0.001 && reqAcceptsCounts(r, chosen, u) && predicate(chosen)) answer = {
-        ...chosen
-      };
-      return;
-    }
-    let remaining = (atoms.length - i) * 0.5;
-    if (remaining + 1e-6 < left) return;
-    dfs(i + 1, left);
+    if (left < -0.001 || (atoms.length - i) * 0.5 + 1e-6 < left) return false;
+    const key = `${i}/${chosen.R}/${chosen.W}/${chosen.B}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    if (i === atoms.length) return Math.abs(left) < 0.001 && reqAcceptsCounts(req, chosen, u) && visit({ ...chosen });
+    if (dfs(i + 1, left)) return true;
     chosen[atoms[i]] += 0.5;
-    dfs(i + 1, left - 0.5);
+    const done = dfs(i + 1, left - 0.5);
     chosen[atoms[i]] -= 0.5;
+    return done;
   }
   dfs(0, need);
-  return answer;
+}
+export function findPaymentPlan(g, t, u, cost, actor = null, predicate = () => true) {
+  let result = null;
+  visitPaymentPlans(g, t, u, cost, actor, plan => {
+    if (!predicate(plan)) return false;
+    result = plan;
+    return true;
+  });
+  return result;
 }
 export function allPaymentPlans(g, t, u, cost, actor = null) {
-  let r = transformedSkillReq(g, t, u, cost).req,
-    need = r.R + r.W + r.B + r.wb + (r.rb || 0) + r.any,
-    atoms = [];
-  for (const e of energyStore(u, actor)) for (let x = 0; x < Math.round(e.a * 2); x++) atoms.push(e.c);
-  let chosen = {
-      R: 0,
-      W: 0,
-      B: 0
-    },
-    out = [],
-    seen = new Set();
-  function dfs(i, left) {
-    if (left < -0.001) return;
-    if (i === atoms.length) {
-      if (Math.abs(left) < 0.001 && reqAcceptsCounts(r, chosen, u)) {
-        let key = `${chosen.R}/${chosen.W}/${chosen.B}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          out.push({
-            ...chosen
-          });
-        }
-      }
-      return;
-    }
-    if ((atoms.length - i) * 0.5 + 1e-6 < left) return;
-    dfs(i + 1, left);
-    chosen[atoms[i]] += 0.5;
-    dfs(i + 1, left - 0.5);
-    chosen[atoms[i]] -= 0.5;
-  }
-  dfs(0, need);
-  return out;
+  const plans = [];
+  visitPaymentPlans(g, t, u, cost, actor, plan => {
+    plans.push(plan);
+    return false;
+  });
+  return plans;
 }
 export function spendPaymentPlan(u, plan, actor = null) {
   let __result;

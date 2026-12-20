@@ -5,7 +5,7 @@ import { state_runtime_entities } from "../runtime/entities.js";
 import { state_runtime_state } from "../runtime/state.js";
 import { isNonAttackSkill } from "../app/controls.js";
 import { effectiveSkillCost, effectiveSkillTarget, skillRequirementsMet, state_catalog_cards } from "../catalog/cards.js";
-import { effectApply, legalActions, other, prepareCurrentTurn, unitAt, state_engine_actions } from "./actions.js";
+import { admitLegalAction, effectApply, legalActions, other, prepareCurrentTurn, unitAt, state_engine_actions } from "./actions.js";
 import { applyStatus, cancelScheduledAction, checkDeath, growDefenseOnAttack, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
 import { beginScheduledActionExecution, completeScheduledActionExecution, consumeNaturalGatherProposal, executeScheduled, naturalColors } from "./effects.js";
 import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwitch, energyStore, energyValue, findPaymentPlan, gainEnergy, initializeDeployment, parseCost, reqAcceptsCounts, requestTraitEnergy, spendAction, spendFrom, spendPaymentPlan, spendReq, status, switchCost, totalEnergy, state_engine_energy } from "./energy.js";
@@ -14,7 +14,7 @@ import { triggerDeepMind } from "../features/character-rules.js";
 import { isZombieCave, zombieCaveCheckWinner, zombieCaveOwnTurnEnded } from "../features/zombie-cave.js";
 import { syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
-import { processJunglesSummons, targetRef } from "../features/summons.js";
+import { processJunglesSummons, targetRef, validVortexSwaps } from "../features/summons.js";
 import { executeTimeAction } from "../features/timeora.js";
 import { state_online_commands } from "../online/commands.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
@@ -252,8 +252,13 @@ export function executeCoreBase(g, t, s, a, {
       let source = state_catalog_cards.CARDS.find(c => c.id === a.copyCard);
       sk = source?.skills.find(x => x.id === a.copySkill);
       if (!sk) return false;
+      baseSk = { ...baseSk, target: sk.target, effects: sk.effects, tags: sk.tags, nonAttack: sk.nonAttack };
     }
     let plan = a.paymentPlan;
+    if (skillDefHasEffect(baseSk, "abyssVortex")) {
+      plan ??= findPaymentPlan(g, t, u, cost, actor);
+      if (!plan || !validVortexSwaps(g, u, a, plan)) return false;
+    }
     if (plan) {
       let current = findPaymentPlan(g, t, u, skillDefHasEffect(baseSk, "hurricaneDive") ? "W*" : cost, actor, c => Math.abs(c.R - plan.R) < 0.001 && Math.abs(c.W - plan.W) < 0.001 && Math.abs(c.B - plan.B) < 0.001);
       if (!current) return false;

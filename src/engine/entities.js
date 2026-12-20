@@ -259,7 +259,7 @@ export function initializeEngineEntities() {
         shieldAfter = Math.max(0, Number(after.shield) || 0);
       const hpBefore = Math.max(0, Number(before.hp) || 0),
         hpAfter = Math.max(0, Number(after.hp) || 0);
-      return Math.max(0, shieldBefore - shieldAfter) + Math.max(0, hpBefore - hpAfter);
+      return Math.max(0, shieldBefore - shieldAfter) + Math.max(0, hpBefore - hpAfter) + Math.max(0, (before.barrier ?? 0) - (after.barrier ?? 0));
     },
     applyEvent(g, event) {
       if (!g || !event || !["DAMAGE_APPLIED", "HEAL_APPLIED", "HEALING_APPLIED"].includes(event.type)) return 0;

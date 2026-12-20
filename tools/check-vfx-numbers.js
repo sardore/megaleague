@@ -23,19 +23,20 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(() => window.wellerFixture && window.probe?.playVisuals);
-  const plan = await page.evaluate(only => Megaleague.CARDS.filter(c => !['timeora'].includes(c.id) && (!only.length || only.includes(c.id))).flatMap(c => c.skills.map(s => [c.id, s.id])), only);
+  const plan = await page.evaluate(only => Megaleague.CARDS.filter(c => (!only.length || only.includes(c.id))).flatMap(c => c.skills.map(s => [c.id, s.id])), only);
   for (const [cardId, skillId] of plan) {
     total++;
     const r = await page.evaluate(async ([cardId, skillId, debug]) => {
       /* 조건이 있는 기술: 쓸 수 있는 상태를 만든다 */
       const SETUP = {
+        displosion: (g,u) => { u.energy = [{c:'B',a:1},{c:'B',a:1}]; u.hp = 100; },
         firestorm: (g, u) => { u.hp = 80; },
         dragonRush: (g, u) => { u.shield = 0; },
         berryShield: (g, u) => { u.shield = 0; u.shieldBroken = true; },
-        dragonMemory: g => { g.teams.P.bench[0] = Megaleague.newGame(['helmetShark', 'turtle', 'mole', 'boar'], ['boar', 'turtle', 'mole', 'mushroom'], { mode: 'ai', seed: 'dm' }).teams.P.field[0]; },
+        abyssVortex: (g, u) => { u.energy = [{c:'B',a:1},{c:'R',a:1}]; g.teams.P.field[1].energy = [{c:'W',a:1}]; },
       };
       const { battle, render, playVisuals } = probe;
-      const g = Megaleague.newGame([cardId, 'turtle', 'mole', 'boar'], ['boar', 'turtle', 'mole', 'mushroom'], { mode: 'ai', variance: false, seed: `vfx-${cardId}-${skillId}` });
+      const g = Megaleague.newGame([cardId, 'turtle', skillId === 'dragonMemory' ? 'dragonfish' : 'mole', 'boar'], ['boar', 'turtle', 'mole', 'mushroom'], { mode: 'ai', variance: false, seed: `vfx-${cardId}-${skillId}` });
       g.order = [['P', 0], ['A', 0], ['P', 1], ['A', 1]]; g.turn = 0; g.turnSerial = 0; g.preparedKey = null;
       battle.game = g; battle.visualEvents = [];
       document.querySelector('#setup')?.classList.remove('active');
@@ -50,12 +51,17 @@ try {
       const tweak = SETUP[skillId];
       if (tweak) tweak(g, u);
       Megaleague.prepareCurrentTurn(g);
+      if (skillId === "shatterLance") g.dualActorController.actor = "rider";
       const actions = Megaleague.legalActions(g, 'P', 0).filter(a => a.type === 'skill' && a.skill === skillId);
       if (!actions.length) return { skipped: 'not legal' };
       const a = { ...actions[0] };
       if (!a.interactionPlan && probe.card(u).skills.find(s => s.id === skillId)?.interaction?.kind?.startsWith('target')) {
         const tu = a.target ? Megaleague.unitAt(g, a.target.team, a.target.slot) : null;
         if (tu?.energy?.length) a.interactionPlan = [{ c: tu.energy[0].c, a: tu.energy[0].a, actor: null }];
+      }
+      if (skillId === 'abyssVortex') {
+        a.paymentPlan = {R:0,W:0,B:1};
+        a.vortexSwaps = [a.vortexTargets.map(uid => ({uid, index:0}))];
       }
       render();
       const before = new Map(units().map(x => [x.uid, { hp: x.hp, shield: x.shield || 0, barrier: (x.hpProtectionBarriers || []).reduce((n, b) => n + b.amount, 0) }]));
@@ -83,6 +89,10 @@ try {
       });
       obs.observe(document.body, { childList: true, subtree: true });
       const ok = Megaleague.execute(g, 'P', 0, a);
+      if (skillId === 'abyssVortex') {
+        a.paymentPlan = {R:0,W:0,B:1};
+        a.vortexSwaps = [a.vortexTargets.map(uid => ({uid, index:0}))];
+      }
       render(); playVisuals();
       await new Promise(r => setTimeout(r, 2600));
       obs.disconnect();
@@ -102,12 +112,12 @@ try {
       }
       return out;
     }, [cardId, skillId, !!process.env.VFX_DEBUG]);
-    if (r.skipped) { console.log(`SKIP ${cardId}.${skillId}: ${r.skipped}`); continue; }
+    if (r.skipped) { failures++; console.log(`SKIP ${cardId}.${skillId}: ${r.skipped}`); continue; }
     const bad = Object.entries(r.units).filter(([, v]) => v.dmgShown > v.lost + 0.5 || v.healShown > v.gained + 0.5 || v.twin.length);
-    if (bad.length) failures++;
-    console.log(`${bad.length ? 'DUP ' : 'ok  '} ${cardId}.${skillId} ${JSON.stringify(r.units)}`);
+    if (!r.ok || bad.length) failures++;
+    console.log(`${!r.ok ? 'REJECT' : bad.length ? 'DUP ' : 'ok  '} ${cardId}.${skillId} ${JSON.stringify(r.units)}`);
   }
   if (errors.length) { failures++; console.log('page errors', errors.slice(0, 5)); }
-  console.log(`${total} skills, ${failures} with numbers larger than the real damage`);
+  console.log(`${total} skills, ${failures} failed execution or number checks`);
   if (failures) process.exitCode = 1;
 } finally { await browser.close(); server.close(); }

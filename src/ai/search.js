@@ -125,7 +125,7 @@ export function actionHeuristicBase(g, t, s, a) {
       let r = damageRange(g, u, tar, e, sk),
         hits = e.hits || 1,
         mean = r.mean * hits,
-        killProb = tar.shield && !e.shieldMelt ? 0 : r.min * hits >= tar.hp + (e.shieldMelt ? tar.shield : 0) ? 1 : r.max * hits < tar.hp ? 0 : (r.max * hits - tar.hp) / Math.max(1, (r.max - r.min) * hits);
+        killProb = hits === 1 ? r.defeatChance : tar.shield && !e.shieldMelt ? 0 : r.min * hits >= tar.hp + (e.shieldMelt ? tar.shield : 0) ? 1 : r.max * hits < tar.hp ? 0 : (r.max * hits - tar.hp) / Math.max(1, (r.max - r.min) * hits);
       sc += mean + killProb * 120;
       if (e.shieldMelt) sc += Math.min(tar.shield, mean) * 0.5;
       if (card(tar).reflect) {

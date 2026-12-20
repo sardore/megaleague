@@ -14,7 +14,7 @@ import { allEnergy, energyStores, gainTraitEnergyNow, normalizeEnergy, notifyRea
 import { actionFaultHit, card, cardCapability, cardHasCapability, firstSkillByTag, skillDefHasEffect, skillDefHasRuntimeKind, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
 import { negEnergyAttackPenalty } from "./neg-energy.js";
-import { elixianHealAmount, syncAromaCombatFlags } from "../features/elixian.js";
+import { elixianHealAmount, totalHpProtection, syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
 import { circuitBlocksExternal, fragmentDefense } from "../features/summons.js";
 import { state_features_timeora } from "../features/timeora.js";
@@ -297,6 +297,21 @@ export function sweetProtection(g, actor, target) {
   let tt = teamOf(g, target);
   return tt && activeSweetna(g, tt) ? 10 * status(actor, "poison") : 0;
 }
+// 예측과 실제 타격은 같은 방어·치명타 계산을 쓴다. 난수는 호출자가 결정한다.
+function resolveRoll(g, actor, target, effect, base, pct, crit) {
+  const defense = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, false, g);
+  const mult = crit ? state_engine_combat.CRITICAL_DAMAGE_MULTIPLIER : 1;
+  const rolled = base * mult * pct / 100;
+  const after = Math.max(0, rolled - defense);
+  if (crit) {
+    const mod = ignoresCombatStatChanges(actor, target, g) || effect.ignoreAttackMod ? 0 : attackStatOf(actor);
+    const baseline = (base - mod) * mult;
+    if (baseline * pct / 100 > after) {
+      return { base: baseline, rolled: baseline * pct / 100, defense: 0, after: baseline * pct / 100, ignored: true };
+    }
+  }
+  return { base: base * mult, rolled, defense, after, ignored: false };
+}
 export function damageRange(g, actor, target, effect, skill) {
   let bases = effect.boostAmount ? [{
       n: effect.amount,
@@ -310,6 +325,7 @@ export function damageRange(g, actor, target, effect, skill) {
     }],
     critChance = criticalChanceOf(actor, target, effect, g),
     vals = [],
+    defeatWeight = 0,
     sum = 0,
     weight = 0,
     pcts = g.variance && !effect.ignoreVariance ? Array.from({
@@ -323,22 +339,14 @@ export function damageRange(g, actor, target, effect, skill) {
       }, actor, target, skill, g) : bv.n,
       w = bv.w * (crit ? critChance : 1 - critChance) / pcts.length;
     if (!critChance) w = bv.w / pcts.length;
-    let def = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, false, g),
-      n;
-    if (crit) {
-      const mult = state_engine_combat.CRITICAL_DAMAGE_MULTIPLIER,
-        attackModParticipates = !ignoresCombatStatChanges(actor, target, g) && !effect.ignoreAttackMod,
-        noAttackStatBase = attackModParticipates ? base - attackStatOf(actor) : base,
-        baseline = noAttackStatBase * mult * pct / 100,
-        adjusted = Math.max(0, base * mult * pct / 100 - def);
-      n = Math.max(baseline, adjusted);
-    } else {
-      n = base * pct / 100 - def;
-    }
+    let n = resolveRoll(g, actor, target, effect, base, pct, crit).after;
     n = Math.max(0, n - sweetProtection(g, actor, target) - (target.hideHits ? 30 : 0));
     n = attackMitigation(g, target, n);
     n = Math.round(state_engine_combat.DamageBatchOwner.finalReceived(g, target, n));
-    if (activeShieldProtector(g, target)) n = Math.ceil(n / 2);
+    const { primary } = planDamagePacket(g, target, n, effect);
+    const lethal = defeatsTarget(g, primary);
+    if (lethal) defeatWeight += w;
+    n = effect.failUnlessDefeat && !lethal ? 0 : primary.incoming;
     vals.push(n);
     sum += n * w;
     weight += w;
@@ -348,6 +356,7 @@ export function damageRange(g, actor, target, effect, skill) {
     min: evadeChance > 0 ? 0 : Math.min(...vals),
     max: Math.max(...vals),
     mean: sum / weight * (1 - evadeChance),
+    defeatChance: defeatWeight / weight * (1 - evadeChance),
     critChance
   };
   return r;
@@ -524,27 +533,17 @@ export function reduceAllDamage(u, n, g = state_engine_actions.timeTraitGame || 
 export function hpBarrierStanceActive(g, unit) {
   return !!unit && !unit.dead && !!card(unit).hpBarrierStance && traitsActive(unit, g) && (unit.hpProtectionBarriers || []).some(layer => Number(layer.amount) > 0);
 }
-export function absorbHpProtectionBarrier(g, u, n) {
-  n = Math.max(0, combatInt(n));
-  for (const layer of u.hpProtectionBarriers || []) layer.amount = Math.max(0, combatInt(layer.amount));
-  let original = n,
-    absorbed = 0;
-  for (const layer of u.hpProtectionBarriers || []) {
-    if (n <= 0) break;
-    let take = Math.min(layer.amount, n);
-    layer.amount -= take;
-    n -= take;
-    absorbed += take;
+function planBarrierLoss(layers, incoming) {
+  let remainder = Math.max(0, combatInt(incoming));
+  const available = remainder;
+  const remaining = [];
+  for (const layer of layers || []) {
+    const amount = Math.max(0, combatInt(layer.amount));
+    const taken = Math.min(amount, remainder);
+    remainder -= taken;
+    if (amount > taken) remaining.push({ ...layer, amount: amount - taken });
   }
-  u.hpProtectionBarriers = (u.hpProtectionBarriers || []).filter(x => x.amount > 0.001);
-  if (absorbed) {
-    if (n > 0) log(g, `${u.name}: HP 보호막 ${absorbed} 파괴, 초과 피해 ${n}이 본체 HP에 적용됐다.`);else log(g, `${u.name}: HP 보호막이 ${absorbed} 피해를 흡수했다.`);
-  }
-  return {
-    absorbed,
-    remainder: n,
-    original
-  };
+  return { layers: remaining, remainder, barrierLoss: available - remainder };
 }
 export function afterBodyHpChange(g, u, oldHp) {
   if (!cardHasCapability(u, "thresholdEnergy")) return;
@@ -622,7 +621,7 @@ export function applyShieldFirstFixedDamage(g, u, n, source) {
   };
 }
 export function reflectDamage(g, defender, attacker) {
-  let n = traitsActive(defender) ? card(defender).reflect || 0 : 0;
+  let n = traitsActive(defender, g) ? card(defender).reflect || 0 : 0;
   if (n && attacker && !attacker.dead) {
     defender.reflectDealt += n;
     nonAttackDamage(g, attacker, n, `${defender.name} 반사`);
@@ -651,22 +650,13 @@ export function applyAttackReductionAndImmunity(g, target, amount) {
 export function triggerFlappisHit(g, target) {
   let t = teamOf(g, target);
   if (!t) return;
-  let f = g.teams[t].field.find(x => x && !x.dead && cardHasCapability(x, "traitEnergyOnHit") && traitsActive(x));
+  let f = g.teams[t].field.find(x => x && !x.dead && cardHasCapability(x, "traitEnergyOnHit") && traitsActive(x, g));
   if (!f) return;
   const rule = cardCapability(f, "traitEnergyOnHit", {});
   const own = f.uid === target.uid;
   const spec = own ? rule.self : rule.ally;
   if (!spec || !(Number(spec.amount) > 0)) return;
   requestTraitEnergy(g, f, spec.color || "W", Number(spec.amount), own ? "자신이 공격 타격을 받음" : "필드 아군이 공격 타격을 받음");
-}
-export function applyHpPortion(g, actor, target, n) {
-  if (n <= 0) return 0;
-  let ex = absorbHpProtectionBarrier(g, target, n),
-    old = target.hp;
-  target.hp -= ex.remainder;
-  if (undeadPreventsDeath(target)) target.hp = Math.max(0, target.hp);
-  afterBodyHpChange(g, target, old);
-  return ex.absorbed + ex.remainder;
 }
 export function applyHpZeroEffect(g, actor, target, skill, sim = false) {
   if (!target || target.dead) return 0;
@@ -725,6 +715,7 @@ export function emitDamageAppliedEvent(g, actor, recipient, detail = {}) {
       hitIndex: Number(detail.hitIndex || 1),
       hitCount: Number(detail.hitCount || 1),
       amount: actualAppliedAmount,
+      barrierDamage: Math.max(0, (before.barrier ?? 0) - (after.barrier ?? 0)),
       hpBefore: Number(before.hp || 0),
       hpAfter: Number(after.hp || 0),
       shieldBefore: Number(before.shield || 0),
@@ -748,96 +739,72 @@ export function publishDamageVisual(g, target, amount, detail = {}) {
   }
   return queueVisual(g, target, "damage", amount, detail);
 }
-export function applyResolvedDamagePacket(g, actor, target, final, effect = {}) {
-  let total = 0,
-    targetActual = 0,
-    protector = effect?.disableShieldProtector ? null : activeShieldProtector(g, target);
-  const targetBefore = {
-    hp: Number(target.hp || 0),
-    shield: Number(target.shield || 0)
+function damageSnapshot(unit) {
+  const barrier = totalHpProtection(unit);
+  return { hp: Math.max(0, unit.hp), shield: Math.max(0, unit.shield || 0), barrier };
+}
+// 판정과 적용이 같은 분배표를 사용한다. 예측 단계에서는 본체나 보호막을 바꾸지 않는다.
+function planRecipient(unit, incoming, effect) {
+  const before = damageSnapshot(unit);
+  const absorbed = Math.min(before.shield, incoming);
+  const body = !before.shield || effect.shieldMelt ? incoming - absorbed : 0;
+  return { unit, before, incoming, absorbed, body, ...planBarrierLoss(unit.hpProtectionBarriers, body) };
+}
+function planDamagePacket(g, target, damage, effect) {
+  const protector = !effect.disableShieldProtector && damage > 0 && activeShieldProtector(g, target);
+  const redirected = protector ? Math.floor(damage / 2) : 0;
+  return {
+    protector: protector ? planRecipient(protector, redirected, effect) : null,
+    primary: planRecipient(target, damage - redirected, effect)
   };
-  if (protector && final > 0) {
-    const protectorBefore = {
-      hp: Number(protector.hp || 0),
-      shield: Number(protector.shield || 0)
-    };
-    let toProtector = Math.floor(final / 2),
-      toTarget = final - toProtector,
-      old = protector.shield,
-      absorbed = Math.min(old, toProtector);
-    protector.shield = Math.max(0, old - toProtector);
-    protector.shieldAbsorbed += absorbed;
-    total += absorbed;
-    if (effect.shieldMelt && toProtector > old) {
-      let hp = applyHpPortion(g, actor, protector, toProtector - old);
-      total += hp;
-      log(g, `${protector.name} 특성 · 실드 대신피해: 실드 ${old} 파괴, 실드멜트 HP 피해 ${hp}.`);
-    } else log(g, `${protector.name} 특성 · 실드 대신피해: ${target.name} ${toTarget}D / 실드 ${toProtector}D${toProtector > old ? " (초과 소멸)" : ""}.`);
-    const protectorAfter = {
-      hp: Number(protector.hp || 0),
-      shield: Number(protector.shield || 0)
-    };
-    const protectorAmount = Math.max(0, protectorBefore.hp - protectorAfter.hp + protectorBefore.shield - protectorAfter.shield);
-    const protectorEvent = emitDamageAppliedEvent(g, actor, protector, {
-      ...effect,
-      redirected: true,
-      finalPacketDamage: toProtector,
-      before: protectorBefore,
-      after: protectorAfter,
-      amount: protectorAmount
-    });
-    publishDamageVisual(g, protector, effect.shieldMelt ? toProtector : absorbed, {
-      damageEventId: protectorEvent?.eventId || null,
-      sourceEntityId: actor?.entityId || actor?.uid || null,
-      hitIndex: effect?.hitIndex || 1,
-      hitCount: effect?.hitCount || 1,
-      vfxSequenceId: effect?.vfxSequenceId || null,
-      skillId: effect?.skillId || null
-    });
-    checkDeath(g, protector, actor);
-    final = toTarget;
+}
+function applyRecipient(g, actor, plan, effect) {
+  const { unit, before, incoming, absorbed, body, remainder, barrierLoss, layers } = plan;
+  if (before.shield) {
+    unit.shield = before.shield - absorbed;
+    unit.shieldAbsorbed += absorbed;
+    log(g, `${unit.name} 실드 ${before.shield} → ${unit.shield}${incoming > absorbed ? body ? " (실드멜트)" : " (초과 피해 소멸)" : ""}.`);
   }
-  if (target.shield > 0) {
-    let old = target.shield,
-      absorbed = Math.min(old, final);
-    target.shield = Math.max(0, old - final);
-    target.shieldAbsorbed += absorbed;
-    total += absorbed;
-    targetActual += absorbed;
-    if (effect.shieldMelt && final > old) {
-      let hp = applyHpPortion(g, actor, target, final - old);
-      total += hp;
-      targetActual += hp;
-      log(g, `${target.name} 실드멜트: 실드 ${old} 파괴, HP 피해 ${hp}.`);
-    } else log(g, `${target.name} 실드 ${old} → ${target.shield}${final > old ? " (초과 피해 소멸)" : ""}.`);
-  } else {
-    let hp = applyHpPortion(g, actor, target, final);
-    total += hp;
-    targetActual += hp;
+  if (body > 0) {
+    unit.hpProtectionBarriers = layers;
+    if (barrierLoss) log(g, `${unit.name}: HP 보호막이 ${barrierLoss} 피해를 흡수했다.`);
+    const old = unit.hp;
+    unit.hp -= remainder;
+    if (undeadPreventsDeath(unit)) unit.hp = Math.max(0, unit.hp);
+    afterBodyHpChange(g, unit, old);
   }
-  const targetAfter = {
-    hp: Number(target.hp || 0),
-    shield: Number(target.shield || 0)
-  };
-  const targetEvent = emitDamageAppliedEvent(g, actor, target, {
-    ...effect,
-    finalPacketDamage: final,
-    before: targetBefore,
-    after: targetAfter,
-    amount: targetActual
-  });
-  publishDamageVisual(g, target, targetActual, {
-    damageEventId: targetEvent?.eventId || null,
+  const after = damageSnapshot(unit);
+  const amount = state_engine_entities.GenericBattleStatisticsOwner.actualDamage(before, after);
+  const event = emitDamageAppliedEvent(g, actor, unit, { ...effect, finalPacketDamage: incoming, before, after, amount });
+  publishDamageVisual(g, unit, amount, {
+    damageEventId: event?.eventId || null,
     sourceEntityId: actor?.entityId || actor?.uid || null,
-    hitIndex: effect?.hitIndex || 1,
-    hitCount: effect?.hitCount || 1,
-    vfxSequenceId: effect?.vfxSequenceId || null,
-    skillId: effect?.skillId || null
+    hitIndex: effect.hitIndex || 1, hitCount: effect.hitCount || 1,
+    vfxSequenceId: effect.vfxSequenceId || null, skillId: effect.skillId || null
   });
-  if ((effect?.damageType || "attack") === "attack") target.lastAttackDamage = targetActual;
-  return total;
+  return amount;
+}
+export function applyResolvedDamagePacket(g, actor, target, final, effect = {}, plan = planDamagePacket(g, target, final, effect)) {
+  let total = 0;
+  if (plan.protector) {
+    const protector = plan.protector.unit;
+    log(g, `${protector.name} 특성 · 실드 대신피해: ${target.name} ${plan.primary.incoming}D / 실드 ${plan.protector.incoming}D.`);
+    total = applyRecipient(g, actor, plan.protector, { ...effect, redirected: true });
+    checkDeath(g, protector, actor);
+  }
+  const amount = applyRecipient(g, actor, plan.primary, effect);
+  if ((effect.damageType || "attack") === "attack") target.lastAttackDamage = amount;
+  return total + amount;
+}
+function finishAttack(g, actor, target) {
+  triggerFlappisHit(g, target);
+  reflectDamage(g, target, actor);
+  checkDeath(g, target, actor);
+  checkDeath(g, actor, target);
 }
 export function dealProportionalDamage(g, actor, target, basis, ratio, skill, sim = false) {
+  if (!target || target.dead || actor.dead || attackEvaded(g, target, sim)) return 0;
+  if (!sim) markAttackReceived(g, target);
   let raw = (basis === "max" ? target.maxHp : target.hp) * ratio,
     after = Math.max(0, raw - sweetProtection(g, actor, target));
   if (target.hideHits > 0) {
@@ -851,25 +818,14 @@ export function dealProportionalDamage(g, actor, target, basis, ratio, skill, si
   if (!sim) log(g, `${skill.name}: ${basis === "max" ? "최대" : "현재"} HP ${Math.round(ratio * 100)}% = ${combatInt(raw)}D, 방어·난수 무시, 최종 피해 ${final}D.`, "damage");
   let total = applyResolvedDamagePacket(g, actor, target, final, {
     damageType: "attack",
-    proportional: true
+    proportional: true, sim, skillId: skill.id, skillName: skill.name
   });
-  triggerFlappisHit(g, target);
-  reflectDamage(g, target, actor);
-  checkDeath(g, target, actor);
-  checkDeath(g, actor, target);
+  finishAttack(g, actor, target);
   return total;
 }
-export function attackPacketWouldDefeatTarget(g, target, finalDamage, effect = {}) {
-  if (undeadPreventsDeath(target) || cardHasCapability(target, 'graveUp') && !target.graveUpConsumed && traitsActive(target, g)) return false;
-  let toTarget = Math.max(0, Number(finalDamage || 0));
-  if (activeShieldProtector(g, target) && toTarget > 0) toTarget -= Math.floor(toTarget / 2);
-  const shield = Math.max(0, Number(target?.shield || 0));
-  if (shield > 0) {
-    if (!effect.shieldMelt) return false;
-    toTarget = Math.max(0, toTarget - shield);
-  }
-  const barriers = (target?.hpProtectionBarriers || []).reduce((sum, layer) => sum + Math.max(0, Number(layer?.amount || 0)), 0);
-  return toTarget + 1e-6 >= Math.max(0, Number(target?.hp || 0)) + barriers;
+function defeatsTarget(g, { unit, remainder }) {
+  return remainder >= unit.hp && !undeadPreventsDeath(unit)
+    && !(cardHasCapability(unit, "graveUp") && !unit.graveUpConsumed && traitsActive(unit, g));
 }
 export function attackEvasionChance(target, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   return traitsActive(target, g) ? Math.max(0, Math.min(1, Number(card(target).attackEvasionChance || 0))) : 0;
@@ -888,14 +844,6 @@ export function attackEvaded(g, target, sim = false) {
     skillName: "회피"
   });
   return true;
-}
-export function blocksCriticalAttack(target) {
-  if (!target || target.dead) return true;
-  if (target.fullInvulnerableUntilOwnTurn) return true;
-  if (target.scheduledAction?.kind === "zigzag") return true;
-  if (target.fireWingUntil != null) return true;
-  if (eclipseBlocks(target)) return true;
-  return false;
 }
 export function applyCriticalAttack(g, actor, target, amount, skill, sim = false, reason = "", extra = {}) {
   if (!actor || !target || actor.dead || target.dead) return 0;
@@ -954,50 +902,18 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
         }
       }
     } else base = rawDamage(effect, actor, target, skill, g);
-    let crit = false,
-      pct = 100,
-      simCritExpectedAfterDefense = null,
-      criticalIgnoredUnfavorableStats = false,
-      criticalBaselineRolled = null,
-      criticalAdjustedAfterDefense = null;
-    const criticalMultiplier = state_engine_combat.CRITICAL_DAMAGE_MULTIPLIER;
-    const criticalChance = criticalChanceOf(actor, target, effect, g);
-    const attackModParticipates = !ignoresCombatStatChanges(actor, target, g) && !effect.ignoreAttackMod;
-    const noAttackStatBase = attackModParticipates ? base - attackStatOf(actor) : base;
-    const defenseForCriticalComparison = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, false, g);
-    if (!sim) {
-      crit = criticalChance >= 1 || g.rng.next() < criticalChance;
-      if (g.variance && !effect.ignoreVariance) pct = g.rng.int(66, 100);
-      if (crit) {
-        const adjustedCriticalBase = base * criticalMultiplier,
-          baselineCriticalBase = noAttackStatBase * criticalMultiplier,
-          adjustedRolled = adjustedCriticalBase * pct / 100;
-        criticalBaselineRolled = baselineCriticalBase * pct / 100;
-        criticalAdjustedAfterDefense = Math.max(0, adjustedRolled - defenseForCriticalComparison);
-        criticalIgnoredUnfavorableStats = criticalAdjustedAfterDefense + 1e-9 < criticalBaselineRolled;
-        base = criticalIgnoredUnfavorableStats ? baselineCriticalBase : adjustedCriticalBase;
-        log(g, `${skill.name} ${h}/${hits}: 크리티컬!${criticalIgnoredUnfavorableStats ? " 불리한 공격·방어 영향 무시." : ""}`);
-      }
-    } else {
-      pct = g.variance && !effect.ignoreVariance ? 83 : 100;
-      if (criticalChance > 0) {
-        const normalBase = base,
-          normalRolled = normalBase * pct / 100,
-          normalDefense = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, false, g),
-          normalAfterDefense = Math.max(0, normalRolled - normalDefense),
-          criticalBaseline = noAttackStatBase * criticalMultiplier * pct / 100,
-          criticalAdjusted = Math.max(0, normalBase * criticalMultiplier * pct / 100 - defenseForCriticalComparison),
-          criticalAfterDefense = Math.max(criticalBaseline, criticalAdjusted);
-        base = normalBase;
-        simCritExpectedAfterDefense = normalAfterDefense * (1 - criticalChance) + criticalAfterDefense * criticalChance;
-      }
+    const chance = criticalChanceOf(actor, target, effect, g);
+    const crit = !sim && (chance >= 1 || g.rng.next() < chance);
+    const pct = !g.variance || effect.ignoreVariance ? 100 : sim ? 83 : g.rng.int(66, 100);
+    const roll = resolveRoll(g, actor, target, effect, base, pct, crit);
+    let { rolled, defense: def, after } = roll;
+    if (sim && chance > 0) {
+      after = after * (1 - chance) + resolveRoll(g, actor, target, effect, base, pct, true).after * chance;
+      def = 0;
     }
-    let rolled = base * pct / 100,
-      def = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, crit, g),
-      after = sim && Number.isFinite(simCritExpectedAfterDefense) ? simCritExpectedAfterDefense : crit ? Math.max(Number(criticalBaselineRolled || 0), Number(criticalAdjustedAfterDefense || 0)) : Math.max(0, rolled - def),
-      sweet = sweetProtection(g, actor, target);
-    if (sim && Number.isFinite(simCritExpectedAfterDefense)) def = 0;
-    if (crit) def = criticalIgnoredUnfavorableStats ? 0 : defenseForCriticalComparison;
+    base = roll.base;
+    if (crit) log(g, `${skill.name} ${h}/${hits}: 크리티컬!${roll.ignored ? " 불리한 공격·방어 영향 무시." : ""}`);
+    const sweet = sweetProtection(g, actor, target);
     if (sweet) {
       after = Math.max(0, after - sweet);
       if (!sim) log(g, `스위트나 독 비례 보호 -${sweet}D.`);
@@ -1008,7 +924,8 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
     if (sim && evadeChance > 0) after *= 1 - evadeChance;
     after = state_engine_combat.DamageBatchOwner.finalReceived(g, target, after);
     let final = Math.round(after);
-    if (effect.failUnlessDefeat && !attackPacketWouldDefeatTarget(g, target, final, effect)) {
+    const plan = planDamagePacket(g, target, final, effect);
+    if (effect.failUnlessDefeat && !defeatsTarget(g, plan.primary)) {
       if (!sim) {
         log(g, `${skill.name}: ${target.name}이 버텨 기술 실패. 피해는 적용되지 않음.`);
         queueVisual(g, {
@@ -1047,11 +964,8 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
       defenseApplied: def,
       baseDamage: base,
       rolledDamage: rolled
-    });
-    triggerFlappisHit(g, target);
-    reflectDamage(g, target, actor);
-    checkDeath(g, target, actor);
-    checkDeath(g, actor, target);
+    }, plan);
+    finishAttack(g, actor, target);
     if (faultBoundary && h === 1) actionFaultHit("first-hit-after");
     if (faultBoundary && h < hits) actionFaultHit("next-hit-before");
   }
@@ -1078,6 +992,15 @@ export function dealDamageSequence(g, actor, target, amounts, skill, sim = false
   actionFaultHit("damage-after");
   return total;
 }
+export function healingPlan(g, u, n, maxHp = u.maxHp) {
+  const base = Math.max(0, Math.round(Number(n) || 0));
+  const adjusted = status(u, "healSeal") ? 0 : elixianHealAmount(g, u, base);
+  const old = Math.min(u.hp, maxHp);
+  const missingBefore = Math.max(0, maxHp - old);
+  const inverted = healingBecomesDamage(u) && !status(u, "healSeal");
+  const got = inverted ? 0 : Math.min(adjusted, missingBefore);
+  return { base, adjusted, missingBefore, got, inverted };
+}
 export function heal(g, u, n, source = null, meta = {}) {
   actionFaultHit("healing-before");
   if (!u || u.dead) return 0;
@@ -1086,12 +1009,9 @@ export function heal(g, u, n, source = null, meta = {}) {
     actionFaultHit("healing-after");
     return 0;
   }
-  const base = Math.max(0, Math.round(Number(n) || 0)),
-    adjusted = elixianHealAmount(g, u, base),
-    old = u.hp,
-    missingBefore = Math.max(0, u.maxHp - u.hp),
-    got = Math.max(0, Math.min(adjusted, missingBefore));
-  if (healingBecomesDamage(u)) {
+  const old = u.hp;
+  const { base, adjusted, missingBefore, got, inverted } = healingPlan(g, u, n);
+  if (inverted) {
     nonAttackDamage(g, u, adjusted, '언데드 · 회복 반전');
     actionFaultHit('healing-after');
     return 0;
