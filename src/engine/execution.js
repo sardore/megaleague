@@ -6,7 +6,7 @@ import { state_runtime_state } from "../runtime/state.js";
 import { isNonAttackSkill } from "../app/controls.js";
 import { effectiveSkillCost, effectiveSkillTarget, skillRequirementsMet, state_catalog_cards } from "../catalog/cards.js";
 import { effectApply, legalActions, other, prepareCurrentTurn, unitAt, state_engine_actions } from "./actions.js";
-import { applyStatus, cancelScheduledAction, checkDeath, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
+import { applyStatus, cancelScheduledAction, checkDeath, growDefenseOnAttack, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
 import { beginScheduledActionExecution, completeScheduledActionExecution, consumeNaturalGatherProposal, executeScheduled, naturalColors } from "./effects.js";
 import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwitch, energyStore, energyValue, findPaymentPlan, gainEnergy, initializeDeployment, parseCost, reqAcceptsCounts, requestTraitEnergy, spendAction, spendFrom, spendPaymentPlan, spendReq, status, switchCost, totalEnergy, state_engine_energy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillsOf, state_engine_entities } from "./entities.js";
@@ -360,6 +360,7 @@ export function executeCoreBase(g, t, s, a, {
      * 기준으로 딥마인드를 판정한다. 공격기를 복사한 경우에는 발동하지 않는다.
      */
     if (isNonAttackSkill(sk)) triggerDeepMind(g, t, u, target || u, a, sk);
+    else growDefenseOnAttack(g, u);
     if (cardHasCapability(u, "selectiveEnergyTrait") && traitsActive(u)) requestTraitEnergy(g, u, "R", 1, "기술 사용");
   }
   advanceDualOrEnd(g, t, s, u, usedSkill, switched);

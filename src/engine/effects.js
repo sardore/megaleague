@@ -14,7 +14,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, attackEvasionChance, attackPacketWouldDefeatTarget, blocksCriticalAttack, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
+import { activeIruma, combatStats, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, attackEvasionChance, attackPacketWouldDefeatTarget, blocksCriticalAttack, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
@@ -1032,6 +1032,11 @@ export function activateFullInvulnerabilityUntilOwnTurn(g, actor, sourceName = "
   queueCombatNotice(g, actor, "전 피해 무적", "immune");
   return true;
 }
+/* 효과 수치: 고정값(amount) 또는 자신의 현재 방어 × 배수(fromSelfDefense) */
+export function scaledAmount(g, actor, e) {
+  if (e.fromSelfDefense) return Math.max(0, Math.round(combatStats(g, actor).defense * Number(e.fromSelfDefense)));
+  return Number(e.amount || 0);
+}
 export function effectApply(g, actor, target, e, skill, ctx) {
   switch (e.type) {
     case 'suppressedCurse':
@@ -1293,7 +1298,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
         sim: ctx.sim
       });
     case "selfHeal":
-      return heal(g, actor, e.amount, actor, {
+      return heal(g, actor, scaledAmount(g, actor, e), actor, {
         reason: "self-heal",
         effectId: skill?.id || e.type,
         sim: ctx.sim
@@ -1446,7 +1451,19 @@ export function effectApply(g, actor, target, e, skill, ctx) {
     case "shield":
       return createShield(g, target, e.amount, e.max);
     case "selfShield":
-      return createShield(g, actor, e.amount, e.max);
+      return createShield(g, actor, scaledAmount(g, actor, e), e.max);
+    case "extendStatus":
+      {
+        /* 이미 걸려 있는 상태이상만 늘린다(새로 걸지 않는다) */
+        const left = status(target, e.status);
+        if (!(left > 0)) {
+          log(g, `${skill?.name || "기술"}: ${target.name}에게 ${state_engine_entities.STATUS[e.status] || e.status}이 없어 효과 없음.`);
+          return 0;
+        }
+        target.statuses[e.status] = left + Number(e.amount || 0);
+        log(g, `${target.name}: ${state_engine_entities.STATUS[e.status] || e.status} ${left} → ${target.statuses[e.status]}턴.`);
+        return e.amount;
+      }
     case "defense":
       {
         let old = target.defense;

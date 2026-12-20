@@ -22,7 +22,7 @@ export const state_ui_battle_state = {
   CombatStatPresentationOwner: undefined
 };
 import { state_engine_actions } from "../engine/actions.js";
-import { combatStats, eclipseBlocks, traitsActive } from "../engine/combat.js";
+import { attackStatOf, combatStats, eclipseBlocks, traitsActive } from "../engine/combat.js";
 import { energyStore } from "../engine/energy.js";
 import { card, cardCapability, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillIdByEffect } from "../engine/entities.js";
 import { foxSingleCost } from "../features/foxious.js";
@@ -59,8 +59,8 @@ export function initializeUiBattleState() {
     const project = unit => Object.freeze([Object.freeze({
       key: "attack",
       label: "공격",
-      value: combatInt(unit?.attackMod || 0),
-      effectiveValue: combatInt(unit?.attackMod || 0)
+      value: combatInt(attackStatOf(unit)),
+      effectiveValue: combatInt(attackStatOf(unit))
     }), Object.freeze({
       key: "defense",
       label: "방어",
