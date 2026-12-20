@@ -14,7 +14,6 @@ export const state_ui_deck = {
   shownEndResults: undefined,
   bgm: undefined,
   BGM_AUDIO_SRC: undefined,
-  MEGA_SETUP_IDS: undefined
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { card, resolvePlusStarChoice, syncCardRegistry, state_engine_entities } from "../engine/entities.js";
@@ -389,12 +388,6 @@ export function initializeUiDeck() {
   }, {
     passive: true
   });
-  state_ui_deck.MEGA_SETUP_IDS = state_catalog_cards.MEGA_IDS.filter(id => {
-    const def = card(id);
-    if (!def.formGroup) return true;
-    const family = state_catalog_cards.FormFamilyOwner.members(def.formGroup);
-    return family[0] === id;
-  });
 }
 export function ensureBgmAudio() {
   if (state_ui_deck.bgm.audio) return true;
@@ -456,24 +449,12 @@ export function stopBgm() {
   if (state_ui_deck.bgm.audio) state_ui_deck.bgm.audio.pause();
   state_ui_deck.bgm.started = false;
 }
-export function refreshLeaguePoolsFromCardData() {
-  const mega = state_catalog_cards.CARDS.filter(c => c.league === "mega").map(c => c.id);
-  state_catalog_cards.MEGA_IDS.splice(0, state_catalog_cards.MEGA_IDS.length, ...mega);
-  const setup = mega.filter(id => {
-    const def = card(id);
-    if (!def.formGroup) return true;
-    const family = state_catalog_cards.FormFamilyOwner.members(def.formGroup);
-    return family[0] === id;
-  });
-  state_ui_deck.MEGA_SETUP_IDS.splice(0, state_ui_deck.MEGA_SETUP_IDS.length, ...setup);
-}
 export function registerCardDefinition(def) {
   if (!def?.id) throw new Error("card definition requires id");
   const existing = state_catalog_cards.CARDS.find(c => c.id === def.id);
   if (!existing) state_catalog_cards.CARDS.push(def);
   state_engine_entities.CARD_REGISTRY_SIGNATURE = "";
   syncCardRegistry();
-  refreshLeaguePoolsFromCardData();
   return existing || def;
 }
 export function setupFormState(group) {
