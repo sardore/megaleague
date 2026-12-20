@@ -1,11 +1,9 @@
 /* 음에너지: 에너지가 모자란 채로 코스트를 치러 생긴 빚. 어느 캐릭터든 같은 규칙을 따른다.
    - 보유 수당 공격 -10 (combatStats의 공격 수치에 들어간다)
    - 새로 얻는 에너지는 음에너지부터 갚는다 (triggerEnergyGainResult 경로에서 정산)
-   - 음에너지를 남긴 채 쓰러지면 상대가 그 수만큼 W 에너지를 얻는다
    빚을 질 수 있는지는 카드 능력(negEnergyPay)이 정한다. */
-import { other } from "./actions.js";
-import { teamOf, traitsActive } from "./combat.js";
-import { energyStore, gainEnergy, reqGap, totalEnergy, transformedSkillReq } from "./energy.js";
+import { traitsActive } from "./combat.js";
+import { energyStore, reqGap, totalEnergy, transformedSkillReq } from "./energy.js";
 import { cardHasCapability } from "./entities.js";
 import { log } from "../presentation/audio.js";
 import { energyAmountText } from "../ui/battle-state.js";
@@ -50,21 +48,4 @@ export function settleNegEnergy(g, u, actor = null) {
   if (u.negEnergy < 0.001) u.negEnergy = 0;
   log(g, `${u.name}: 얻은 에너지 ${energyAmountText(paid)}로 음에너지 상환 (남은 음에너지 ${energyAmountText(u.negEnergy)}).`);
   return paid;
-}
-/* 음에너지를 남기고 쓰러졌다: 상대(쓰러뜨린 적, 없으면 상대 필드의 첫 캐릭터)가 그 수만큼 W를 얻는다 */
-export function payNegEnergyOnDeath(g, u, killer = null) {
-  const owed = negEnergy(u);
-  if (!g || !u || owed < 0.001) return 0;
-  u.negEnergy = 0;
-  const team = teamOf(g, u),
-    foes = team ? g.teams[other(team)].field.filter(x => x && !x.dead) : [],
-    to = killer && !killer.dead && foes.includes(killer) ? killer : foes[0];
-  if (!to) return 0;
-  let got = 0;
-  for (let left = owed; left > 1e-6; left -= 1) {
-    const a = Math.min(1, left);
-    if (gainEnergy(g, to, "W", a)) got += a;
-  }
-  log(g, `${u.name}: 음에너지 ${energyAmountText(owed)}를 남기고 쓰러짐 · ${to.name} W ${energyAmountText(got)} 획득.`);
-  return got;
 }

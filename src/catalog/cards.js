@@ -1020,7 +1020,7 @@ export function initializeCatalogCards() {
     shield: 40,
     league: "mega",
     tags: ["wind"]
-  }), state_catalog_cards.C("windupMouse", "태엽쥐", 120, "음에너지 돌격", "메가리그", "태엽: 에너지가 모자라도 기술을 쓸 수 있고, 모자란 개수만큼 음에너지를 진다. 음에너지는 보유 수당 공격 -10이고 새로 얻는 에너지로 먼저 갚으며, 남긴 채 쓰러지면 상대가 그 수만큼 W를 얻는다.", [state_catalog_cards.S("pincerSlam", "집게찍기", "R*", "50D.", "enemy", [{
+  }), state_catalog_cards.C("windupMouse", "태엽쥐", 120, "음에너지 돌격", "메가리그", "태엽: 에너지가 모자라도 기술을 쓸 수 있고, 모자란 개수만큼 음에너지를 진다. 음에너지는 보유 수당 공격 -10이고 새로 얻는 에너지로 먼저 갚는다.", [state_catalog_cards.S("pincerSlam", "집게찍기", "R*", "50D.", "enemy", [{
     type: "damage",
     amount: 50
   }], ["damage"]), state_catalog_cards.S("seize", "압류", "B", "20D. 대상의 원하는 에너지 하나를 골라 강탈(음에너지가 있으면 그것부터 갚는다).", "enemy", [{
