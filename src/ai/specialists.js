@@ -9,7 +9,7 @@ import { findUnit, teamOf, traitsActive } from "../engine/combat.js";
 import { lifeRainHealPool } from "../engine/effects.js";
 import { allEnergy, canPayAction, energyValue, findPaymentPlan, status } from "../engine/energy.js";
 import { actionSkillHasEffect, actionSkillHasTag, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillHasTag, skillRefHasEffect } from "../engine/entities.js";
-import { bestDiscardSpecs, bestVortexSwaps, chooseDeepMindTarget, colorAmount } from "../features/character-rules.js";
+import { bestDiscardSpecs, chooseDeepMindTarget, colorAmount } from "../features/character-rules.js";
 import { elixianHealAmount, elixianHpProtection } from "../features/elixian.js";
 import { reactiveEnergyAmount, reactiveEnergyRule, state_features_genocider } from "../features/genocider.js";
 import { allBattleUnits, circuitBlocksExternal, fragmentDefense, summonLimitReached, vortexEnergySlots } from "../features/summons.js";
@@ -169,11 +169,6 @@ export function chooseAISpecialist(g, t, s, quick = false) {
       a.rDiscardSpecs = bestDiscardSpecs(rTarget, 1);
     }
     if (actionSkillHasEffect(a, "toxiousUnseal")) a.unsealDiscardSpecs = bestDiscardSpecs(u, 3);
-    if (actionSkillHasEffect(a, "abyssVortex")) {
-      const plan = findPaymentPlan(g, t, u, "B");
-      a.paymentPlan = plan;
-      a.vortexSwaps = bestVortexSwaps(g, t, u, plan);
-    }
     if (isNonAttackSkill(card(u).skills.find(x => x.id === a.skill))) {
       const dm = chooseDeepMindTarget(g, t);
       if (dm) a.deepMindTargetUid = dm.uid;
@@ -196,8 +191,8 @@ export function chooseAISpecialist(g, t, s, quick = false) {
       const [A, B] = (a.vortexTargets || []).map(id => findUnit(g, id));
       a.vortexSwaps = [];
       if (A && B && !circuitBlocksExternal(A, u) && !circuitBlocksExternal(B, u)) {
-        const sa = vortexEnergySlots(A),
-          sb = vortexEnergySlots(B);
+        const sa = vortexEnergySlots(A, u, a.paymentPlan),
+          sb = vortexEnergySlots(B, u, a.paymentPlan);
         outer: for (const ea of sa) for (const eb of sb) if (ea.c !== eb.c) {
           a.vortexSwaps = [[{
             uid: A.uid,

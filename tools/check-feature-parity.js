@@ -17,7 +17,7 @@ const baselineServer=http.createServer(async(req,res)=>{
   const file=path.resolve(baselinePath,name);
   if(!file.startsWith(path.resolve(baselinePath)+path.sep))throw new Error('Invalid baseline path');
   const type=name.endsWith('.js')?'text/javascript':name.endsWith('.css')?'text/css':name.endsWith('.html')?'text/html':'application/octet-stream';
-  res.writeHead(200,{'content-type':type});res.end(await fs.readFile(file));
+  const bytes=await fs.readFile(file);res.writeHead(200,{'content-type':type});res.end(bytes);
  }catch{res.writeHead(404);res.end();}
 }).listen(4174,'127.0.0.1');
 const browser=await chromium.launch({headless:true});

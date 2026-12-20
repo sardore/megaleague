@@ -14,7 +14,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, combatStats, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, attackEvasionChance, attackPacketWouldDefeatTarget, blocksCriticalAttack, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
+import { activeIruma, combatStats, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
@@ -1413,18 +1413,10 @@ export function effectApply(g, actor, target, e, skill, ctx) {
       {
         const chance = Math.max(0, Math.min(1, Number(e.criticalChance || 0)));
         if (ctx.sim) {
-          if (blocksCriticalAttack(target)) return 0;
-          const normalEstimate = damageRange(g, actor, target, {
-              amount: Number(e.amount || 0)
-            }, skill).mean,
-            criticalEstimate = damageRange(g, actor, target, {
-              amount: Number(e.amount || 0),
-              forceCritical: true
-            }, skill).mean,
-            normalDefeats = attackPacketWouldDefeatTarget(g, target, Math.round(normalEstimate), {}),
-            criticalDefeats = attackPacketWouldDefeatTarget(g, target, Math.round(criticalEstimate), {}),
-            evadeChance = attackEvasionChance(target, g),
-            defeatChance = (1 - evadeChance) * ((normalDefeats ? 1 - chance : 0) + (criticalDefeats ? chance : 0));
+          // 각 난수·치명타 결과에 실드 분배와 회피를 한 번만 적용한다.
+          const defeatChance = damageRange(g, actor, target, {
+            amount: Number(e.amount || 0), crit: chance, failUnlessDefeat: true
+          }, skill).defeatChance;
           if (defeatChance >= 1 - 1e-9) return applyCriticalAttack(g, actor, target, Number(e.amount || 0), skill, true, `${Math.round(chance * 100)}% 판정`, {
             failUnlessDefeat: true
           });

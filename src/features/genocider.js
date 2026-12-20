@@ -8,7 +8,7 @@ export const state_features_genocider = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { enemyTargets, prepareCurrentTurn, unitAt } from "../engine/actions.js";
-import { dealDamage, heal, queueVisual, traitsActive } from "../engine/combat.js";
+import { dealDamage, heal, healingPlan, queueVisual, traitsActive } from "../engine/combat.js";
 import { energyStore, normalizeEnergy, reqAcceptsCounts, status, transformedSkillReq } from "../engine/energy.js";
 import { actionSkillHasEffect, card, cardCapability, firstSkillByEffect, skillDefHasEffect, skillIdByEffect, skillIdByEffectGlobal, skillOf } from "../engine/entities.js";
 import { advanceDualOrEnd, recordPaidSkill } from "../engine/execution.js";
@@ -83,15 +83,18 @@ export function initReactiveEnergyUnit(u) {
   if (!Number.isFinite(Number(u[key]))) u[key] = reactiveEnergyAmount(u, rule);
   return u;
 }
+function reactiveMaxHp(g, u, amount) {
+  const rule = reactiveEnergyRule(u);
+  const base = Math.max(0, Number(rule.baseMaxHp ?? card(u).maxHp ?? u.maxHp ?? 0));
+  const bonus = traitsActive(u, g) ? amount * Number(rule.maxHpPer || 0) : 0;
+  return Math.max(base, combatInt(base + bonus));
+}
 export function syncReactiveEnergyMaxHp(g, u, reason = "", showNotice = true) {
   const rule = reactiveEnergyRule(u);
   if (!u || !rule) return 0;
   initReactiveEnergyUnit(u);
-  const baseMaxHp = Math.max(0, Number(rule.baseMaxHp ?? card(u).maxHp ?? u.maxHp ?? 0));
-  const oldMax = Math.max(0, Number(u.maxHp || baseMaxHp));
-  const resource = traitsActive(u) ? reactiveEnergyAmount(u, rule) : 0;
-  const nextMax = combatInt(baseMaxHp + resource * Number(rule.maxHpPer || 0));
-  u.maxHp = Math.max(baseMaxHp, nextMax);
+  const oldMax = Number(u.maxHp || 0);
+  u.maxHp = reactiveMaxHp(g, u, reactiveEnergyAmount(u, rule));
   if (u.hp > u.maxHp) {
     u.hp = u.maxHp;
     if (g) log(g, `${u.name}: 최대 HP 변화로 현재 HP가 ${u.hp}/${u.maxHp}로 조정됐다.`);
@@ -303,6 +306,7 @@ export function openGenoComponentPicker(title, req, excluded, done, description 
   refresh();
   state_ui_battle_state.$("#modal").classList.add("open");
 }
+const DISPLOSION_HEAL = 60;
 export function openGenoExtraBPicker(action, basePicks) {
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
@@ -330,10 +334,10 @@ export function openGenoExtraBPicker(action, basePicks) {
       })).filter(e => !used.has(e.index)),
       external = genoFindSubset(remaining, extReq),
       postB = Math.max(0, reactiveEnergyAmount(u) - basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0) - extraB - (external || []).filter(e => e.c === "B").reduce((n, e) => n + e.a, 0)),
-      postMax = state_features_genocider.GENOCIDER_BASE_HP + (traitsActive(u) ? postB * 60 : 0),
+      postMax = reactiveMaxHp(state_ui_battle_state.game, u, postB),
       postHp = Math.min(postMax, u.hp),
-      healPreview = Math.max(0, Math.min(60, postMax - postHp));
-    preview.textContent = `총 소비 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0) + extraB + (external || []).filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 기본 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 추가 B ${energyAmountText(extraB)} · 별도 비용 ${genoExternalDisplosionTokens(state_ui_battle_state.game, t, u).join(" ") || "없음"} · 기준 위력 ${combatInt(extraB * 80)}D · 사용 후 최대 HP ${combatInt(postMax)} · 예상 회복 후 HP ${combatInt(postHp + healPreview)}/${combatInt(postMax)}`;
+      previewPlan = healingPlan(state_ui_battle_state.game, u, DISPLOSION_HEAL, postMax);
+    preview.textContent = `총 소비 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0) + extraB + (external || []).filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 기본 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 추가 B ${energyAmountText(extraB)} · 별도 비용 ${genoExternalDisplosionTokens(state_ui_battle_state.game, t, u).join(" ") || "없음"} · 기준 위력 ${combatInt(extraB * 80)}D · 사용 후 최대 HP ${combatInt(postMax)} · ${previewPlan.inverted ? "회복 반전" : `예상 회복 후 HP ${combatInt(postHp + previewPlan.got)}/${combatInt(postMax)}`}`;
     confirm.disabled = !external;
     return {
       extra,
@@ -415,7 +419,7 @@ export function executeGenociderDisplosion(g, t, s, a, {
   const beforeB = reactiveEnergyAmount(actor),
     paid = genoRemoveExactPicks(actor, verified.resolved);
   reconcileReactiveEnergy(g, actor, false, "디스플로전 코스트 소비");
-  const healed = heal(g, actor, 60, actor, {
+  const healed = heal(g, actor, DISPLOSION_HEAL, actor, {
       reason: "genocider-displosion",
       effectId: "displosion",
       sim

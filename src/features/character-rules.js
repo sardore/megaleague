@@ -211,20 +211,14 @@ export function triggerDeepMind(g, actingTeam, actor, passedTarget, action = {},
   let target = passedTarget;
   if (sk?.target === "enemySlot") target = null;
   if (target && !target.dead) {
-    const got = heal(g, target, 10, abigate, {
+    heal(g, target, 10, abigate, {
       reason: "deep-mind",
       effectId: "deepMind"
-    });
-    queueVisual(g, {
-      type: "deepMindHeal",
-      uid: abigate.uid,
-      targetUid: target.uid,
-      amount: got
     });
   }
   const forcedUid = action.deepMindTargetUid,
     forced = forcedUid ? findUnit(g, forcedUid) : null;
-  if (forced && !forced.dead && teamOf(g, forced) === other(actingTeam) && allEnergy(forced) > 0.001) {
+  if (forced && !forced.dead && g.teams[other(actingTeam)].field.includes(forced) && allEnergy(forced) > 0.001) {
     removeDeepMindHalf(g, forced, abigate);
     return true;
   }
@@ -252,107 +246,6 @@ export function deepTrioDamageSkill(g, actor, target, amount, skill, sim, effect
     ...effect
   }, skill, sim);
 }
-export function applyVortexSwaps(g, actor, swaps = []) {
-  const slots = () => {
-    const map = new Map();
-    for (const t of ["P", "A"]) for (const u of g.teams[t].field) {
-      if (!u || u.dead) continue;
-      for (const {
-        actor: part,
-        store
-      } of energyStoresWithLabels(u)) store.forEach((e, index) => map.set(`${u.uid}:${part || "main"}:${index}`, {
-        u,
-        part,
-        store,
-        index,
-        e
-      }));
-    }
-    return map;
-  };
-  let count = 0;
-  for (const pair of Array.isArray(swaps) ? swaps : []) {
-    const map = slots(),
-      a = map.get(pair?.[0]),
-      b = map.get(pair?.[1]);
-    if (!a || !b || a === b) continue;
-    const ca = a.e.c;
-    a.e.c = b.e.c;
-    b.e.c = ca;
-    count++;
-  }
-  if (count) log(g, `${actor.name}: 심해의소용돌이로 에너지 색 위치 ${count}회 교환.`);else log(g, `${actor.name}: 심해의소용돌이를 교환 없이 완료.`);
-  queueVisual(g, {
-    type: "vortexSwapFx",
-    uid: actor.uid,
-    swaps: count
-  });
-  return count;
-}
-export function bestVortexSwaps(g, t, actor, paymentPlan = null) {
-  const cloneStores = new Map(),
-    slots = [];
-  for (const teamName of ["P", "A"]) for (const u of g.teams[teamName].field) {
-    if (!u || u.dead) continue;
-    for (const {
-      actor: part,
-      store
-    } of energyStoresWithLabels(u)) {
-      const key = `${u.uid}:${part || "main"}`,
-        cp = store.map(e => ({
-          ...e
-        }));
-      cloneStores.set(key, cp);
-      cp.forEach((e, index) => slots.push({
-        key: `${u.uid}:${part || "main"}:${index}`,
-        uid: u.uid,
-        team: teamName,
-        part,
-        index,
-        c: e.c,
-        a: e.a
-      }));
-    }
-  }
-  if (paymentPlan) {
-    const actorSlots = slots.filter(x => x.uid === actor.uid);
-    for (const c of "RWB") {
-      let left = paymentPlan[c] || 0;
-      for (let i = actorSlots.length - 1; i >= 0 && left > 0.001; i--) {
-        const e = actorSlots[i];
-        if (e.c !== c) continue;
-        const take = Math.min(e.a, left);
-        e.a -= take;
-        left -= take;
-      }
-    }
-  }
-  const live = slots.filter(x => x.a > 0.001);
-  const value = (slot, color) => {
-    const holder = findUnit(g, slot.uid),
-      own = slot.team === t,
-      need = card(holder).skills.reduce((n, sk) => {
-        const req = parseCost(sk.cost);
-        return n + (req[color] || 0) * 9 + (req.any || 0) * 2;
-      }, 0);
-    return (own ? 1 : -1) * (need + (color === "R" && cardHasCapability(holder, "switchLockTrait") ? 16 : 0));
-  };
-  let best = null;
-  for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
-    if (live[i].c === live[j].c) continue;
-    const gain = value(live[i], live[j].c) + value(live[j], live[i].c) - value(live[i], live[i].c) - value(live[j], live[j].c);
-    if (!best || gain > best.gain) best = {
-      gain,
-      pair: [live[i].key, live[j].key]
-    };
-  }
-  return best && best.gain > 0 ? [best.pair] : [];
-}
-
-/* ─────────────────────────────────────────────────────────────
-   13th~14th 4☆: 정글즈 · 서킷 / 이루마·이그드라실·아비게이트 패치
-───────────────────────────────────────────────────────────── */
-
 export function listDeepSeaActions(g, t, s) {
   let actions = [],
     u = unitAt(g, t, s);

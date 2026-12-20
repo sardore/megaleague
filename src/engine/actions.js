@@ -347,6 +347,33 @@ export function legalActions(g, t, s) {
     state_engine_actions.timeTraitGame = previous;
   }
 }
+/* 실행 직전 행동 확인. 무엇을·누구에게·얼마에 쓰는지(정체 필드)는 반드시 legalActions 목록의 한 항목과 같아야 한다.
+ * 지불 계획·버릴 에너지 같은 선택 필드는 실행부가 따로 검증한다. 효과 명세는 클라이언트 값을 버리고 목록 값을 쓴다. */
+const ACTION_IDENTITY_KEYS = ["skill", "actor", "bench", "unit", "costOverride", "baseCostCount", "copyCard", "copySkill", "copySourceUid", "targetUids", "vortexTargets", "extra", "extraW", "healTargetUid", "strikeMode", "sealedSkillId", "wTier"];
+const RULE_ONLY_ACTIONS = new Set(["noLegalPass", "bossPassEmpty"]);
+const identityValue = (a, k, actor) => {
+  const v = a?.[k];
+  if (k === "targetUids" || k === "vortexTargets") return Array.isArray(v) ? JSON.stringify([...v].sort()) : v == null ? "" : null;
+  if (k === "costOverride" && a?.type === "skill") return String(v ?? skillOf(actor, a.skill)?.cost ?? "");
+  return v == null ? "" : String(v);
+};
+export function admitLegalAction(g, t, s, a) {
+  if (!a || typeof a !== "object") return null;
+  if (RULE_ONLY_ACTIONS.has(a.type)) return { type: a.type };
+  if (a.type === "sequence") a = { ...a, type: "scheduled" };
+  const sameTarget = (x, y) => !x?.target && !y?.target || x?.target && y?.target && x.target.team === y.target.team && String(x.target.slot) === String(y.target.slot) && (y.target.uid == null || y.target.uid === unitAt(g, x.target.team, x.target.slot)?.uid);
+  const actor = unitAt(g, t, s);
+  const legal = legalActions(g, t, s).find(l => l.type === a.type && sameTarget(l, a)
+    && (!l.paymentPlan || !a.paymentPlan || ["R", "W", "B"].every(c => l.paymentPlan[c] === a.paymentPlan[c])) && ACTION_IDENTITY_KEYS.every(k => identityValue(l, k, actor) === identityValue(a, k, actor)));
+  if (!legal) return null;
+  const admitted = { ...a };
+  if (legal.paymentPlan) admitted.paymentPlan = { ...legal.paymentPlan };
+  for (const key of [...ACTION_IDENTITY_KEYS, "target", "targetShape", "copyTargetType"]) {
+    if (key in legal) admitted[key] = legal[key]; else delete admitted[key];
+  }
+  if (legal.effectiveActionSpec) admitted.effectiveActionSpec = legal.effectiveActionSpec;else delete admitted.effectiveActionSpec;
+  return admitted;
+}
 export function listCostVariantActions(g, t, s) {
   let a = [],
     u = unitAt(g, t, s);

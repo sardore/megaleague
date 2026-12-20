@@ -1,7 +1,7 @@
 import { TimerManager } from "../runtime/timers.js";
 import { unitAt } from "../engine/actions.js";
 import { findUnit } from "../engine/combat.js";
-import { energyStore, spendPaymentPlan } from "../engine/energy.js";
+import { energyStore } from "../engine/energy.js";
 import { vortexEnergySlots } from "../features/summons.js";
 import { systems } from "../runtime/systems.js";
 import { energyAmountText, state_ui_battle_state } from "./battle-state.js";
@@ -169,31 +169,7 @@ function openVortexEditorR25(actions, plan) {
   const body = root.querySelector("#vortexEditorBody");
   const [actingTeam, actingSlot] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     actingUnit = unitAt(state_ui_battle_state.game, actingTeam, actingSlot);
-  const cloneSlots = unit => {
-    if (!unit) return [];
-    if (unit.uid !== actingUnit?.uid) return vortexEnergySlots(unit).map(entry => ({
-      ...entry
-    }));
-    /*
-     * 소용돌이의 B 코스트를 먼저 지불한 뒤의 슬롯을 미리 보여 준다.
-     * 지불될 B를 선택했다가 실행 시 인덱스가 밀리는 불일치를 막는다.
-     */
-    const previewUnit = {
-      ...unit,
-      energy: (unit.energy || []).map(entry => ({
-        ...entry
-      }))
-    };
-    spendPaymentPlan(previewUnit, plan || {
-      R: 0,
-      W: 0,
-      B: 0
-    }, null);
-    return vortexEnergySlots(previewUnit).map(entry => ({
-      ...entry,
-      uid: unit.uid
-    }));
-  };
+  const cloneSlots = unit => vortexEnergySlots(unit, actingUnit, plan);
   const resetEnergyEditor = () => {
     const first = findUnit(state_ui_battle_state.game, firstUid);
     const second = findUnit(state_ui_battle_state.game, secondUid);

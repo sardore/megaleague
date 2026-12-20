@@ -186,7 +186,7 @@ try{
   const r=await page.evaluate(`(()=>{const out={};
    const mk=id=>{const g=Megaleague.newGame([id,'mole','turtle','hermit'],['mole','turtle','hermit','mushroom'],{mode:'ai',variance:false,seed:'fz'});
     g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;const u=g.teams.P.field[0],t=g.teams.A.field[0];t.hp=t.maxHp=9999;u.energy=[{c:'R',a:3},{c:'W',a:3},{c:'B',a:3}];return {g,u,t};};
-   const reserve=(env,skill)=>{Megaleague.prepareCurrentTurn(env.g);return Megaleague.execute(env.g,'P',0,{type:'skill',skill,target:{team:'A',slot:0,uid:env.t.uid}});};
+   const reserve=(env,skill)=>{Megaleague.prepareCurrentTurn(env.g);const action=Megaleague.legalActions(env.g,'P',0).find(a=>a.type==='skill'&&a.skill===skill);return !!action&&Megaleague.execute(env.g,'P',0,action);};
    const toOwnTurn=env=>{env.g.turn=1;let n=0;while(!(env.g.order[env.g.turn][0]==='P'&&env.g.order[env.g.turn][1]===0)&&n++<8){const [tt,ss]=env.g.order[env.g.turn];Megaleague.prepareCurrentTurn(env.g);probe.execution.endTurn(env.g,tt,ss,false);}Megaleague.prepareCurrentTurn(env.g);};
    const types=env=>[...new Set(Megaleague.legalActions(env.g,'P',0).map(a=>a.type))];
    for(const [id,skill] of [['jetski','jetskiDive'],['sweetna','sugarswamp'],['grange','zigzagExcavate']]){
