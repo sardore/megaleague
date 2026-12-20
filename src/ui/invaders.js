@@ -11,7 +11,6 @@ import { state_ui_deck } from "./deck.js";
 import { renderSetup, updateDeckSetup, state_ui_setup } from "./setup.js";
 import { characterTileClass, characterTileInner, morphTile, syncTileGrid, tileStarsHTML } from "./tiles.js";
 export function initializeUiInvaders() {
-  for (let i = state_ui_deck.MEGA_SETUP_IDS.length - 1; i >= 0; i--) if (isInvaderCardId(state_ui_deck.MEGA_SETUP_IDS[i])) state_ui_deck.MEGA_SETUP_IDS.splice(i, 1);
   /**
    * 모든 덱 선택 화면이 공유하는 초차원 포탈 뷰.
    * 화면별 코드는 선택 상태와 콜백만 넘기며, 포탈 마크업/활성 테두리/선택 모달은 여기서만 생성한다.

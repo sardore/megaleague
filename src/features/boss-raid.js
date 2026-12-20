@@ -33,7 +33,7 @@ import { ZOMBIE_CAVE, ZOMBIE_REGIONS, isZombieCave, zombieCaveAddBoon, zombieCav
 export function initializeFeaturesBossRaid() {
   BOSS_RAID_VERSION = "red-timeora-raid-r8";
   BOSS_LOBBY_PROTOCOL = "mega-red-timeora-raid-lobby-r8";
-  RED_TIMEORA_CARD = state_catalog_cards.C("red_timeora", "타임오러", 280, "동기화 시간 군단", "보스전", "붉은 동기화: 네 개체가 하나의 운명의 시계를 공유한다. 바로 전 적 차례의 기술에도 반응한다. 시간 가속·타임프로텍트를 쓰며 정렬을 최우선으로 행동.", [state_catalog_cards.S("timeRecall", "타임리콜", "**", "대상 하나의 HP와 상태이상을 2턴 전 자기 차례 시작 시점으로 되돌린다.", "anyCharacter", [{
+  RED_TIMEORA_CARD = state_catalog_cards.C("red_timeora", "타임오러", 280, "동기화 시간 군단", "붉은 동기화: 네 개체가 하나의 운명의 시계를 공유한다. 바로 전 적 차례의 기술에도 반응한다. 시간 가속·타임프로텍트를 쓰며 정렬을 최우선으로 행동.", [state_catalog_cards.S("timeRecall", "타임리콜", "**", "대상 하나의 HP와 상태이상을 2턴 전 자기 차례 시작 시점으로 되돌린다.", "anyCharacter", [{
     type: "timeRecall"
   }], ["support", "rewind"], {
     nonAttack: true,
@@ -501,15 +501,14 @@ function bossActiveKind() {
   return raidKindInfo(bossLobbyKind).id;
 }
 function bossRaidPool() {
-  /* 보스 편성에서는 기본형/각성형을 모두 실제 카드로 노출한다.
-     MEGA_SETUP_IDS는 일반 편성용 대표 슬롯이라 각성이루마·휴브가 빠지므로 사용하지 않는다. */
-  const raw = [...(typeof state_catalog_cards.MEGA_IDS !== "undefined" ? state_catalog_cards.MEGA_IDS : state_ui_deck.MEGA_SETUP_IDS), ...(typeof invaderCards === "function" ? invaderCards().map(c => c.id) : [])];
+  /* 보스 편성에서는 모든 카드(기본형/각성형 포함)와 침략자를 실제 카드로 노출한다. */
+  const raw = [...state_catalog_cards.CARDS.map(c => c.id), ...(typeof invaderCards === "function" ? invaderCards().map(c => c.id) : [])];
   const out = [],
     seen = new Set();
   for (const v of raw) {
     const id = String(v || ""),
       c = state_catalog_cards.CARDS.find(x => x.id === id);
-    if (!c || id === "timeora" || id === "red_timeora" || seen.has(id)) continue;
+    if (!c || id === "timeora" || id === "red_timeora" || c.tags?.includes("zombie") || seen.has(id)) continue;
     seen.add(id);
     out.push(id);
   }

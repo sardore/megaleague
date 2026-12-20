@@ -60,9 +60,8 @@ const ZOMBIE_CARDS = [];
 /* 입장 표: from(첫 등장 층), weight(뽑힐 비중). weight는 깊이를 받아 층마다 달라질 수 있다. */
 function zombie(id, name, hp, role, trait, skills, extra = {}, spawn = {}) {
   const { C } = state_catalog_cards;
-  const def = C(id, name, hp, role, '좀비굴', trait, skills, {
+  const def = C(id, name, hp, role, trait, skills, {
     grade: '2☆',
-    league: 'zombie',
     maxEnergy: 4,
     hiddenUntilRevealed: false,
     ...extra,

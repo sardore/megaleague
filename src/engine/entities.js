@@ -401,8 +401,7 @@ export function initializeEngineEntities() {
       type: "damage",
       amount: 80
     }], ["damage"])],
-    role: "미공개",
-    complexity: "미공개"
+    role: "미공개"
   };
   state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS = [];
   state_engine_entities.CARD_REGISTRY = new Map();
