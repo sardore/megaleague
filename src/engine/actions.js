@@ -347,6 +347,27 @@ export function legalActions(g, t, s) {
     state_engine_actions.timeTraitGame = previous;
   }
 }
+/* 실행 직전 행동 확인. 무엇을·누구에게·얼마에 쓰는지(정체 필드)는 반드시 legalActions 목록의 한 항목과 같아야 한다.
+ * 지불 계획·버릴 에너지 같은 선택 필드는 실행부가 따로 검증한다. 효과 명세는 클라이언트 값을 버리고 목록 값을 쓴다. */
+const ACTION_IDENTITY_KEYS = ["skill", "actor", "bench", "unit", "costOverride", "baseCostCount", "copyCard", "copySkill", "copySourceUid", "targetUids"];
+const RULE_ONLY_ACTIONS = new Set(["noLegalPass", "bossPassEmpty", "sequence"]);
+const identityValue = (a, k, actor) => {
+  const v = a?.[k];
+  if (k === "targetUids") return Array.isArray(v) && v.length ? [...v].map(String).sort().join(",") : "";
+  if (k === "costOverride" && a?.type === "skill") return v == null ? "" : String(v) === String(skillOf(actor, a.skill)?.cost ?? "\u0000") ? "" : String(v);
+  return v == null ? "" : String(v);
+};
+export function admitLegalAction(g, t, s, a) {
+  if (!a || typeof a !== "object") return null;
+  if (RULE_ONLY_ACTIONS.has(a.type)) return a;
+  const sameTarget = (x, y) => !x?.target && !y?.target || x?.target && y?.target && x.target.team === y.target.team && String(x.target.slot) === String(y.target.slot);
+  const actor = unitAt(g, t, s);
+  const legal = legalActions(g, t, s).find(l => l.type === a.type && sameTarget(l, a) && ACTION_IDENTITY_KEYS.every(k => identityValue(l, k, actor) === identityValue(a, k, actor)));
+  if (!legal) return null;
+  const admitted = { ...a };
+  if (legal.effectiveActionSpec) admitted.effectiveActionSpec = legal.effectiveActionSpec;else delete admitted.effectiveActionSpec;
+  return admitted;
+}
 export function listCostVariantActions(g, t, s) {
   let a = [],
     u = unitAt(g, t, s);

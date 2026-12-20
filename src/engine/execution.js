@@ -373,6 +373,10 @@ export function execute(g, t, s, action, options = {}) {
 // One fixed action path. No per-action closure composition or fallback executor.
 export function runCanonicalBattleAction(g, t, s, action, options = {}) {
   prepareCurrentTurn(g);
+  if (!options.sim) {
+    action = admitLegalAction(g, t, s, action);
+    if (!action) return false;
+  }
   if (!battleActionConstraintsMet(g, t, s, action)) return false;
   const energy = systems.EnergyCanonicalizationEngine;
   const before = energy.begin(g, t, s, action, options);
