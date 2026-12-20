@@ -13,7 +13,7 @@ import { other, state_engine_actions } from "./actions.js";
 import { allEnergy, energyStores, gainTraitEnergyNow, normalizeEnergy, notifyReactiveEnergyMutation, requestTraitEnergy, setEnergyBatch, status, totalEnergy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, firstSkillByTag, skillDefHasEffect, skillDefHasRuntimeKind, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
-import { negEnergyAttackPenalty, payNegEnergyOnDeath } from "./neg-energy.js";
+import { negEnergyAttackPenalty } from "./neg-energy.js";
 import { elixianHealAmount, syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
 import { circuitBlocksExternal, fragmentDefense } from "../features/summons.js";
@@ -393,7 +393,6 @@ export function checkDeath(g, u, killer) {
     cancelScheduledAction(g, u, "사망으로");
     log(g, `${u.name} 사망.`, "damage");
     if (killer) killer.lastTarget = u.uid;
-    payNegEnergyOnDeath(g, u, killer);
     actionFaultHit("death-after");
     const replacementRequired = !!team && g.teams[team].field.some(x => x?.uid === u.uid) && g.teams[team].bench.some(x => x && !x.dead);
     if (replacementRequired) actionFaultHit("replacement-pending-after");

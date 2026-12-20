@@ -201,7 +201,7 @@ try{
   const per=id=>({[id+'Cast']:true,[id+'StillPending']:true,[id+'Lost']:true,[id+'Legal']:['gather'],[id+'ThawedLegal']:['scheduled']});
   assert.deepEqual(r,{...per('jetski'),...per('sweetna'),...per('grange'),otherStatusKeeps:['scheduled'],deathCancels:true,retreatCancels:true});
  });
- await check('windup mouse: casts with too little energy, owes the gap as negative energy (-10 attack each), repays from new energy, hands it to the foe on death',async page=>{
+ await check('windup mouse: casts with too little energy, owes the gap as negative energy (-10 attack each), repays from new energy, gives the foe nothing on death',async page=>{
   const r=await page.evaluate(`(()=>{${setup('windupMouse')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
    t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;t.energy=[];
@@ -213,10 +213,10 @@ try{
    u.energy=[];t.energy=[{c:'R',a:1}];
    out.seize=Megaleague.execute(g,'P',0,{type:'skill',skill:'seize',target:{team:'A',slot:0,uid:t.uid},interactionPlan:[{c:'R',a:1,actor:null}]});
    out.afterSeize={neg:u.negEnergy,energy:probe.energy.totalEnergy(u),foeEnergy:probe.energy.totalEnergy(t)};
-   t.energy=[];u.hp=0;probe.combat.checkDeath(g,u,t);out.death={neg:u.negEnergy||0,foeW:t.energy.filter(e=>e.c==='W').reduce((n,e)=>n+e.a,0)};
+   t.energy=[];u.hp=0;probe.combat.checkDeath(g,u,t);out.death={foeW:t.energy.filter(e=>e.c==='W').reduce((n,e)=>n+e.a,0)};
    const m=g.teams.A.field[0];const other=g.teams.P.field[1]||g.teams.P.bench[0];other.energy=[];out.othersStillNeedEnergy=probe.energy.canPayAction(g,'P',other,'R*');
    return out;})()`);
-  assert.deepEqual(r,{hp:120,grade:'2☆',costs:['R*','B'],legalEmpty:['pincerSlam','seize'],cast:true,dmg:30,neg:2,afterGain:{neg:1,energy:0},seize:true,afterSeize:{neg:1,energy:0,foeEnergy:0},death:{neg:0,foeW:1},othersStillNeedEnergy:false});
+  assert.deepEqual(r,{hp:120,grade:'2☆',costs:['R*','B'],legalEmpty:['pincerSlam','seize'],cast:true,dmg:30,neg:2,afterGain:{neg:1,energy:0},seize:true,afterSeize:{neg:1,energy:0,foeEnergy:0},death:{foeW:0},othersStillNeedEnergy:false});
  });
  await check('cupcake: moth flame 70D on burned target else 30D; wing dust extends existing burn by 4 and never burns a clean target or itself',async page=>{
   const r=await page.evaluate(`(()=>{${setup('cupcake')}
