@@ -1020,7 +1020,63 @@ export function initializeCatalogCards() {
     shield: 40,
     league: "mega",
     tags: ["wind"]
-  }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "메가리그", "프레그먼트: R+B 총량×10 방어, 외부 에너지 조작 차단. 전류가속: 기본 차례 시작 시 완성 W 수만큼 추가 차례. 교류충전·마비 무효.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 필드 전체 각각 30D.", "self", [{
+  }), state_catalog_cards.C("windupMouse", "태엽쥐", 120, "음에너지 돌격", "메가리그", "태엽: 에너지가 모자라도 기술을 쓸 수 있고, 모자란 개수만큼 음에너지를 진다. 음에너지는 보유 수당 공격 -10이고 새로 얻는 에너지로 먼저 갚으며, 남긴 채 쓰러지면 상대가 그 수만큼 W를 얻는다.", [state_catalog_cards.S("pincerSlam", "집게찍기", "R*", "50D.", "enemy", [{
+    type: "damage",
+    amount: 50
+  }], ["damage"]), state_catalog_cards.S("seize", "압류", "B", "20D. 대상의 원하는 에너지 하나를 골라 강탈(음에너지가 있으면 그것부터 갚는다).", "enemy", [{
+    type: "damage",
+    amount: 20
+  }, {
+    type: "selectedEnergyTransfer",
+    count: 1
+  }], ["damage", "energy"], {
+    interaction: {
+      kind: "targetEnergyTransfer",
+      count: 1
+    }
+  })], {
+    grade: "2☆",
+    league: "mega",
+    negEnergyPay: true
+  }), state_catalog_cards.C("cupcake", "컵케이키", 120, "화상 연계", "메가리그", "없음.", [state_catalog_cards.S("flameMoth", "불나방", "R*", "대상이 화상이면 70D, 아니면 30D.", "enemy", [{
+    type: "damage",
+    amount: 30,
+    targetStatusBonus: {
+      status: "burn",
+      amount: 40
+    }
+  }], ["damage"]), state_catalog_cards.S("wingDust", "날개가루", "*", "대상의 화상 지속 +4턴. 화상이 없으면 효과 없음.", "enemy", [{
+    type: "extendStatus",
+    status: "burn",
+    amount: 4
+  }], ["status"])], {
+    grade: "2☆",
+    league: "mega",
+    tags: ["dessert"]
+  }), state_catalog_cards.C("stakeToad", "말뚝두꺼비", 150, "버티기 탱커", "메가리그", "텃세: 스스로 후퇴·교체할 수 없다. 공격기를 받거나 쓸 때 방어 +10(최대 25). 반사·독 같은 비공격 피해에는 오르지 않는다.", [state_catalog_cards.S("tongueWhip", "혀채찍", "B", "30D + 자신의 현재 방어만큼 추가 피해.", "enemy", [{
+    type: "damage",
+    amount: 30,
+    selfDefenseBonus: true
+  }], ["damage"]), state_catalog_cards.S("stakeDrive", "말뚝박기", "**", "전투 1회. 자신의 방어 × 2만큼 HP를 회복하고 같은 양의 실드를 얻는다.", "self", [{
+    type: "selfHeal",
+    fromSelfDefense: 2
+  }, {
+    type: "selfShield",
+    fromSelfDefense: 2
+  }], ["heal", "shield"], {
+    requirements: {
+      oncePerBattle: true
+    }
+  })], {
+    grade: "2☆",
+    league: "mega",
+    selfRetreatLock: true,
+    defenseOnAttack: {
+      amount: 10,
+      max: 25,
+      label: "텃세"
+    }
+}), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "메가리그", "프레그먼트: R+B 총량×10 방어, 외부 에너지 조작 차단. 전류가속: 기본 차례 시작 시 완성 W 수만큼 추가 차례. 교류충전·마비 무효.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 필드 전체 각각 30D.", "self", [{
     type: "circuitRoundKick"
   }], ["damage", "multi"]), state_catalog_cards.S("armsBlade", "암즈블레이드", "WW", "대상 최대 HP 25% 피해 후 생존 시 마비1. 이후 B와 R을 1개씩 획득.", "enemy", [{
     type: "circuitArmsBlade"

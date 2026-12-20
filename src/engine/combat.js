@@ -13,6 +13,7 @@ import { other, state_engine_actions } from "./actions.js";
 import { allEnergy, energyStores, gainTraitEnergyNow, normalizeEnergy, notifyReactiveEnergyMutation, requestTraitEnergy, setEnergyBatch, status, totalEnergy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, firstSkillByTag, skillDefHasEffect, skillDefHasRuntimeKind, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
+import { negEnergyAttackPenalty, payNegEnergyOnDeath } from "./neg-energy.js";
 import { elixianHealAmount, syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
 import { circuitBlocksExternal, fragmentDefense } from "../features/summons.js";
@@ -197,6 +198,7 @@ export function initializeEngineCombat() {
     const begin = (g, source = "action") => {
       const snapshot = {
         source,
+        attacked: new Set(),
         horizonGuard: {
           P: !!g?.teams?.P?.field?.some(u => u && !u.dead && Number(cardCapability(u, "teamDamageGuardAtFullHp", 0)) > 0 && Number(u.hp) >= Number(u.maxHp) && traitsActive(u, g)),
           A: !!g?.teams?.A?.field?.some(u => u && !u.dead && Number(cardCapability(u, "teamDamageGuardAtFullHp", 0)) > 0 && Number(u.hp) >= Number(u.maxHp) && traitsActive(u, g))
@@ -205,8 +207,11 @@ export function initializeEngineCombat() {
       g.damageBatchContext = snapshot;
       return snapshot;
     };
+    /* 한 기술(묶음)이 끝나면 공격기를 받은 캐릭터마다 한 번씩 반응한다 */
     const end = g => {
+      const batch = g?.damageBatchContext;
       if (g) g.damageBatchContext = null;
+      for (const uid of batch?.attacked || []) growDefenseOnAttack(g, findUnit(g, uid));
     };
     const finalReceived = (g, target, amount) => {
       const team = teamOf(g, target);
@@ -227,6 +232,10 @@ export function initializeEngineCombat() {
 export function ignoresCombatStatChanges(actor, target, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   return [actor, target].some(u => u && traitsActive(u, g) && card(u).ignoreStatChanges);
 }
+/* 공격 수치: 저장된 증감과 음에너지(보유 수당 -10)를 합친 값. 모든 피해 계산과 표시가 이 값을 쓴다. */
+export function attackStatOf(unit) {
+  return Number(unit?.attackMod || 0) - negEnergyAttackPenalty(unit);
+}
 // Stored modifiers and continuous traits contribute to the same stat value.
 // Consumers choose whether changes apply once, before either stat is evaluated.
 export function combatStats(g, unit, {
@@ -244,7 +253,7 @@ export function combatStats(g, unit, {
   const aura = team ? Math.max(0, ...g.teams[team].field.filter(source => source && !source.dead && traitsActive(source, g)).map(source => Number(cardCapability(source, "defenseAura", 0)))) : 0;
   const penalty = unit.aromaDamagePenalty && !(traitsActive(unit, g) && card(unit).statDecreaseImmune) ? 10 : 0;
   return {
-    attack: Number(unit.attackMod || 0),
+    attack: attackStatOf(unit),
     /* baseDefense는 지금 실제로 적용 중인 기본 방어다. 특성이 정지돼 기본 방어가 빠진 경우에도 표시는 이 값을 기준으로 변화량을 계산한다. */
     baseDefense,
     defense: baseDefense + Number(unit.defenseMod || 0) * defenseModMultiplier + fragmentDefense(unit, g) + aura - penalty
@@ -261,6 +270,8 @@ export function rawDamage(effect, actor, target, skill, g = state_engine_actions
   if (effect.ifTargetGathered && target.lastAction === "gather") n += effect.ifTargetGathered;
   if (effect.lastEnergyBonus && totalEnergy(actor) < 0.01) n += effect.lastEnergyBonus;
   if (effect.sameTargetBonus && actor.lastTarget === target.uid) n += effect.sameTargetBonus;
+  if (effect.targetStatusBonus && status(target, effect.targetStatusBonus.status)) n += Number(effect.targetStatusBonus.amount || 0);
+  if (effect.selfDefenseBonus) n += Math.max(0, combatStats(g, actor).defense);
   if (effect.alternateBonus && actor.lastSkill && actor.lastSkill !== skill.id) n += effect.alternateBonus;
   if ((effect.sweetPoisonBonus || cardHasCapability(actor, "sweetna") && traitsActive(actor, g)) && status(target, "poison")) n += 10 * status(target, "poison");
   return n;
@@ -317,7 +328,7 @@ export function damageRange(g, actor, target, effect, skill) {
     if (crit) {
       const mult = state_engine_combat.CRITICAL_DAMAGE_MULTIPLIER,
         attackModParticipates = !ignoresCombatStatChanges(actor, target, g) && !effect.ignoreAttackMod,
-        noAttackStatBase = attackModParticipates ? base - Number(actor.attackMod || 0) : base,
+        noAttackStatBase = attackModParticipates ? base - attackStatOf(actor) : base,
         baseline = noAttackStatBase * mult * pct / 100,
         adjusted = Math.max(0, base * mult * pct / 100 - def);
       n = Math.max(baseline, adjusted);
@@ -349,6 +360,24 @@ export function clearOwnedField(g, u, reason = "전장을 떠남") {
   }
   syncAromaCombatFlags(g);
 }
+/* 공격기를 받거나 쓸 때 방어가 오르는 특성(defenseOnAttack: {amount, max}). 반사·독 같은 비공격 피해에는 반응하지 않는다 */
+export function growDefenseOnAttack(g, u) {
+  const grow = u && !u.dead && traitsActive(u, g) ? cardCapability(u, "defenseOnAttack", null) : null;
+  if (!grow) return 0;
+  const old = u.defense,
+    room = Number(grow.max ?? 99) - Number(u.baseDefense || 0) - Number(u.defenseMod || 0),
+    add = Math.max(0, Math.min(Number(grow.amount || 0), room));
+  if (!add) return 0;
+  u.defenseMod = Number(u.defenseMod || 0) + add;
+  u.defense = Number(u.baseDefense || 0) + u.defenseMod;
+  log(g, `${u.name} 특성 · ${grow.label || "방어 상승"}: 방어 ${old} → ${u.defense}.`);
+  return add;
+}
+/* 공격기 피해 묶음이 실제로 대상에게 닿았다(회피는 제외) */
+function markAttackReceived(g, target) {
+  if (!target || target.dead) return;
+  if (g.damageBatchContext?.attacked) g.damageBatchContext.attacked.add(target.uid);else growDefenseOnAttack(g, target);
+}
 export function checkDeath(g, u, killer) {
   const wasDead = !!u?.dead,
     team = u ? teamOf(g, u) : null,
@@ -364,6 +393,7 @@ export function checkDeath(g, u, killer) {
     cancelScheduledAction(g, u, "사망으로");
     log(g, `${u.name} 사망.`, "damage");
     if (killer) killer.lastTarget = u.uid;
+    payNegEnergyOnDeath(g, u, killer);
     actionFaultHit("death-after");
     const replacementRequired = !!team && g.teams[team].field.some(x => x?.uid === u.uid) && g.teams[team].bench.some(x => x && !x.dead);
     if (replacementRequired) actionFaultHit("replacement-pending-after");
@@ -898,6 +928,7 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
   let hits = effect.hits || 1,
     total = 0,
     fmt = n => combatInt(n);
+  if (!sim) markAttackReceived(g, target);
   for (let h = 1; h <= hits; h++) {
     if (actor.dead || target.dead) break;
     let base;
@@ -933,7 +964,7 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
     const criticalMultiplier = state_engine_combat.CRITICAL_DAMAGE_MULTIPLIER;
     const criticalChance = criticalChanceOf(actor, target, effect, g);
     const attackModParticipates = !ignoresCombatStatChanges(actor, target, g) && !effect.ignoreAttackMod;
-    const noAttackStatBase = attackModParticipates ? base - Number(actor.attackMod || 0) : base;
+    const noAttackStatBase = attackModParticipates ? base - attackStatOf(actor) : base;
     const defenseForCriticalComparison = effect.ignoreDefense ? 0 : effectiveDefense(actor, target, effect, false, g);
     if (!sim) {
       crit = criticalChance >= 1 || g.rng.next() < criticalChance;

@@ -13,6 +13,7 @@ export const state_ui_cards = {
 import { state_catalog_cards } from "../catalog/cards.js";
 import { eclipseBlocks, findUnit, teamOf } from "../engine/combat.js";
 import { energyStore } from "../engine/energy.js";
+import { negEnergy, negEnergyAttackPenalty } from "../engine/neg-energy.js";
 import { fillFreezeActive, statusLabel } from "../engine/status-rules.js";
 import { card, cardDefinition, cardHasCapability, isTargetMagnet, skillDefHasEffect, state_engine_entities } from "../engine/entities.js";
 import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDoorInfo } from "../features/zombie-cave.js";
@@ -20,7 +21,7 @@ import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
 import { shieldLayerHTML } from "../features/foxious.js";
 import { reactiveEnergyAmount } from "../features/genocider.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
-import { combatInt, effectsHTML, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
+import { combatInt, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
   state_ui_cards.CARD_EMOJI_MAP = {
     hermit: ["🐚"],
@@ -47,6 +48,9 @@ export function initializeUiCards() {
     bush: ["🌿"],
     sandcastle: ["🏰"],
     frost: ["🧊"],
+    windupMouse: ["🐭", "⚙️"],
+    cupcake: ["🧁"],
+    stakeToad: ["🐸"],
     cherryberry: ["🍒"],
     birdKnight: ["🐦", "⚔️"],
     helmetShark: ["🦈"],
@@ -376,6 +380,7 @@ export function unitEffectBadgesHTML(u) {
     invulnerable = unitInvulnerabilityState(u);
   if (invulnerable) add(invulnerable.label, "invulnerable", invulnerable.title);
   if (u.scheduledAction?.kind === "bloom") add("CC 무효", "ccimmune", "피어나는생명 대기 중: 상태이상 적용 무효");
+  if (negEnergy(u) > 0) add(`음에너지 ${energyAmountText(negEnergy(u))}`, "status", `음에너지 ${energyAmountText(negEnergy(u))} · 공격 -${negEnergyAttackPenalty(u)}, 새로 얻는 에너지로 먼저 갚는다`);
   for (const [sid, duration] of Object.entries(u.statuses || {})) {
     if (Number(duration) > 0) add(fillFreezeActive(u, sid) ? statusLabel(u, sid) : `${state_engine_entities.STATUS[sid] || sid} ${duration}`, "status", statusLabel(u, sid, duration));
   }

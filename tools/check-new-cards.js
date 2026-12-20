@@ -201,5 +201,54 @@ try{
   const per=id=>({[id+'Cast']:true,[id+'StillPending']:true,[id+'Lost']:true,[id+'Legal']:['gather'],[id+'ThawedLegal']:['scheduled']});
   assert.deepEqual(r,{...per('jetski'),...per('sweetna'),...per('grange'),otherStatusKeeps:['scheduled'],deathCancels:true,retreatCancels:true});
  });
+ await check('windup mouse: casts with too little energy, owes the gap as negative energy (-10 attack each), repays from new energy, hands it to the foe on death',async page=>{
+  const r=await page.evaluate(`(()=>{${setup('windupMouse')}
+   const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
+   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;t.energy=[];
+   u.energy=[];out.legalEmpty=[...new Set(Megaleague.legalActions(g,'P',0).filter(a=>a.type==='skill').map(a=>a.skill))].sort();
+   out.cast=Megaleague.execute(g,'P',0,{type:'skill',skill:'pincerSlam',target:{team:'A',slot:0,uid:t.uid}});
+   out.dmg=999-t.hp;out.neg=u.negEnergy;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=999;
+   probe.energy.gainEnergy(g,u,'W',1);out.afterGain={neg:u.negEnergy,energy:probe.energy.totalEnergy(u)};
+   u.energy=[];t.energy=[{c:'R',a:1}];
+   out.seize=Megaleague.execute(g,'P',0,{type:'skill',skill:'seize',target:{team:'A',slot:0,uid:t.uid},interactionPlan:[{c:'R',a:1,actor:null}]});
+   out.afterSeize={neg:u.negEnergy,energy:probe.energy.totalEnergy(u),foeEnergy:probe.energy.totalEnergy(t)};
+   t.energy=[];u.hp=0;probe.combat.checkDeath(g,u,t);out.death={neg:u.negEnergy||0,foeW:t.energy.filter(e=>e.c==='W').reduce((n,e)=>n+e.a,0)};
+   const m=g.teams.A.field[0];const other=g.teams.P.field[1]||g.teams.P.bench[0];other.energy=[];out.othersStillNeedEnergy=probe.energy.canPayAction(g,'P',other,'R*');
+   return out;})()`);
+  assert.deepEqual(r,{hp:120,grade:'2☆',costs:['R*','B'],legalEmpty:['pincerSlam','seize'],cast:true,dmg:30,neg:2,afterGain:{neg:1,energy:0},seize:true,afterSeize:{neg:1,energy:0,foeEnergy:0},death:{neg:0,foeW:1},othersStillNeedEnergy:false});
+ });
+ await check('cupcake: moth flame 70D on burned target else 30D; wing dust extends existing burn by 4 and never burns a clean target or itself',async page=>{
+  const r=await page.evaluate(`(()=>{${setup('cupcake')}
+   const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost),dessert:c.tags.includes('dessert')};
+   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;const ctx={team:'P',slot:0,sim:false,action:{}};
+   const run=(sid,i=0)=>probe.effectApply(g,u,t,skill(sid).effects[i],skill(sid),ctx);
+   t.statuses={};t.hp=999;run('flameMoth');out.clean=999-t.hp;
+   t.statuses={burn:2};t.hp=999;run('flameMoth');out.burned=999-t.hp;
+   run('wingDust');out.extended=t.statuses.burn;
+   t.statuses={};run('wingDust');out.cleanAfterDust=probe.energy.status(t,'burn');out.selfBurn=probe.energy.status(u,'burn');
+   return out;})()`);
+  assert.deepEqual(r,{hp:120,grade:'2☆',costs:['R*','*'],dessert:true,clean:30,burned:70,extended:6,cleanAfterDust:0,selfBurn:0});
+ });
+ await check('stake toad: cannot retreat; +10 defense once per attack skill taken or used (cap 25), not from reflect; tongue whip adds defense; stake drive heals and shields defense x2 once',async page=>{
+  const r=await page.evaluate(`(()=>{${setup('stakeToad')}
+   const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
+   u.energy=[{c:'R',a:2},{c:'W',a:2}];out.canRetreat=probe.energy.canSwitch(g,'P',u);
+   out.switchLegal=Megaleague.legalActions(g,'P',0).some(a=>a.type==='switch');
+   const d0=u.defense;
+   g.turn=1;g.turnSerial++;g.preparedKey=null;t.energy=[{c:'R',a:1}];u.hp=999;u.maxHp=999;
+   Megaleague.execute(g,'A',0,{type:'skill',skill:'shot',target:{team:'P',slot:0,uid:u.uid}});out.afterTaken=u.defense-d0;
+   probe.combat.nonAttackDamage(g,u,10,'test');out.afterNonAttack=u.defense-d0;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;
+   u.energy=[{c:'B',a:1}];Megaleague.execute(g,'P',0,{type:'skill',skill:'tongueWhip',target:{team:'A',slot:0,uid:t.uid}});
+   out.whip=999-t.hp;out.afterUsed=u.defense-d0;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=999;u.energy=[{c:'B',a:1}];Megaleague.execute(g,'P',0,{type:'skill',skill:'tongueWhip',target:{team:'A',slot:0,uid:t.uid}});out.capped=u.defense;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;u.hp=500;u.shield=0;u.energy=[{c:'R',a:2}];
+   out.drive=Megaleague.execute(g,'P',0,{type:'skill',skill:'stakeDrive',target:{team:'P',slot:0,uid:u.uid}});
+   out.healed=u.hp-500;out.shield=u.shield;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;u.energy=[{c:'R',a:2}];out.driveAgain=Megaleague.legalActions(g,'P',0).some(a=>a.skill==='stakeDrive');
+   return out;})()`);
+  assert.deepEqual(r,{hp:150,grade:'2☆',costs:['B','**'],canRetreat:false,switchLegal:false,afterTaken:10,afterNonAttack:10,whip:40,afterUsed:20,capped:25,drive:true,healed:50,shield:50,driveAgain:false});
+ });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

@@ -10,6 +10,7 @@ import { state_engine_effects } from "./effects.js";
 import { actionFaultHit, card, cardHasCapability } from "./entities.js";
 import { circuitIgnoresCostChanges, rawReqFromCost } from "../features/foxious.js";
 import { reactiveEnergyRule, reconcileReactiveEnergy, state_features_genocider } from "../features/genocider.js";
+import { addNegEnergy, canOweEnergy, settleNegEnergy } from "./neg-energy.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
@@ -53,6 +54,7 @@ export function switchCostText(u) {
   return n ? "*".repeat(n) : "무료";
 }
 export function canSwitch(g, t, u) {
+  if (cardHasCapability(u, "selfRetreatLock") && traitsActive(u)) return false;   // 텃세: 스스로 물러나지 않는다
   if (hpBarrierStanceActive(g, u) && card(u).hpBarrierStance.blockRetreat) return false;
   if (g?.bossRaid && t === "A") return false;
   if (typeof eternaLocksTeam === "function" && eternaLocksTeam(g, t)) return false;
@@ -197,31 +199,13 @@ export function canPay(u, cost) {
   return canPayFrom(u, cost, null);
 }
 export function costGap(u, cost, actor = null) {
-  if (typeof circuitIgnoresCostChanges === "function" && circuitIgnoresCostChanges(u)) {
-    const r = parseCost(cost),
-      pool = {
-        R: 0,
-        W: 0,
-        B: 0
-      };
-    energyStore(u, actor).forEach(e => pool[e.c] += e.a);
-    let gap = 0;
-    for (const c of "RWB") {
-      const x = Math.min(pool[c], r[c]);
-      pool[c] -= x;
-      gap += r[c] - x;
-    }
-    const wb = Math.min(r.wb, pool.W + pool.B),
-      useW = Math.min(pool.W, wb);
-    pool.W -= useW;
-    pool.B -= wb - useW;
-    gap += r.wb - wb;
-    const rb = Math.min(r.rb || 0, pool.R + pool.B), useR = Math.min(pool.R, rb);
-    pool.R -= useR; pool.B -= rb - useR; gap += (r.rb || 0) - rb;
-    return gap + Math.max(0, r.any - pool.R - pool.W - pool.B);
-  }
-  let r = parseCost(cost),
-    pool = {
+  const r = parseCost(cost);
+  if (!(typeof circuitIgnoresCostChanges === "function" && circuitIgnoresCostChanges(u))) r.any += status(u, "poison") ? 1 : 0;
+  return reqGap(u, r, actor);
+}
+/* 요구량 r(이미 독 등 추가 코스트가 반영된 값)을 지금 에너지로 치를 때 모자란 개수 */
+export function reqGap(u, r, actor = null) {
+  let pool = {
       R: 0,
       W: 0,
       B: 0
@@ -233,14 +217,14 @@ export function costGap(u, cost, actor = null) {
     pool[c] -= used;
     gap += r[c] - used;
   }
-  let wb = Math.min(r.wb, pool.W + pool.B),
+  let wb = Math.min(r.wb || 0, pool.W + pool.B),
     useW = Math.min(pool.W, wb);
   pool.W -= useW;
   pool.B -= wb - useW;
-  gap += r.wb - wb;
+  gap += (r.wb || 0) - wb;
   const rb = Math.min(r.rb || 0, pool.R + pool.B), useR = Math.min(pool.R, rb);
   pool.R -= useR; pool.B -= rb - useR; gap += (r.rb || 0) - rb;
-  gap += Math.max(0, r.any + (status(u, "poison") ? 1 : 0) - pool.R - pool.W - pool.B);
+  gap += Math.max(0, (r.any || 0) - pool.R - pool.W - pool.B);
   return gap;
 }
 export function spendReq(u, r, prefer = [], actor = null) {
@@ -326,6 +310,7 @@ export function transformedSkillReq(g, t, u, cost) {
   };
 }
 export function canPayAction(g, t, u, cost, actor = null) {
+  if (canOweEnergy(u)) return true;   // 태엽: 모자란 만큼 음에너지를 지고 쓴다
   const req = transformedSkillReq(g, t, u, cost).req;
   if (traitsActive(u) && card(u).flexibleSkillPaymentW) {
     const counts = {
@@ -349,7 +334,10 @@ export function spendAction(g, t, u, cost, prefer = [], actor = null) {
       }
     }
     {
-      __result = spendReq(u, transformedSkillReq(g, t, u, cost).req, prefer, actor);
+      const req = transformedSkillReq(g, t, u, cost).req,
+        owed = canOweEnergy(u) ? reqGap(u, req, actor) : 0;
+      __result = spendReq(u, req, prefer, actor);
+      if (owed > 0) addNegEnergy(g, u, owed);
       break __spendActionCore;
     }
   }
@@ -561,6 +549,7 @@ export function setEnergyBatch(g, u, items, actor = null) {
   return __result;
 }
 export function triggerEnergyGainResult(g, u, actor = null) {
+  settleNegEnergy(g, u, actor);
   if (actor || !cardHasCapability(u, "healingLight") || !traitsActive(u)) return;
   let n = totalEnergy(u);
   if (Math.abs(n - 1) > 0.001 && Math.abs(n - 3) > 0.001) return;

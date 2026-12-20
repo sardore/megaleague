@@ -15,6 +15,7 @@ import { activeAbigate, isNonAttackSkill, resolvedSkillForAction, setBattleLogOp
 import { effectiveSkillCost, state_catalog_cards } from "../catalog/cards.js";
 import { findUnit } from "../engine/combat.js";
 import { lifeRainHealPool } from "../engine/effects.js";
+import { owedFor } from "../engine/neg-energy.js";
 import { allEnergy, energyStore, findPaymentPlan, reqAcceptsCounts, spendPaymentPlan, switchCost, transformedSkillReq } from "../engine/energy.js";
 import { actionSkillHasEffect, actionSkillHasTag, card, cardHasCapability, skillDefHasEffect, skillOf } from "../engine/entities.js";
 import { execute } from "../engine/execution.js";
@@ -721,8 +722,8 @@ export function dispatchPlayerSkill(actions) {
     });
     executeChosenPlayerAction(first);
   };
-  if (!hasCost) {
-    continueWith(actions, a.paymentPlan || null);
+  if (!hasCost || owedFor(state_ui_battle_state.game, t, u, paymentCostForAction(u, a), a.actor || null) > 0) {
+    continueWith(actions, a.paymentPlan || null);   // 음에너지를 지는 지불은 가진 에너지를 전부 쓰므로 고를 것이 없다
     return;
   }
   let needsColorChoice = transformed.req.any > 0 || transformed.req.wb > 0 || transformed.req.rb > 0;
