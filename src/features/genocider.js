@@ -16,7 +16,7 @@ import { pointForUid } from "./summons.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, costPipsHTML, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { createGenoSiphonParticles } from "../ui/invaders.js";
@@ -463,7 +463,7 @@ export function decorateGenociderActions() {
     }
     if (skillDefHasEffect(sk, "genociderDisplosion")) {
       const cost = b.querySelector(".cost");
-      if (cost) cost.textContent = "B+";
+      if (cost) cost.outerHTML = costPipsHTML("B+");
     }
   }
 }

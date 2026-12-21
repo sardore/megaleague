@@ -17,7 +17,7 @@ import { state_online_commands } from "../online/commands.js";
 import { log, normalizeGameNumberText } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { afterAction, playerGather, scheduleAI, startBattle } from "./action-choices.js";
-import { scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
+import { costPipsHTML, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { state_ui_deck } from "./deck.js";
 import { actionButton, openSwitchPayment } from "./payment.js";
 import { state_ui_results } from "./results.js";
@@ -424,7 +424,7 @@ export function renderBaseActions(viewModel = null) {
     const memoryButton = document.createElement("button");
     memoryButton.className = "skillbtn";
     memoryButton.dataset.skillId = memorySkill.id;
-    memoryButton.innerHTML = `<b>${normalizeGameNumberText(memorySkill.name)}</b> <span class="cost">0</span><br><span class="tiny">${normalizeGameNumberText(memorySkill.desc)}</span>`;
+    memoryButton.innerHTML = `<span class="skill-heading"><b>${normalizeGameNumberText(memorySkill.name)}</b>${costPipsHTML("")}</span><br><span class="tiny">${normalizeGameNumberText(memorySkill.desc)}</span>`;
     memoryButton.onclick = openDragonMemoryMenu;
     box.appendChild(memoryButton);
   }
@@ -455,7 +455,7 @@ export function renderBaseActions(viewModel = null) {
         doubleOk = candidates.some(x => x.strikeMode === "double");
       b.innerHTML = `<span class="skill-heading"><b>${label}</b><span class="fox-cost-inline"><span class="${singleOk ? "" : "fox-cost-off"}">*</span><span>or</span><span class="${doubleOk ? "" : "fox-cost-off"}">**</span></span></span><br><span class="tiny">일반 80D · 강화 140D</span>`;
     } else {
-      b.innerHTML = `<span class="skill-heading"><b>${normalizeGameNumberText(label) || "기술"}</b><span class="cost">${normalizeGameNumberText(shownCost) || "없음"}</span></span><br><span class="tiny">${normalizeGameNumberText(state_catalog_cards.EffectiveCardPresentationOwner.skill(u, sk).description)}</span>`;
+      b.innerHTML = `<span class="skill-heading"><b>${normalizeGameNumberText(label) || "기술"}</b>${costPipsHTML(normalizeGameNumberText(shownCost))}</span><br><span class="tiny">${normalizeGameNumberText(state_catalog_cards.EffectiveCardPresentationOwner.skill(u, sk).description)}</span>`;
     }
     b.onclick = () => chooseOrExecute(candidates, sk.target === "enemySlot");
     box.appendChild(b);

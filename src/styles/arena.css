@@ -105,52 +105,6 @@ body:has(#setup.active) {background:radial-gradient(ellipse at 66% 0,#213158,tra
   #setup .utility-tabs #aiModeBtn {order:1}
   #setup .utility-tabs #menuCodexBtn {order:2}
 }
-/* Each side keeps its grade borders and status layers. Lighting is behind the art. */
-body:has(#game.active) {
-  background:radial-gradient(ellipse at 50% 5%,#282248,transparent 58%),
-    radial-gradient(ellipse at 50% 96%,#0f4159,transparent 59%),#080e1d;
-  background-attachment:fixed;
-}
-.versus {display:flex;align-items:center;justify-content:center;gap:12px;height:21px;pointer-events:none}
-.versus i {width:36%;height:2px;background:linear-gradient(90deg,transparent,#ff6678)}
-.versus i:last-child {background:linear-gradient(90deg,#4ae2ff,transparent)}
-.versus b {font:1000 italic 24px/1 system-ui;letter-spacing:-.09em;color:#ffe2a0;text-shadow:0 2px #c46c27,0 1px 12px #ff773981;transform:skew(-10deg)}
-#game .side {--wash:color-mix(in srgb,var(--team) 19%,#091225)}
-body:not(.boss-raid-active) #game .side {
-  background:linear-gradient(115deg,var(--wash),transparent 48%),repeating-linear-gradient(-52deg,#ffffff04 0 1px,transparent 1px 14px),#0c1529 !important;
-  box-shadow:0 6px 20px #02071373,inset 0 1px #ffffff0f !important;
-  border-color:color-mix(in srgb,var(--team) 45%,transparent) !important;
-}
-#game .side > .side-head {
-  background:linear-gradient(95deg,color-mix(in srgb,var(--team) 14%,transparent),transparent 66%);
-  padding:5px 10px;border-left:3px solid var(--team);border-radius:2px;
-}
-#game .side .slot .field-card:not(.dead) .unit-stage {
-  position:relative;isolation:isolate;
-  background:radial-gradient(ellipse 55% 32% at 50% 74%,color-mix(in srgb,var(--team) 24%,transparent),transparent),
-    repeating-conic-gradient(from -6deg at 50% 75%,#ffffff05 0deg 7deg,transparent 7deg 21deg) !important;
-}
-#game .field-card:not(.dead) .unit-stage::before {
-  content:"";position:absolute;bottom:9%;left:14%;width:72%;height:22%;border-radius:50%;
-  border:1px solid color-mix(in srgb,var(--team) 65%,transparent);
-  box-shadow:0 0 12px color-mix(in srgb,var(--team) 38%,transparent),inset 0 0 12px var(--wash);
-  background:#050e2470;z-index:-1;pointer-events:none;
-}
-#game .slot:has(.active-turn) {box-shadow:0 0 17px #ffc94366 !important}
-#game .side .field-card.active-turn {--team:#ffdb6a;outline:2px solid #ffcf6a !important;outline-offset:-2px}
-#game .field-card .hp-bar {border-radius:4px!important;box-shadow:0 0 0 1px #040716,inset 0 0 8px #0005!important}
-#game .field-card .hp-fill::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(105deg,transparent 0 14px,#07091b25 14px 16px)}
-#game .player-side .hp-bar[data-critical=false] .hp-fill {background:linear-gradient(#82fbff,#19a5cc 65%,#107399)!important}
-#game .side .slot .field-card .unit-nameplate {
-  align-self:center;width:max-content;max-width:96%;padding:3px 14px !important;
-  background:linear-gradient(100deg,transparent,#060e20ed 12% 88%,transparent);
-  border-bottom:2px solid var(--team);font-weight:850 !important;
-}
-#game #turnStrip {background:transparent;padding:0!important}
-#game #turnStrip .turntoken {flex:1 1 auto;min-width:0;padding:4px!important;overflow:hidden;text-overflow:ellipsis}
-#game #actions {background:linear-gradient(135deg,#1d304e,#101a31 65%)!important;box-shadow:0 -6px 22px #04091466!important}
-#game #actions #actionButtons button.skillbtn {border-left:4px solid #b99aff!important}
-#game #actions #actionButtons .skill-heading .cost {padding:1px 6px;border-radius:5px;background:#0d1127;color:#ffdc82}
 #game .log-panel .log>div {padding:6px 0;border-bottom:1px solid #8db5e61a}
 @media(min-width:901px) {
   #game .battle {grid-template-columns:minmax(0,1fr) clamp(267px,24vw,350px);gap:14px}
@@ -187,7 +141,7 @@ body:not(.boss-raid-active) #game .side {
   @keyframes trophy-rise {from {opacity:0;transform:translate(-50%,16px) scale(.85)}}
 }
 @media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
-  #game .side .slot .field-card .unit-stage {min-height:clamp(150px,calc(30dvh - 40px),250px)!important}
+  #game .side .slot .field-card .unit-stage {min-height:clamp(120px,calc(30dvh - 100px),200px)!important}
   #game .side .slot .field-card .char-emoji {height:clamp(92px,14dvh,128px)!important;font-size:clamp(70px,21vw,100px)!important}
   #game .side .bench .battle-unit-card.bench-card .unit-bar.hp-bar {height:12px!important}
   #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px!important}
