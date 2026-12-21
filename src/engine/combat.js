@@ -84,13 +84,14 @@ export function applyStatus(g, u, s, d, source = null, presentationMeta = null, 
   if (s === "freeze") u.fillFreeze = !!options.untilEnergyFull;
   u.statusAppliedTurnSerial ||= {};
   u.statusAppliedTurnSerial[s] = g.turnSerial;
-  log(g, `${u.name}에게 ${statusLabel(u, s, d)}.`);
-  queueCombatNotice(g, u, statusLabel(u, s, d), "status", presentationMeta);
+  log(g, `${u.name}에게 ${statusLabel(u, s)}.`);
+  queueCombatNotice(g, u, statusLabel(u, s), "status", presentationMeta);
   if (source) source.statusScore += d;
   let t = teamOf(g, u),
     ir = t && activeIruma(g, t);
   if (ir && traitsActive(ir)) {
     delete u.statuses[s];
+    if (s === "freeze") u.fillFreeze = false;
     delete u.statusAppliedTurnSerial[s];
     log(g, `${ir.name} 특성 · 즉시 상태이상 치료: ${u.name}의 ${state_engine_entities.STATUS[s]} 제거.`);
     queueCombatNotice(g, u, `${state_engine_entities.STATUS[s]} 치료`, "cure");
@@ -1177,6 +1178,7 @@ export function clearStatuses(g, target, source = null) {
     queueCombatNotice(g, target, `${skillName} 기술봉인 치료`, "cure");
   });
   target.statuses = {};
+  target.fillFreeze = false;
   target.statusAppliedTurnSerial = {};
   target.skillSeals = {};
   log(g, `${target.name}의 상태이상(기술봉인 포함)이 강제로 해제됨.`);

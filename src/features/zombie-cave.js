@@ -465,6 +465,7 @@ export function zombieCaveRestoreParty(g) {
     const hadStatus = Object.keys(u.statuses || {}).length + Object.keys(u.skillSeals || {}).length > 0;
     u.statuses = {};
     u.statusAppliedTurnSerial = {};
+    u.fillFreeze = false;
     u.skillSeals = {};
     if (Number(u.attackMod) < 0) setAttack(g, u, -Number(u.attackMod));
     if (Number(u.defenseMod) < 0) setDefense(g, u, -Number(u.defenseMod));

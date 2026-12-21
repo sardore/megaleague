@@ -23,6 +23,74 @@ const setup=id=>`const g=Megaleague.newGame(['${id}','mole','turtle','hermit'],[
  const skill=sid=>probe.card(u).skills.find(s=>s.id===sid);
  const usable=()=>{u.energy=[{c:'R',a:3},{c:'W',a:3},{c:'B',a:3}];return [...new Set(Megaleague.legalActions(g,'P',0).filter(a=>a.type==='skill').map(a=>a.skill))].sort();};`;
 try{
+ await check('freeze and paralysis block complementary actions and expire on the affected turns', async page => {
+  const result=await page.evaluate(()=>{
+    const {g,w,target}=wellerFixture();
+    probe.battle.game=g;
+    target.energy=[{c:'R',a:4}];
+    probe.combat.applyStatus(g,target,'freeze',2,w);
+    probe.combat.applyStatus(g,target,'paralyze',1,w);
+    const tooltip=probe.cardTooltipHTML(probe.card(target),target);
+    const turns=[];
+    for(let i=0;i<3;i++){
+      g.turn=1; g.turnSerial++; g.preparedKey=null;
+      const acts=Megaleague.legalActions(g,'A',0);
+      turns.push([...new Set(acts.map(a=>a.type))]);
+      probe.execution.endTurn(g,'A',0,false);
+    }
+    return [tooltip.includes('직접 에너지 모으기 불가'),tooltip.includes('기술 사용과 교체 불가'),turns];
+  });
+  assert.deepEqual(result.slice(0,2),[true,true]);
+  assert.deepEqual(result[2].slice(0,2),[[],['gather']]);
+  assert.ok(result[2][2].includes('switch'));
+ });
+ await check('switch and replacement preserve all four paralysis turns from electric tackle', async page => {
+  for (const deploy of [false,true]) {
+   const r = await page.evaluate(`(()=>{${setup('stareel')}
+    u.energy=[{c:'W',a:1}];
+    const act=(team,type)=>Megaleague.legalActions(g,team,0).find(a=>a.type===type && (type!=='skill'||a.skill==='tackle'&&a.target.slot===0));
+    const run=(team,type)=>{
+      if(!Megaleague.execute(g,team,0,act(team,type))) throw Error(type);
+      probe.timeCommitPendingTurnAdvance(g);
+    };
+    if(!${deploy})probe.combat.applyStatus(g,t,'burn',2,u);
+    run('P','skill');
+    if(${deploy}) {t.dead=true;t.hp=0;}
+    else t.energy=[{c:'R',a:4}];
+    const hp=t.hp;
+    run('A',${deploy}?'deploy':'switch');
+    const incoming=g.teams.A.field[0];
+    return [incoming.statuses.paralyze, hp-t.hp,t.statuses.burn||0,incoming.turns,!!g.teams.A.traps[0]];
+   })()`);
+   assert.deepEqual(r,[4,deploy?0:30,deploy?0:1,0,false]);
+  }
+ });
+ await check('poison counts once in switch cost, with or without manual payment', async page => {
+  for (const manual of [false,true]) {
+   const r=await page.evaluate(`(()=>{${setup('mole')}
+    u.statuses.poison=2;
+    const cost=probe.energy.switchCost(u);
+    u.energy=[{c:'R',a:cost}];
+    const action=Megaleague.legalActions(g,'P',0).find(a=>a.type==='switch');
+    if(!action)throw Error('switch unavailable');
+    if(${manual})action.switchPaymentPlan={R:cost,W:0,B:0};
+    const ok=Megaleague.execute(g,'P',0,action);
+    probe.timeCommitPendingTurnAdvance(g);
+    return [ok,probe.energy.totalEnergy(u),u.statuses.poison];
+   })()`);
+   assert.deepEqual(r,[true,0,1]);
+  }
+ });
+ await check('dig applies two full slow turns and self defense even on a knockout', async page => {
+  const r=await page.evaluate(`(()=>{${setup('snakeArmor')}
+    u.speedDelayTurns=0;u.energy=[{c:'W',a:1},{c:'R',a:1}];t.hp=1;
+    const def=u.defense;
+    const a=Megaleague.legalActions(g,'P',0).find(a=>a.skill==='dig'&&a.target.slot===0);
+    const ok=Megaleague.execute(g,'P',0,a);probe.timeCommitPendingTurnAdvance(g);
+    return [ok,t.dead,u.statuses.slow,u.defense-def];
+  })()`);
+  assert.deepEqual(r,[true,true,2,10]);
+ });
  await check('helmet shark: stats, dragon class, skill set depends on shield',async page=>{
   const r=await page.evaluate(`(()=>{${setup('helmetShark')}
    const c=probe.card(u);const out={hp:c.maxHp,shield:u.shield,grade:c.grade,dragon:c.tags.includes('dragon')};

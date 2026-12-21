@@ -14,7 +14,7 @@ import { state_catalog_cards } from "../catalog/cards.js";
 import { eclipseBlocks, findUnit, teamOf } from "../engine/combat.js";
 import { energyStore } from "../engine/energy.js";
 import { negEnergy, negEnergyAttackPenalty } from "../engine/neg-energy.js";
-import { fillFreezeActive, statusLabel } from "../engine/status-rules.js";
+import { fillFreezeActive, statusDescription, statusLabel } from "../engine/status-rules.js";
 import { card, cardDefinition, cardHasCapability, isTargetMagnet, skillDefHasEffect, state_engine_entities } from "../engine/entities.js";
 import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDoorInfo } from "../features/zombie-cave.js";
 import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
@@ -159,7 +159,7 @@ export function cardTooltipHTML(c, u = null) {
   if (!c) return "";
   const liveUnit = u?.presentationOnly ? null : u;
   let location = liveUnit ? unitLocation(state_ui_battle_state.game, liveUnit.uid) : null,
-    statusRows = liveUnit ? [...Object.entries(liveUnit.statuses || {}).map(([s, d]) => `<span class="tag">${fillFreezeActive(liveUnit, s) ? statusLabel(liveUnit, s) : `${state_engine_entities.STATUS[s] || s} ${d}`}</span>`), ...Object.entries(liveUnit.skillSeals || {}).map(([skillId, d]) => {
+    statusRows = liveUnit ? [...Object.keys(liveUnit.statuses || {}).map(s => `<span class="tag">${escapeUIHTML(statusDescription(liveUnit, s))}</span>`), ...Object.entries(liveUnit.skillSeals || {}).map(([skillId, d]) => {
       let skillName = c.skills.find(x => x.id === skillId)?.name || skillId;
       return `<span class="tag">${skillName} 기술봉인 ${d}</span>`;
     })].join("") || '<span class="muted">없음</span>' : "",
@@ -382,7 +382,7 @@ export function unitEffectBadgesHTML(u) {
   if (u.scheduledAction?.kind === "bloom") add("CC 무효", "ccimmune", "피어나는생명 대기 중: 상태이상 적용 무효");
   if (negEnergy(u) > 0) add(`음에너지 ${energyAmountText(negEnergy(u))}`, "status", `음에너지 ${energyAmountText(negEnergy(u))} · 공격 -${negEnergyAttackPenalty(u)}, 새로 얻는 에너지로 먼저 갚는다`);
   for (const [sid, duration] of Object.entries(u.statuses || {})) {
-    if (Number(duration) > 0) add(fillFreezeActive(u, sid) ? statusLabel(u, sid) : `${state_engine_entities.STATUS[sid] || sid} ${duration}`, "status", statusLabel(u, sid, duration));
+    if (Number(duration) > 0) add(fillFreezeActive(u, sid) ? statusLabel(u, sid) : `${state_engine_entities.STATUS[sid] || sid} ${duration}`, "status", statusDescription(u, sid));
   }
   for (const [skillId, duration] of Object.entries(u.skillSeals || {})) {
     if (Number(duration) <= 0) continue;

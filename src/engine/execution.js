@@ -8,7 +8,7 @@ import { effectiveSkillCost, effectiveSkillTarget, skillRequirementsMet, state_c
 import { admitLegalAction, effectApply, legalActions, other, prepareCurrentTurn, unitAt, state_engine_actions } from "./actions.js";
 import { applyStatus, cancelScheduledAction, checkDeath, growDefenseOnAttack, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
 import { beginScheduledActionExecution, completeScheduledActionExecution, consumeNaturalGatherProposal, executeScheduled, naturalColors } from "./effects.js";
-import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwitch, energyStore, energyValue, findPaymentPlan, gainEnergy, initializeDeployment, parseCost, reqAcceptsCounts, requestTraitEnergy, spendAction, spendFrom, spendPaymentPlan, spendReq, status, switchCost, totalEnergy, state_engine_energy } from "./energy.js";
+import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwitch, energyStore, energyValue, findPaymentPlan, gainEnergy, initializeDeployment, parseCost, reqAcceptsCounts, requestTraitEnergy, spendAction, spendPaymentPlan, spendReq, status, switchCost, totalEnergy, state_engine_energy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillsOf, state_engine_entities } from "./entities.js";
 import { triggerDeepMind } from "../features/character-rules.js";
 import { isZombieCave, zombieCaveCheckWinner, zombieCaveOwnTurnEnded } from "../features/zombie-cave.js";
@@ -140,7 +140,7 @@ export function advanceDualOrEnd(g, t, s, u, usedSkill, switched = false) {
   }
   let used = !!(usedSkill || u.dualUsedSkill);
   u.dualUsedSkill = false;
-  endTurn(g, t, s, used);
+  endTurn(g, t, s, used, u);
 }
 export function executeCoreBase(g, t, s, a, {
   sim = false
@@ -157,7 +157,7 @@ export function executeCoreBase(g, t, s, a, {
     if (!current || current[0] !== t || current[1] !== s || typeof a.unit !== "string") return false;
     const deployed = deployCharacter(g, t, s, a.unit);
     if (!deployed) return false;
-    endTurn(g, t, s, false);
+    endTurn(g, t, s, false, null);
     return true;
   }
   const preUnit = unitAt(g, t, s);
@@ -183,7 +183,7 @@ export function executeCoreBase(g, t, s, a, {
       wb: 0
     }, actor) : null;
     if (plan && !currentPlan) return false;
-    const paid = plan ? spendPaymentPlan(preUnit, plan, actor) : spendFrom(preUnit, "*".repeat(cost), [], actor);
+    const paid = plan ? spendPaymentPlan(preUnit, plan, actor) : spendReq(preUnit, parseCost("*".repeat(cost)), [], actor);
     g.teams[t].switchUses = (g.teams[t].switchUses || 0) + 1;
     log(g, `${preUnit.name}: 교체 코스트 ${cost ? `${cost}E` : "무료"} 지불, 진영 교체 ${g.teams[t].switchUses}/3.`);
     a = {
@@ -347,7 +347,7 @@ export function executeCoreBase(g, t, s, a, {
           }
           continue;
         }
-        if (target?.dead && !["clearFieldEnergy", "startSequence"].includes(e.type)) continue;
+        if (target?.dead && e.target !== "self" && !["clearFieldEnergy", "startSequence"].includes(e.type)) continue;
         effectApply(g, u, target || u, e, sk, context);
       }
     } finally {
@@ -395,7 +395,7 @@ export function runCanonicalBattleAction(g, t, s, action, options = {}) {
   }
   return energy.finish(result, before, g, t, s, action, options);
 }
-export function endTurn(g, t, s, usedSkill) {
+export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
   const __managed = typeof state_runtime_state.StateFactory !== "undefined" && typeof state_runtime_entities.BattleEventEngine !== "undefined" && typeof state_runtime_transactions.TurnEngine !== "undefined";
   let __beforeSerial = Number(g?.turnSerial) || 0;
   if (__managed) {
@@ -411,13 +411,14 @@ export function endTurn(g, t, s, usedSkill) {
   }
   let __result;
   __endTurnCore: {
-    let u = unitAt(g, t, s);
+    // A switch changes the slot occupant before the old actor finishes its turn.
+    const u = actor;
     const hadSeal = u ? !!status(u, "traitSeal") : false;
     const summonOwner = !!u && skillsOf(u).some(sk => skillDefHasTag(sk, "summon"));
     const regen = !!u && cardHasCapability(u, "regenerationTrait") && traitsActive(u) && !status(u, "traitSeal");
     if (regen) for (const st of Object.keys(u.statuses || {})) if (st !== "traitSeal" && u.statuses[st] > 1 && statusTicksThisTurn(g, u, st)) u.statuses[st]--;
     if (u && !u.dead) {
-      if (status(u, "burn") && !usedSkill) nonAttackDamage(g, u, 30, "화상");
+      if (status(u, "burn") && statusTicksThisTurn(g, u, "burn") && !usedSkill) nonAttackDamage(g, u, 30, "화상");
       for (const st of Object.keys(u.statuses)) {
         if (u.statuses[st] > 0 && statusTicksThisTurn(g, u, st)) {
           u.statuses[st]--;
@@ -476,7 +477,7 @@ export function endTurn(g, t, s, usedSkill) {
     g.dualActorController = null;
     if (g.turn === 0) g.round++;
     checkWinner(g);
-    if (summonOwner && u && !u.dead) processJunglesSummons(g, t, u);
+    if (summonOwner && u && !u.dead && unitAt(g, t, s) === u) processJunglesSummons(g, t, u);
     if (g.circuitChain?.uid === u?.uid) {
       if (!u || u.dead || unitAt(g, t, s)?.uid !== u.uid) g.circuitChain = null;else if (g.circuitChain.remaining > 0) {
         g.circuitChain.remaining--;
@@ -485,7 +486,7 @@ export function endTurn(g, t, s, usedSkill) {
         log(g, `${u.name}: 전류가속 추가 차례 시작 (${g.circuitChain.remaining}회 더 남음).`, "turn");
       } else g.circuitChain = null;
     }
-    if (reactiveEnergyRule(u) && hadSeal !== !!status(u, "traitSeal")) syncReactiveEnergyMaxHp(g, u, "특성봉인 종료", true);
+    if (u && reactiveEnergyRule(u) && hadSeal !== !!status(u, "traitSeal")) syncReactiveEnergyMaxHp(g, u, "특성봉인 종료", true);
   }
   if (!__managed) return __result;
   if ((Number(g.turnSerial) || 0) === __beforeSerial) {

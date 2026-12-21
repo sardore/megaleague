@@ -54,13 +54,14 @@ export function switchCostText(u) {
   return n ? "*".repeat(n) : "무료";
 }
 export function canSwitch(g, t, u) {
+  if (status(u, "freeze")) return false;
   if (cardHasCapability(u, "selfRetreatLock") && traitsActive(u)) return false;   // 텃세: 스스로 물러나지 않는다
   if (hpBarrierStanceActive(g, u) && card(u).hpBarrierStance.blockRetreat) return false;
   if (g?.bossRaid && t === "A") return false;
   if (typeof eternaLocksTeam === "function" && eternaLocksTeam(g, t)) return false;
   let cost = switchCost(u),
     actor = cardHasCapability(u, "dualActor") ? "beast" : null;
-  return (g.teams[t].switchUses || 0) < 3 && canPayFrom(u, "*".repeat(cost), actor);
+  return (g.teams[t].switchUses || 0) < 3 && canPayReq(u, parseCost("*".repeat(cost)), actor);
 }
 export function initializeDeployment(g, u) {
   if (!u) return;
