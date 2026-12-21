@@ -425,7 +425,7 @@ export function unitBarsHTML(u) {
     const bg = pink && standard ? `background:linear-gradient(90deg,rgba(255,59,165,.94) 0 ${pinkRatio}%,rgba(255,190,64,.92) ${pinkRatio}% 100%);` : "";
     overlay = `<span class="hp-protection-overlay ${cls}" style="width:${barrierPct}%;${bg}" title="HP 보호막 ${barrier}"></span>`;
   }
-  return `<div class="unit-hud"><div class="unit-bar hp-bar" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}"><span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
+  return `<div class="unit-hud"><div class="unit-bar hp-bar" data-critical="${hp > 0 && hpPct <= 25}" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}"><span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
 }
 /* 등급별 카드 프레임 색: 3☆ 노랑 · 3.5☆ 하늘 · 4☆ 주황+노랑 · 4.5☆ 보라+파랑·하늘. 플러스스타는 +0.5☆로 본다. */
 export function gradeTierClass(c, effectiveCard) {

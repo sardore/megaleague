@@ -1,3 +1,4 @@
+import { leagueCrest } from "./league-crests.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_ui_deck = {
   ONLINE_COMMON_RULES: undefined,
@@ -492,7 +493,7 @@ export function leagueBannerMarkup(mode, className = "leagueTab") {
   mode = state_ui_deck.LeagueFormatOwner.normalizeLeague(mode);
   const def = state_ui_deck.LeagueFormatOwner.definition(mode),
     active = mode === state_ui_deck.leagueSelection;
-  return `<button class="${className} league-banner ${mode}${active ? " active" : ""}" data-league="${mode}" aria-pressed="${active}"><span class="league-banner-top"><span class="league-mark">${def.mark}</span><span class="league-banner-name">${def.label}</span></span><span class="league-banner-rule">${def.rule}</span><span class="league-banner-slots">${def.slots.map(slot => `<span class="league-slot">${slot}</span>`).join("")}</span></button>`;
+  return `<button class="${className} league-banner ${mode}${active ? " active" : ""}" data-league="${mode}" aria-pressed="${active}">${className === "leagueTab" ? leagueCrest(mode) : ""}<span class="league-banner-top"><span class="league-mark">${def.mark}</span><span class="league-banner-name">${def.label}</span></span><span class="league-banner-rule">${def.rule}</span><span class="league-banner-slots">${def.slots.map(slot => `<span class="league-slot">${slot}</span>`).join("")}</span></button>`;
 }
 /* 설정 화면의 리그 배너와 숨김 select 옵션도 같은 정의에서 만든다(HTML에 리그를 따로 적지 않는다). */
 export function renderLeagueChooser() {

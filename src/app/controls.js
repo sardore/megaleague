@@ -1,3 +1,4 @@
+import { bindBattleLog } from "../ui/battle-log.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other } from "../engine/actions.js";
 import { traitsActive } from "../engine/combat.js";
@@ -35,8 +36,7 @@ export function initializeAppControls() {
       if (!processPendingTraitChoice()) scheduleAI();
     }
   };
-  state_ui_battle_state.$("#collapseLog").onclick = () => setBattleLogOpen(state_ui_battle_state.$("#log").classList.contains("hidden"));
-  if (window.matchMedia("(max-width: 900px)").matches) setBattleLogOpen(false);
+  bindBattleLog();
   state_ui_battle_state.$("#simBtn").onclick = runSimulation;
   state_ui_battle_state.$("#leagueMode").onchange = e => setLeague(e.target.value);
   state_ui_battle_state.$$(".leagueTab").forEach(x => x.onclick = () => setLeague(x.dataset.league));
@@ -50,13 +50,6 @@ export function initializeAppControls() {
   state_ui_battle_state.$$('[data-nav]').forEach(x => x.onclick = () => state_ui_results.NavigationApplication.request(x.dataset.nav));
   installCardTooltipInteractions();
   setLeague("mega");
-}
-export function setBattleLogOpen(open) {
-  const logBox = state_ui_battle_state.$("#log"),
-    mobile = window.matchMedia("(max-width: 900px)").matches;
-  logBox.classList.toggle("hidden", !open);
-  state_ui_battle_state.$("#logPanel")?.classList.toggle("log-open", !!open);
-  state_ui_battle_state.$("#collapseLog").textContent = open ? mobile ? "닫기" : "접기" : mobile ? "로그" : "펼치기";
 }
 export function activeFieldCapability(g, t, capability, requireTrait = true) {
   return g?.teams?.[t]?.field?.find(u => u && !u.dead && cardHasCapability(u, capability) && (!requireTrait || traitsActive(u))) || null;

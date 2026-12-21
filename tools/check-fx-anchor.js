@@ -36,5 +36,22 @@ try{
     for(const cls of ANCHORED)if(cls in dev)assert.ok(dev[cls]<=6,`${card}/${sk} ${cls} drifted ${dev[cls]}px from its anchor`);
     if('marine-fx-beam' in dev)assert.equal(dev['marine-fx-beam'],0,`${card}/${sk} beam jumped to the arena origin`);
   }
-  console.log('fx anchor checks passed');
+  await page.setViewportSize({width:390,height:844});
+  await page.waitForSelector('#collapseLog[aria-expanded="false"]');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(()=>{
+    const {g}=wellerFixture();
+    probe.battle.game=g;
+    probe.render();
+    probe.battle.visualEvents=[{
+      type:'skillFx',kind:'projectile',skillName:'물총세례',
+      uid:g.teams.P.field[0].uid,targetUid:g.teams.A.field[0].uid
+    }];
+    probe.playVisuals();
+  });
+  await page.waitForSelector('.ml-caption');
+  assert.equal(await page.locator('.ml-bolt, .ml-burst i').count(),0);
+  assert.equal(await page.locator('.ml-burst').count(),1);
+  await page.waitForSelector('.ml-fx',{state:'detached',timeout:4000});
+  console.log('fx anchor, narrow viewport and reduced motion checks passed');
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

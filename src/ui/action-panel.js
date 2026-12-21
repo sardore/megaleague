@@ -406,10 +406,13 @@ export function renderBaseActions(viewModel = null) {
   }
   if (!inputProjection.canAct) return;
   for (const a of acts.filter(a => ["gather", "switch", "dualPass"].includes(a.type))) {
-    actionButton(box, a.label, () => a.type === "gather" ? playerGather(a) : a.type === "switch" ? openSwitchPayment(a) : (() => {
+    const button = actionButton(box, a.label, () => {
+      if (a.type === "gather") return playerGather(a);
+      if (a.type === "switch") return openSwitchPayment(a);
       const executed = execute(state_ui_battle_state.game, t, s, a);
       if (executed) afterAction();
-    })());
+    });
+    button.dataset.command = a.type;
   }
   if (eternaLocksTeam(state_ui_battle_state.game, t) && state_ui_battle_state.game.teams[t].bench.some(x => x && !x.dead)) {
     const lock = actionButton(box, "교체 불가 · 이터너", () => {});
