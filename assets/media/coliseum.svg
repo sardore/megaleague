@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1">
+  <stop stop-color="#101b50"/><stop offset=".45" stop-color="#4854ae"/><stop offset=".76" stop-color="#ff9278"/><stop offset="1" stop-color="#f8ce8a"/>
+ </linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fffbd6"/><stop offset=".33" stop-color="#ffb572"/><stop offset="1" stop-color="#f7608a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="shade"><stop stop-color="#050b1d"/><stop offset=".41" stop-color="#080f26" stop-opacity=".96"/><stop offset=".63" stop-color="#160e39" stop-opacity="0"/></linearGradient>
+ <linearGradient id="beam" x2="0" y2="1"><stop stop-color="#d7fbff" stop-opacity=".1"/><stop offset="1" stop-color="#53cfff" stop-opacity=".6"/></linearGradient>
+ <pattern id="stands" width="38" height="12" patternUnits="userSpaceOnUse">
+  <path fill="#111c42" d="M0 0H38V12H0Z"/><path stroke="#6382bc" stroke-dasharray="2 4 1 2 3 6" d="M0 2h38M3 8h35"/><path stroke="#ffce97" stroke-width="2" d="M2 7h2M16 3h2M25 9h1"/>
+ </pattern>
+ <pattern id="bulbs" width="8" height="7" patternUnits="userSpaceOnUse"><circle cx="4" cy="3" r="2.8" fill="#e4ffff"/></pattern>
+ <filter id="glow" x="-60%" y="-140%" width="220%" height="380%"><feGaussianBlur stdDeviation="7"/></filter>
+ <g id="tower">
+  <path d="M-4 0L-8 155H8L4 0Z" fill="#101937"/>
+  <rect x="-38" y="-17" width="76" height="34" rx="4" fill="#15234b"/>
+  <rect x="-32" y="-14" width="64" height="28" fill="#84edff" filter="url(#glow)"/>
+  <rect x="-32" y="-14" width="64" height="28" fill="url(#bulbs)"/>
+ </g>
+ <g id="wing">
+  <path d="M0 140Q200 155 354 28L357 221H0" fill="#10183a"/>
+  <path d="M0 151Q195 168 360 41V216H0" fill="url(#stands)"/>
+  <path d="M0 138Q204 154 359 22M0 179Q217 196 359 84" stroke="#111e42" stroke-width="15" fill="none"/>
+  <path d="M0 135Q204 151 359 19M0 177Q217 194 359 82" stroke="#79f1ff" stroke-width="3" fill="none"/>
+  <path d="M0 182Q217 199 359 87" stroke="#1688ff" stroke-width="5" fill="none"/>
+  <path d="M0 208Q210 207 359 127V225H0Z" fill="#0a142c"/>
+  <path d="M18 212Q215 212 349 139" stroke="#ffb257" stroke-width="3" stroke-dasharray="48 8" fill="none"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V220H0Z"/>
+<ellipse cx="849" cy="149" rx="300" ry="180" fill="url(#sun)"/>
+<circle cx="849" cy="151" r="64" fill="#fff0be"/>
+<path d="M340 59L670 5L483 52L656 38L550 61L690 55L547 78ZM930 83L1200 10V33L1088 51L1131 53Z" fill="#b5b6f6" opacity=".28"/>
+<path d="M616 145L690 120L676 129L751 109L734 119L860 112L754 131ZM927 118L1040 83L982 108L1080 104Z" fill="#ffe0bc" opacity=".6"/>
+<path d="M600 210V124h34v18h31V76h11V52l7 24h10v70h10v-36h24v65h23V96l6-15 5 15v51h22v37h36v-23h67v-18h29V97l8 12v51h12V76h7l4-33 6 33h7v64h12v-26h29V86h80v124Z" fill="#392d64" opacity=".74"/>
+<path d="M630 74L880 0H735ZM1060 62L938 0H830Z" fill="url(#beam)"/>
+<use href="#tower" transform="translate(635 70) rotate(-14)"/><use href="#tower" transform="translate(1052 60) rotate(13)"/>
+<use href="#wing" transform="translate(849 0)"/><use href="#wing" transform="translate(849 0) scale(-1 1)"/>
+<path fill="url(#shade)" d="M0 0H1200V220H0Z"/>
+<g fill="#ffd993"><path d="M783 30l3 7 8 3-8 2-3 9-2-9-8-2 8-3ZM975 27l-8 10 6 2 7-10ZM570 138l17-9-8 10ZM1140 171l9-8 6 3-10 8ZM702 170l12 7-2 5-11-8Z"/></g>
+</svg>

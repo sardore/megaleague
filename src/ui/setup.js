@@ -1,3 +1,4 @@
+import { renderRoster } from "./roster.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_ui_setup = {
   DeckDraftApplication: undefined,
@@ -389,6 +390,11 @@ export function updateDeckSetup() {
   syncLeagueSelectionSurface();
   state_engine_entities.PlusStarBannerPresentationOwner.sync(localDeckRoot, localPlusContext, state_ui_battle_state.selected, state_ui_deck.plusStarSelection);
   syncInvaderPortalState();
+  renderRoster({cards:state_catalog_cards.CARDS,selected:state_ui_battle_state.selected,
+    capacity:state_ui_deck.LeagueFormatOwner.deckSize(state_ui_deck.leagueSelection),
+    mode:state_ui_deck.leagueSelection,
+    remove:id=>{ if (state_ui_setup.DeckDraftApplication.toggleCard(id)) updateDeckSetup(); }
+  });
 }
 export function renderSetup(reset = true) {
   if (reset) state_ui_setup.DeckDraftApplication.reset();
