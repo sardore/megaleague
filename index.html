@@ -9,7 +9,7 @@
 <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <title>메가리그</title>
 
-<link rel="stylesheet" href="./assets/app.css?v=7b0162fe0ea4">
+<link rel="stylesheet" href="./assets/app.css?v=17491d15d6d2">
 </head>
 <body>
 <div aria-hidden="false" class="startup-intro" id="startupIntro">
@@ -71,11 +71,13 @@
 <label>대전 주체<select id="mode">
 <option value="human">플레이어 대 AI</option>
 <option value="aivai">AI 대 AI 자동 전투</option>
-</select></label><hr/>
+</select></label>
+<details class="dev-tools"><summary>개발자 도구</summary>
 <h3>빠른 밸런스 검증</h3>
 <label>그룹별 시뮬레이션 수<input id="simCount" max="10000" min="100" step="100" type="number" value="1000"/></label><button id="simBtn">현재 리그 밸런스 검증 · 난수 ON/OFF 실행</button>
 <div class="progress hidden" id="simProgress"><i></i></div>
 <div class="tiny muted" id="simResult"></div>
+</details>
 </div>
 </div>
 </section>
@@ -127,6 +129,6 @@
 
 <!-- InvaderPortalView R21: shared markup/state, original design preserved -->
 
-<script type="module" src="./assets/app.js?v=ccd8a7f25685"></script>
+<script type="module" src="./assets/app.js?v=cdcd88f1d9fc"></script>
 </body>
 </html>

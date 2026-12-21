@@ -409,6 +409,19 @@ export function unitEffectBadgesHTML(u) {
   if (!visible.length && !combatStatChips) return "";
   return `<div class="unit-effect-badges">${combatStatChips}${visible.map(b => `<span class="unit-effect-badge ${b.kind}" title="${escapeUIHTML(b.title)}">${escapeUIHTML(b.text)}</span>`).join("")}</div>`;
 }
+/** 유닛별 마지막으로 그린 HP 비율과, 깎였을 때의 잔상(시작 비율 · 시각). 다시 그려도 잔상이 이어지게 남긴다 */
+const hpTrail = new Map();
+const HP_TRAIL_MS = 900;
+function hpTrailHTML(uid, pct) {
+  if (uid == null) return "";
+  const now = performance.now(), prev = hpTrail.get(uid);
+  let from = null, at = now;
+  if (prev && pct < prev.pct) { from = prev.trail && now - prev.at < HP_TRAIL_MS ? prev.trail : prev.pct; at = prev.trail && now - prev.at < HP_TRAIL_MS ? prev.at : now; }
+  else if (prev && prev.trail && now - prev.at < HP_TRAIL_MS && pct <= prev.pct) { from = prev.trail; at = prev.at; }
+  hpTrail.set(uid, { pct, trail: from, at });
+  if (from == null || from <= pct) return "";
+  return `<span class="hp-trail" style="--trail-from:${from}%;--trail-to:${pct}%;animation-delay:${-(now - at).toFixed(0)}ms"></span>`;
+}
 export function unitBarsHTML(u) {
   let hp = combatInt(u.hp),
     maxHp = Math.max(1, combatInt(u.maxHp)),
@@ -425,7 +438,7 @@ export function unitBarsHTML(u) {
     const bg = pink && standard ? `background:linear-gradient(90deg,rgba(255,59,165,.94) 0 ${pinkRatio}%,rgba(255,190,64,.92) ${pinkRatio}% 100%);` : "";
     overlay = `<span class="hp-protection-overlay ${cls}" style="width:${barrierPct}%;${bg}" title="HP 보호막 ${barrier}"></span>`;
   }
-  return `<div class="unit-hud"><div class="unit-bar hp-bar" data-critical="${hp > 0 && hpPct <= 25}" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}"><span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
+  return `<div class="unit-hud"><div class="unit-bar hp-bar" data-critical="${hp > 0 && hpPct <= 25}" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}">${hpTrailHTML(u.uid, hpPct)}<span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
 }
 /* 등급별 카드 프레임 색: 3☆ 노랑 · 3.5☆ 하늘 · 4☆ 주황+노랑 · 4.5☆ 보라+파랑·하늘. 플러스스타는 +0.5☆로 본다. */
 export function gradeTierClass(c, effectiveCard) {

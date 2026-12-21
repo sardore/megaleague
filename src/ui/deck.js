@@ -559,7 +559,7 @@ export function syncLeagueSelectionSurface() {
   }
   const deckTitle = state_ui_battle_state.$("#deckTitle"), deckHelp = state_ui_battle_state.$("#deckHelp");
   if (deckTitle) deckTitle.childNodes[0].textContent = `${def.label} 덱 편성 `;
-  if (deckHelp) deckHelp.textContent = `${state_ui_deck.LeagueFormatOwner.rulesText(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition)}. 카드 ${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_deck.leagueSelection)}장을 선택합니다. 폼 캐릭터는 현재 리그에서 사용 가능한 폼만 전환됩니다.`;
+  if (deckHelp) deckHelp.textContent = `${state_ui_deck.LeagueFormatOwner.rulesText(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition)}`;
   const onlineButton = state_ui_battle_state.$("#onlineBtn");
   if (onlineButton) {
     const short = def.short || def.label;

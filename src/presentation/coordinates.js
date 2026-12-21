@@ -242,10 +242,21 @@ export function initializePresentationCoordinates() {
       if (!host) return false;
       shown.add(eventId);
       const node = document.createElement("span");
-      node.className = event.type === "directHp" ? "float-num direct-hp" : "float-num damage";
-      node.textContent = `-${combatInt(event.amount || 0)}`;
-      node.style.left = `${anchor.x}px`;
-      node.style.top = `${anchor.y}px`;
+      const amount = combatInt(event.amount || 0), hitIndex = Math.max(1, Number(event?.hitIndex || 1)),
+        lethal = !!event?.lethal || !!anchor.lethal,
+        tier = lethal ? "ko" : amount >= 150 ? "t3" : amount >= 70 ? "t2" : "t1";
+      node.className = (event.type === "directHp" ? "float-num direct-hp" : "float-num damage") + " dmg-" + tier;
+      node.textContent = `-${amount}`;
+      // 다단 히트는 숫자가 겹치지 않게 좌우·위로 어긋나게 쌓는다
+      node.style.left = `${anchor.x + (hitIndex > 1 ? ((hitIndex % 3) - 1) * 26 : 0)}px`;
+      node.style.top = `${anchor.y - (hitIndex - 1) % 4 * 14}px`;
+      if (tier !== "t1") {
+        overlay.classList.remove("ml-quake-2", "ml-quake-3");
+        void overlay.offsetWidth;
+        const quake = tier === "t2" ? "ml-quake-2" : "ml-quake-3";
+        overlay.classList.add(quake);
+        TimerManager.setTimeout(() => overlay.classList.remove(quake), 420);
+      }
       node.dataset.damageEventId = String(event?.damageEventId || "");
       node.dataset.recipientEntityId = recipientEntityId;
       node.dataset.layoutEpoch = String(anchor.layoutEpoch);
@@ -253,9 +264,10 @@ export function initializePresentationCoordinates() {
       const createdAt = performance.now();
       const current = entity(recipientEntityId);
       if (current) {
-        current.classList.remove("hit-flash");
+        current.classList.remove("hit-flash", "hit-heavy");
         void current.offsetWidth;
         current.classList.add("hit-flash");
+        if (tier !== "t1") current.classList.add("hit-heavy");
       }
       const record = remember({
         damageEventId: event?.damageEventId || null,

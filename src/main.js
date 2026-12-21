@@ -10,3 +10,4 @@ import { initializeApplication } from './bootstrap.js';
 import { installDiagnostics } from './runtime/diagnostics.js';
 initializeApplication();
 installDiagnostics();
+import './styles/impact.css';
