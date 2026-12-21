@@ -368,7 +368,7 @@ export function initializeUiDeck() {
     audio: null,
     started: false
   };
-  state_ui_deck.BGM_AUDIO_SRC = "assets/media/27a2c0a4c8739c864484.mp3";
+  state_ui_deck.BGM_AUDIO_SRC = "assets/media/Korobeiniki.mp3";
   // game-sfx-unlock
   document.addEventListener("pointerdown", () => {
     ensureGameSfx();
