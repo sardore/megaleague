@@ -163,6 +163,13 @@ export function energyAmountText(value) {
     half = halves % 2;
   return `${whole || ""}${half ? "½" : ""}` || "0";
 }
+/** 코스트 문자열(예: "B *", "RRW")을 에너지 색 칩으로. 모르는 글자는 글자 그대로 둔다 */
+export function costPipsHTML(text) {
+  const t = String(text || "").replace(/없음/g, "").replace(/([RWB])or([RWB])/g, "$1/$2").trim();
+  if (!t) return `<span class="cost free">무료</span>`;
+  const pip = ch => /[RWB]/.test(ch) ? `<i class="pip ${ch}" aria-hidden="true"></i>` : ch === "*" ? `<i class="pip any" aria-hidden="true"></i>` : /\s/.test(ch) ? "" : `<span>${ch}</span>`;
+  return `<span class="cost" aria-label="코스트 ${t}">${[...t].map(pip).join("")}</span>`;
+}
 export function storeHTML(store) {
   return store.length ? store.map(e => `<span class="e ${e.c}">${e.c}${e.a === 0.5 ? "½" : ""}</span>`).join("") : '<span class="muted">없음</span>';
 }

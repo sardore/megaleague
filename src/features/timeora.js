@@ -29,7 +29,7 @@ import { timeSyncContinuousTraitStates } from "../presentation/introductions.js"
 import { systems } from "../runtime/systems.js";
 import { openGatherGainsOverflow } from "../ui/action-choices.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, costPipsHTML, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { localTeamFor } from "../ui/setup.js";
@@ -780,7 +780,7 @@ export function decorateTimeoraActions() {
       const reason = timeHyperReason(u),
         cost = b.querySelector('.cost'),
         tiny = b.querySelector('.tiny');
-      if (cost) cost.textContent = status(u, 'traitSeal') ? '***' : 'W WorB *';
+      if (cost) cost.outerHTML = costPipsHTML(status(u, 'traitSeal') ? '***' : 'W WorB *');
       if (tiny) tiny.textContent = `${reason ? '160D 강화' : '100D'} · 시침 ${timeNormDeg(u.timeHourDeg)}° / 분침 ${timeNormDeg(u.timeMinuteDeg)}°`;
     }
     if (skillDefHasEffect(sk, "timeRecall")) {
