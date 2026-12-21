@@ -1,0 +1,63 @@
+// Each event has one renderer. Only the ground-zero variant needs a new event.
+const groups = new Map(Object.entries({
+  raidStrikes: ['bossTimeStrikeFx'],
+  clocks: ['timeClockRotationFx'],
+  hypers: ['hyperClockFx'],
+  recalls: ['timeRecallFx'],
+  geno: ['genociderAbsorbFx', 'genociderClawFx', 'genociderExplosionFx'],
+  weller: ['wellerFx'],
+  elixian: ['elixianPulseFx'],
+  fox: ['foxStrikeFx'],
+  jc: ['jcVineFx', 'jcSummonFx', 'jcSummonAction', 'circuitRoundFx', 'circuitArmsFx',
+    'voltagePrepareFx', 'voltageFailFx', 'voltageBurstFx']
+}).flatMap(([group, types]) => types.map(type => [type, group])));
+
+export function splitVisuals(events, hasEffect) {
+  const batch = {raidStrikes: [], clocks: [], hypers: [], recalls: [], geno: [],
+    weller: [], elixian: [], fox: [], jc: [], rest: []};
+  for (const event of events) {
+    if (!event) continue;
+    if (event.type === 'skillFx' && ['하이퍼클락', '타임리콜'].includes(event.skillName)) continue;
+    if (event.type === 'deepTrioFx' && hasEffect(event, 'groundZero')) {
+      batch.jc.push({...event, type: 'groundZeroDelayed'});
+    } else {
+      batch[groups.get(event.type) ?? 'rest'].push(event);
+    }
+  }
+  return batch;
+}
+
+export function contactTime(event) {
+  if (event.targetUid && event.uid !== event.targetUid &&
+      ['projectile', 'magic'].includes(event.kind)) return 330;
+  return event.kind === 'slash' ? 160 : 130;
+}
+
+// Keep the original 130 ms beat. A linked popup cannot precede contact.
+// Horizon owns its hits, even if they precede the strike in a remote batch.
+export function planVisuals(events) {
+  const sequences = new Map();
+  for (const e of events) {
+    if (e.type === 'horizonStrike' && e.vfxSequenceId) sequences.set(e.vfxSequenceId, []);
+  }
+  const plan = [];
+  let contact = 0, target, offset = 0;
+  events.forEach((event, index) => {
+    const associated = sequences.get(event.vfxSequenceId);
+    if (associated && event.type !== 'horizonStrike') {
+      associated.push(event);
+      return;
+    }
+    let delay = index * 130 + offset;
+    if (event.type === 'skillFx') {
+      target = event.targetUid || event.uid;
+      contact = delay + contactTime(event);
+    } else if (target && (event.recipientEntityId || event.uid) === target &&
+        ['damage','directHp','heal'].includes(event.type) && delay < contact) {
+      offset += contact - delay;
+      delay = contact;
+    }
+    plan.push({event, delay, associated: associated || []});
+  });
+  return plan;
+}

@@ -18,7 +18,7 @@ import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, refreshCardTooltip, unitHTML } from "./cards.js";
 import { nextLeagueFormId, normalizeSetupFormsForLeague, poolForLeague, setSetupFormState, setupCardId, setupFormState, syncLeagueSelectionSurface, state_ui_deck } from "./deck.js";
 import { isInvaderCardId, mountInvaderPortal, sanitizeSelectedInvaders, syncInvaderPortalState } from "./invaders.js";
-import { renderLog } from "./payment.js";
+import { renderLog } from "./battle-log.js";
 import { characterTileClass, characterTileInner, syncTileGrid, tileKeyAttr } from "./tiles.js";
 export function initializeUiSetup() {
   state_ui_setup.DeckDraftApplication = (() => {
@@ -512,7 +512,7 @@ export function renderBattleBoard() {
       [t, s] = state_ui_battle_state.game.order[oi],
       u = unitAt(state_ui_battle_state.game, t, s),
       entrance = u && !u.dead ? null : zombieCaveSlotInfo(state_ui_battle_state.game, t, s);
-    turns.push(`<span class="turntoken ${i ? "" : "now"}">${i ? "다음" : "현재"} ${t === localSide ? "내" : state_ui_battle_state.game.mode === "online" ? "상대" : "AI"}-${s + 1}: ${u && !u.dead ? u.name : entrance ? `입장 ${entrance.remaining}R` : "빈 슬롯"}</span>`);
+    turns.push(`<span data-side="${t === localSide ? "ally" : "enemy"}" class="turntoken ${i ? "" : "now"}">${i ? "다음" : "현재"} ${t === localSide ? "내" : state_ui_battle_state.game.mode === "online" ? "상대" : "AI"}-${s + 1}: ${u && !u.dead ? u.name : entrance ? `입장 ${entrance.remaining}R` : "빈 슬롯"}</span>`);
   }
   state_ui_battle_state.$("#turnStrip").innerHTML = turns.join("");
   state_ui_battle_state.$$(".card").forEach(x => x.classList.remove("active-turn", "targetable"));

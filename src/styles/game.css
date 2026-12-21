@@ -2123,12 +2123,6 @@
 
       /* 공통 기술 이펙트: 모든 캐릭터 기술에 자동 적용 */
       /* .arena > :not(.grand-wave)의 position/z-index 규칙보다 우선해야 함 */
-      .arena > .skill-fx-cast,
-      .arena > .skill-fx-impact,
-      .arena > .skill-fx-projectile,
-      .arena > .skill-fx-ring,
-      .arena > .skill-fx-status,
-      .arena > .skill-fx-slash,
       .arena > .skill-fx-label {
         position: absolute;
         pointer-events: none;
@@ -2136,25 +2130,12 @@
         left: 0;
         top: 0;
       }
-      .skill-fx-cast,.skill-fx-impact,.skill-fx-ring,.skill-fx-status,.skill-fx-slash{transform:translate(calc(var(--fx-x) - 50%),calc(var(--fx-y) - 50%));}
-      .skill-fx-cast{width:86px;height:86px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 0 16px var(--fx-color),inset 0 0 22px var(--fx-color);animation:skillCast .58s ease-out forwards;}
-      .skill-fx-ring{width:44px;height:44px;border-radius:50%;border:5px solid var(--fx-color);box-shadow:0 0 20px var(--fx-color);animation:skillRing .72s ease-out forwards;}
-      .skill-fx-impact{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,#fff 0 8%,var(--fx-color) 12%,transparent 64%);filter:drop-shadow(0 0 12px var(--fx-color));animation:skillImpact .58s ease-out forwards;}
-      .skill-fx-projectile{width:28px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 9px 5px var(--fx-color);transform:translate(calc(var(--from-x) - 50%),calc(var(--from-y) - 50%)) rotate(var(--angle));animation:skillProjectile .42s ease-in forwards;}
-      .skill-fx-slash{width:118px;height:14px;border-radius:999px;background:linear-gradient(90deg,transparent,#fff 25%,var(--fx-color) 55%,transparent);box-shadow:0 0 12px var(--fx-color);transform:translate(calc(var(--fx-x) - 50%),calc(var(--fx-y) - 50%));rotate:var(--slash-angle);animation:skillSlash .45s ease-out forwards;}
-      .skill-fx-status{font-size:34px;font-weight:900;color:#fff;text-shadow:0 0 5px #000,0 0 14px var(--fx-color);animation:skillStatus .85s ease-out forwards;}
-      .skill-fx-label{position:absolute;pointer-events:none;z-index:82 !important;left:0;top:0;max-width:170px;text-align:center;padding:3px 8px;border-radius:999px;background:rgba(8,10,20,.82);border:1px solid var(--fx-color);color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 10px var(--fx-color);transform:translate(calc(var(--fx-x) - 50%),calc(var(--fx-y) - 72px));animation:skillLabel .8s ease-out forwards;}
-      @keyframes skillCast{0%{opacity:0;scale:.25;rotate:-35deg}45%{opacity:1;scale:1.05}100%{opacity:0;scale:1.55;rotate:35deg}}
-      @keyframes skillRing{0%{opacity:1;scale:.15}100%{opacity:0;scale:2.7}}
-      @keyframes skillImpact{0%{opacity:0;scale:.2}28%{opacity:1;scale:1.25}100%{opacity:0;scale:1.75}}
-      @keyframes skillProjectile{0%{opacity:0;transform:translate(calc(var(--from-x) - 50%),calc(var(--from-y) - 50%)) rotate(var(--angle)) scaleX(.5)}12%{opacity:1}100%{opacity:0;transform:translate(calc(var(--to-x) - 50%),calc(var(--to-y) - 50%)) rotate(var(--angle)) scaleX(1.8)}}
-      @keyframes skillSlash{0%{opacity:0;scale:.2}30%{opacity:1;scale:1.2}100%{opacity:0;scale:1.65}}
-      @keyframes skillStatus{0%{opacity:0;translate:0 18px;scale:.5}35%{opacity:1;scale:1.2}100%{opacity:0;translate:0 -42px;scale:.9}}
+      .skill-fx-label:not(.ml-caption){position:absolute;pointer-events:none;z-index:82 !important;left:0;top:0;max-width:170px;text-align:center;padding:3px 8px;border-radius:999px;background:rgba(8,10,20,.82);border:1px solid var(--fx-color);color:#fff;font-size:12px;font-weight:800;box-shadow:0 0 10px var(--fx-color);transform:translate(calc(var(--fx-x) - 50%),calc(var(--fx-y) - 72px));animation:skillLabel .8s ease-out forwards;}
       @keyframes skillLabel{0%{opacity:0;translate:0 12px}20%{opacity:1}100%{opacity:0;translate:0 -14px}}
       /* 한 점(--fx-x/--fx-y)에 놓이는 연출의 공통 규칙: 위치는 transform(translate)으로 잡고, 커지기·돌기는 scale/rotate 속성으로 한다.
          속성 scale/rotate는 transform 바깥에서 적용되므로 기준점이 요소 중심에 있으면 위치까지 같이 곱해져 화면 밖으로 튄다.
          그래서 기준점을 그 점 자체로 둔다(요소 중심이 그 점에 놓이므로 제자리에서 커지고 돈다). */
-      .arena > :is(.skill-fx-cast,.skill-fx-impact,.skill-fx-ring,.skill-fx-status,.skill-fx-slash,.marine-fx-core,.marine-fx-ring,.marine-fx-slice,.marine-fx-particle,.eruption-cast,.eruption-fissure,.eruption-shockwave,.eruption-surge){transform-origin:var(--fx-x) var(--fx-y)}
+      .arena > :is(.marine-fx-core,.marine-fx-ring,.marine-fx-slice,.marine-fx-particle,.eruption-cast,.eruption-fissure,.eruption-shockwave,.eruption-surge){transform-origin:var(--fx-x) var(--fx-y)}
       /* 해양·조류 신규 카드 전용 VFX — 기존 visualEvents/arena owner 사용 */
       .arena > .marine-fx-core,.arena > .marine-fx-ring,.arena > .marine-fx-beam,.arena > .marine-fx-slice,
       .arena > .marine-fx-particle,.arena > .marine-fx-column,.arena > .marine-fx-label{position:absolute;left:0;top:0;pointer-events:none;z-index:91}

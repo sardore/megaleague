@@ -11,7 +11,7 @@ import { renderSummonZones } from "../features/summons.js";
 import { timeSyncSuppressionVisuals } from "../features/timeora.js";
 import { state_engine_actions, other, unitAt } from "../engine/actions.js";
 import { renderBattleBoard, grandVisualOwner } from "./setup.js";
-import { activeAbigate, isNonAttackSkill, resolvedSkillForAction, setBattleLogOpen } from "../app/controls.js";
+import { activeAbigate, isNonAttackSkill, resolvedSkillForAction } from "../app/controls.js";
 import { effectiveSkillCost, state_catalog_cards } from "../catalog/cards.js";
 import { findUnit } from "../engine/combat.js";
 import { lifeRainHealPool } from "../engine/effects.js";
@@ -66,36 +66,6 @@ export function syncGrandFieldBackground(g) {
     document.querySelector(good)?.classList.add("grand-benefit");
     document.querySelector(bad)?.classList.add("grand-penalty");
   }
-}
-export function renderLog() {
-  let box = state_ui_battle_state.$("#log");
-  const distanceFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
-  const followLatest = state_ui_battle_state.lastLog === 0 || distanceFromBottom <= 28;
-  const previousTop = box.scrollTop;
-  let mobileClose = box.querySelector(".mobile-log-close");
-  if (!mobileClose) {
-    mobileClose = document.createElement("button");
-    mobileClose.type = "button";
-    mobileClose.className = "mobile-log-close";
-    mobileClose.textContent = "로그 닫기";
-    mobileClose.setAttribute("aria-label", "전투 로그 닫기");
-    mobileClose.onclick = event => {
-      event.preventDefault();
-      event.stopPropagation();
-      setBattleLogOpen(false);
-    };
-    box.prepend(mobileClose);
-  }
-  for (; state_ui_battle_state.lastLog < state_ui_battle_state.game.logs.length; state_ui_battle_state.lastLog++) {
-    const l = state_ui_battle_state.game.logs[state_ui_battle_state.lastLog] || {};
-    const message = normalizeGameNumberText(l.msg);
-    if (!message) continue;
-    const d = document.createElement("div");
-    d.className = l.cls || "";
-    d.textContent = message;
-    box.appendChild(d);
-  }
-  if (followLatest) box.scrollTop = box.scrollHeight;else box.scrollTop = previousTop;
 }
 export function actionButton(box, label, fn, cls = "") {
   let b = document.createElement("button");
