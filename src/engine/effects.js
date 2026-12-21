@@ -331,8 +331,8 @@ export function applySkillSeal(g, u, skillId, d, source) {
   u.skillSeals[skillId] = Math.max(u.skillSeals[skillId] || 0, d);
   if (source) source.statusScore += d;
   const sealedSkillName = card(u).skills.find(x => x.id === skillId)?.name || "기술";
-  log(g, `${u.name}의 ${sealedSkillName} 기술봉인 ${d}턴.`);
-  queueCombatNotice(g, u, `${sealedSkillName} 기술봉인 ${d}턴`, "status");
+  log(g, `${u.name}의 ${sealedSkillName} 기술봉인 ${u.skillSeals[skillId]}턴.`);
+  queueCombatNotice(g, u, `${sealedSkillName} 기술봉인 ${u.skillSeals[skillId]}턴`, "status");
   let t = teamOf(g, u),
     ir = t && activeIruma(g, t);
   if (ir && traitsActive(ir)) {
@@ -643,6 +643,8 @@ export function executeLance(g, actor, target, skill, sim) {
       amount
     }, skill, sim);
   delete target.statuses.freeze;
+  target.fillFreeze = false;
+  if (target.statusAppliedTurnSerial) delete target.statusAppliedTurnSerial.freeze;
   log(g, `${target.name}: 파쇄창 처리 후 냉동 제거(${frozen}턴).`);
   return total;
 }

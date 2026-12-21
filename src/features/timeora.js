@@ -320,6 +320,7 @@ export function timeRecordTurnStart(g, u) {
     ownTurn: u.turns || 0,
     hp: combatInt(u.hp),
     statuses: timeStatusClone(u.statuses),
+    fillFreeze: !!u.fillFreeze,
     skillSeals: timeStatusClone(u.skillSeals)
   });
   if (u.timeRecallHistory.length > 16) u.timeRecallHistory.splice(0, u.timeRecallHistory.length - 16);
@@ -330,6 +331,7 @@ export function timeRecallSnapshot(u) {
     snapshot: {
       hp: combatInt(u?.hp || 0),
       statuses: timeStatusClone(u?.statuses),
+      fillFreeze: !!u?.fillFreeze,
       skillSeals: timeStatusClone(u?.skillSeals)
     },
     turnsAgo: 0
@@ -502,6 +504,7 @@ export function timeApplyRecall(g, actor, target, skill, ctx) {
   };
   target.hp = Math.max(0, Math.min(target.maxHp, combatInt(snapshot.hp)));
   target.statuses = timeStatusClone(snapshot.statuses);
+  target.fillFreeze = !!(target.statuses.freeze && snapshot.fillFreeze);
   target.statusAppliedTurnSerial = target.statuses.undead ? { undead: g.turnSerial } : {};
   target.skillSeals = timeStatusClone(snapshot.skillSeals);
   target.shield = keep.shield;
