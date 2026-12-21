@@ -18,6 +18,20 @@
 </div>
 <div class="app">
 <section class="screen active" id="setup">
+<header class="league-hero">
+<img src="./assets/media/coliseum.svg" alt=""/>
+<div class="league-wordmark"><span>MEGA LEAGUE</span><h1>메가리그</h1></div>
+<svg class="league-cup" viewBox="0 0 250 200" aria-hidden="true">
+<defs><linearGradient id="cup-metal"><stop stop-color="#b87028"/><stop offset=".23" stop-color="#ffed99"/><stop offset=".42" stop-color="#fff8d0"/><stop offset=".55" stop-color="#ffc445"/><stop offset=".8" stop-color="#db8129"/><stop offset="1" stop-color="#fff69c"/></linearGradient>
+<g id="cup-ear"><path fill="#ffcd65" d="M80 60 14 25 30 55 71 74 16 55 36 80 79 90 32 84 61 105 94 103Z"/><path fill="#a94818" d="m30 55 48 20 4 7-50-23ZM37 80l45 9 2 5-43-10Z"/><path d="M83 44H51Q56 92 102 100" stroke="#fff29a" stroke-width="7" fill="none"/></g></defs>
+<use href="#cup-ear"/><use href="#cup-ear" transform="translate(250 0)scale(-1 1)"/>
+<path fill="url(#cup-metal)" stroke="#ffefa8" stroke-width="2" d="M69 32H181Q178 103 136 120L134 141 161 157H89L116 141 114 120Q72 104 69 32Z"/>
+<path fill="#964023" opacity=".55" d="M125 34H174Q158 97 125 120Z"/><path fill="#fff2a7" d="M65 27H185V38H65Z"/>
+<path fill="#142340" stroke="#ffcf56" stroke-width="4" d="M125 48 153 61 148 89 125 107 102 89 97 61Z"/>
+<path fill="#ffdc79" d="M125 58 130 71 144 72 133 81 136 94 125 86 114 94 117 81 106 72 120 71Z"/>
+<path fill="#101a36" stroke="#ffca66" stroke-width="4" d="M86 155H164L174 181H76Z"/><path fill="#efad44" d="M68 180H182V187H68Z"/>
+<path fill="#fff" d="M73 8 77 24 95 27 77 30 73 48 69 30 53 27 69 24Z"/>
+</svg></header>
 <div class="league-select-shell">
 <div class="league-chooser" id="leagueChooser"></div>
 <div class="comprehensive-pattern-picker" hidden="" id="comprehensivePatternPicker">
@@ -25,7 +39,7 @@
 <button class="composition-choice" data-composition="2335"><span><strong>구성 B · 2☆ + 3☆ + 3.5☆ ×2</strong><span>중간 등급 중심의 균형 조합</span></span><span class="composition-pips"><i>2☆</i><i>3☆</i><i>3.5☆ ×2</i></span></button>
 </div>
 </div>
-<div class="mode-tabs utility-tabs"><button id="aiModeBtn">AI 대 AI 시뮬레이션</button><button id="onlineBtn">온라인 대전</button><button id="menuCodexBtn">카드 도감</button></div>
+<div class="mode-tabs utility-tabs"><button id="aiModeBtn">AI 시뮬레이션</button><button id="onlineBtn">온라인 대전</button><button id="menuCodexBtn">카드 도감</button></div>
 <div class="setup-grid">
 <div class="panel">
 <h2 id="deckTitle">
@@ -33,9 +47,16 @@
               <span class="deck-count" id="deckCount">0 / 4</span>
 </h2>
 <p class="muted" id="deckHelp">리그를 선택하면 해당 규칙에 맞는 캐릭터 풀이 표시됩니다.</p>
+<div class="pool-tools"><input type="search" id="findCard" autocomplete="off" placeholder="캐릭터 검색" aria-label="캐릭터 검색"/>
+<select id="filterGrade" aria-label="등급 필터"><option value="">전체 등급</option></select></div>
+<p hidden id="noCards">조건에 맞는 카드가 없습니다.</p>
 <div class="cards-grid" id="deckCards"></div>
 </div>
 <div class="panel settings">
+<section class="roster"><div class="roster-title">출전 명단 <span id="rosterCount"></span></div>
+<div id="lineup"></div><div class="launch-row"><button id="randomDeck">무작위 덱</button>
+<button class="primary" disabled="" id="startBtn">전투 시작</button>
+</div></section>
 <h2>전투 설정</h2>
 <select aria-hidden="true" hidden="" id="leagueMode"></select>
 <label>AI 난이도<select id="difficulty">
@@ -50,9 +71,7 @@
 <label>대전 주체<select id="mode">
 <option value="human">플레이어 대 AI</option>
 <option value="aivai">AI 대 AI 자동 전투</option>
-</select></label><button id="randomDeck">무작위 덱</button>
-<button class="primary" disabled="" id="startBtn">전투 시작</button>
-<hr/>
+</select></label><hr/>
 <h3>빠른 밸런스 검증</h3>
 <label>그룹별 시뮬레이션 수<input id="simCount" max="10000" min="100" step="100" type="number" value="1000"/></label><button id="simBtn">현재 리그 밸런스 검증 · 난수 ON/OFF 실행</button>
 <div class="progress hidden" id="simProgress"><i></i></div>
@@ -73,6 +92,7 @@
 <div class="zone-label">필드</div>
 <div class="slots" id="aiSlots"></div>
 </section>
+<div class="versus" aria-hidden="true"><i></i><b>VS</b><i></i></div>
 <section class="side player-side">
 <div class="side-head">
 <b>플레이어 진영</b><span id="playerAlive"></span>
