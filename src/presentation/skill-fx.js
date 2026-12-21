@@ -1,4 +1,5 @@
-import { visualNode, positionFx } from './coordinates.js';
+import { visualNode, positionFx, state_presentation_coordinates } from './coordinates.js';
+import { TimerManager } from '../runtime/timers.js';
 import { contactTime } from './visual-plan.js';
 
 const colors = {
@@ -6,6 +7,19 @@ const colors = {
   slash: '#ff567d', projectile: '#54dfff', impact: '#ff9b45', magic: '#df8bff'
 };
 const support = new Set(['heal', 'shield', 'status', 'energy']);
+
+/** 시전자 카드가 대상 쪽으로 짧게 파고들었다 돌아온다(지원 기술은 제자리에서 부풀기만) */
+function lunge(uid, dx, dy, still) {
+  const card = uid && state_presentation_coordinates.battleEntityElement?.(uid);
+  if (!card) return;
+  const d = Math.hypot(dx, dy) || 1, reach = still ? 0 : 18;
+  card.style.setProperty('--lunge-x', (dx / d * reach).toFixed(1) + 'px');
+  card.style.setProperty('--lunge-y', (dy / d * reach).toFixed(1) + 'px');
+  card.classList.remove('ml-lunge');
+  void card.offsetWidth;
+  card.classList.add('ml-lunge');
+  TimerManager.setTimeout(() => card.classList.remove('ml-lunge'), 520);
+}
 
 // All coordinates come from a single snapshot. CSS handles the phases without
 // a frame loop or extra battle timers, and visualNode owns cleanup.
@@ -33,6 +47,7 @@ export function playSkill(arena, event, snapshot) {
   if (reduced) return;
   fx('skill-fx-cast ml-focus', from);
   const dx = to.x-from.x, dy = to.y-from.y;
+  lunge(event.uid, dx, dy, support.has(kind));
   if (contact > 200 && Math.hypot(dx,dy)>1) {
     const bolt = fx('skill-fx-projectile ml-bolt', from);
     bolt.style.setProperty('--angle', Math.atan2(dy,dx)+'rad');

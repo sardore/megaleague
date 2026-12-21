@@ -186,3 +186,14 @@ body:not(.boss-raid-active) #game .side {
   .league-cup {animation:trophy-rise .6s cubic-bezier(.2,.9,.3,1) both}
   @keyframes trophy-rise {from {opacity:0;transform:translate(-50%,16px) scale(.85)}}
 }
+@media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
+  #game .side .slot .field-card .unit-stage {min-height:clamp(150px,calc(30dvh - 40px),250px)!important}
+  #game .side .slot .field-card .char-emoji {height:clamp(92px,14dvh,128px)!important;font-size:clamp(70px,21vw,100px)!important}
+  #game .side .bench .battle-unit-card.bench-card .unit-bar.hp-bar {height:12px!important}
+  #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px!important}
+}
+.dev-tools {margin-top:12px;border-top:1px solid #ffffff1a;padding-top:8px}
+.dev-tools>summary {cursor:pointer;font-size:12px;color:#8ea2bf;list-style:none}
+.dev-tools>summary::before {content:"▸ "}
+.dev-tools[open]>summary::before {content:"▾ "}
+.char-tile .tile-name {padding:2px 6px;letter-spacing:-.02em}

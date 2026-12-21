@@ -118,6 +118,16 @@ export function residualDualEnergyEntries(u, baseActor, plan) {
   }
   return out;
 }
+/** 비트마스크로 에너지 부분집합을 개수 적은 순으로 훑어 처음 통과하는 것을 돌려준다(없으면 null) */
+function firstPayableSubset(store, ok) {
+  const n = store.length;
+  if (!n || n > 14) return null;
+  const masks = [];
+  for (let m = 1; m < 1 << n; m++) masks.push(m);
+  const bits = m => { let k = 0; for (; m; m &= m - 1) k++; return k; };
+  masks.sort((a, b) => bits(a) - bits(b) || a - b);
+  return masks.find(ok) ?? null;
+}
 export function openManualPayment(actions, done, title = "기술 코스트 선택") {
   if (!state_ui_battle_state.game || !Array.isArray(actions) || !actions.length) return;
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
@@ -189,6 +199,14 @@ export function openManualPayment(actions, done, title = "기술 코스트 선�
     };
     box.appendChild(b);
   });
+  // 낼 수 있는 조합 중 에너지 개수가 가장 적은 것을 미리 골라 둔다. 바꾸고 싶으면 그대로 눌러 고친다.
+  const preset = firstPayableSubset(store, mask => {
+    picked.clear();
+    store.forEach((_, i) => mask & 1 << i && picked.add(i));
+    return requirements.some(x => planMatches(x, counts()));
+  });
+  picked.clear();
+  if (preset != null) store.forEach((_, i) => { if (preset & 1 << i) { picked.add(i); box.children[i]?.classList.add("chosen"); } });
   state_ui_battle_state.$("#manualPaymentCancel").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
   confirm.onclick = () => {
     const {

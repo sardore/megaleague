@@ -1,0 +1,78 @@
+/* 타격감: 피해량 단계별 숫자, 화면 흔들림, 강타 반응, 시전자 돌진, HP 잔상 */
+.damage-popup-layer > .float-num.dmg-t1 {font-size:clamp(24px,2.5vw,34px);animation:ml-dmg-pop .8s cubic-bezier(.2,.9,.3,1) forwards}
+.damage-popup-layer > .float-num.dmg-t2 {font-size:clamp(32px,3.3vw,46px);animation:ml-dmg-pop .8s cubic-bezier(.2,.9,.3,1) forwards;
+  color:#ffe9b8;text-shadow:0 3px #d8332f,0 0 14px #ff5a3c,0 6px 10px #100719}
+.damage-popup-layer > .float-num.dmg-t3 {font-size:clamp(40px,4.2vw,58px);animation:ml-dmg-slam .8s cubic-bezier(.2,.9,.3,1) forwards;
+  color:#fff7d0;-webkit-text-stroke:5px #3a0d14;text-shadow:0 4px #ff3b2f,0 0 22px #ff7a2e,0 8px 14px #100719}
+.damage-popup-layer > .float-num.dmg-ko {font-size:clamp(44px,4.6vw,64px);animation:ml-dmg-slam .8s cubic-bezier(.2,.9,.3,1) forwards;
+  color:#fff;-webkit-text-stroke:5px #2a0610;text-shadow:0 4px #ffd23f,0 0 26px #ffcf3a,0 8px 14px #100719}
+@keyframes ml-dmg-pop {
+  0% {opacity:0;transform:translate(-50%,6px) scale(.5)}
+  14% {opacity:1;transform:translate(-50%,-10px) scale(1.25)}
+  30% {transform:translate(-50%,-14px) scale(1)}
+  72% {opacity:1;transform:translate(-50%,-26px) scale(1)}
+  100% {opacity:0;transform:translate(-50%,-40px) scale(.92)}
+}
+@keyframes ml-dmg-slam {
+  0% {opacity:0;transform:translate(-50%,-30px) scale(2.1) rotate(-6deg)}
+  12% {opacity:1;transform:translate(-50%,0) scale(.92) rotate(2deg)}
+  22% {transform:translate(-50%,-6px) scale(1.08) rotate(0)}
+  34% {transform:translate(-50%,-8px) scale(1)}
+  74% {opacity:1;transform:translate(-50%,-20px) scale(1)}
+  100% {opacity:0;transform:translate(-50%,-34px) scale(.95)}
+}
+
+.arena.ml-quake-2 {animation:ml-quake-2 .32s linear}
+.arena.ml-quake-3 {animation:ml-quake-3 .42s linear}
+@keyframes ml-quake-2 {
+  0%,100% {transform:translate(0,0)}
+  20% {transform:translate(-4px,2px)}
+  40% {transform:translate(4px,-2px)}
+  60% {transform:translate(-3px,1px)}
+  80% {transform:translate(2px,-1px)}
+}
+@keyframes ml-quake-3 {
+  0%,100% {transform:translate(0,0)}
+  12% {transform:translate(-8px,4px)}
+  26% {transform:translate(7px,-5px)}
+  40% {transform:translate(-6px,3px)}
+  56% {transform:translate(4px,-2px)}
+  72% {transform:translate(-2px,1px)}
+}
+
+#game .card.hit-heavy {animation:ml-knock .42s cubic-bezier(.2,.8,.3,1)}
+#game .card.hit-heavy .char-emoji {animation:ml-blink .42s steps(1)}
+@keyframes ml-knock {
+  0% {transform:translate(0,0) scale(1)}
+  14% {transform:translate(-9px,3px) scale(.95,1.04)}
+  32% {transform:translate(6px,-2px) scale(1.03,.98)}
+  52% {transform:translate(-3px,0) scale(1)}
+  100% {transform:translate(0,0)}
+}
+@keyframes ml-blink {
+  0% {filter:brightness(3) saturate(0)}
+  18% {filter:brightness(.6) sepia(1) hue-rotate(-40deg) saturate(4)}
+  40%,100% {filter:none}
+}
+
+#game .card.ml-lunge {animation:ml-lunge .52s cubic-bezier(.3,.7,.2,1);z-index:5}
+@keyframes ml-lunge {
+  0% {transform:translate(0,0)}
+  22% {transform:translate(calc(var(--lunge-x,0px) * -.35),calc(var(--lunge-y,0px) * -.35)) scale(.97)}
+  44% {transform:translate(var(--lunge-x,0px),var(--lunge-y,0px)) scale(1.06)}
+  100% {transform:translate(0,0) scale(1)}
+}
+
+.unit-bar.hp-bar .hp-trail {position:absolute;left:0;top:0;bottom:0;z-index:0;border-radius:inherit;pointer-events:none;
+  width:var(--trail-to);background:linear-gradient(180deg,#fff1c9,#ffb347);
+  animation:ml-hp-trail .9s cubic-bezier(.4,0,.6,1) both}
+@keyframes ml-hp-trail {
+  0%,28% {width:var(--trail-from);opacity:1}
+  100% {width:var(--trail-to);opacity:.7}
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .damage-popup-layer > .float-num:is(.dmg-t1,.dmg-t2,.dmg-t3,.dmg-ko) {transform:translate(-50%,0);animation:ml-fade .7s both}
+  .arena:is(.ml-quake-2,.ml-quake-3),#game .card:is(.hit-heavy,.ml-lunge),#game .card.hit-heavy .char-emoji {animation:none}
+  .unit-bar.hp-bar .hp-trail {display:none}
+}

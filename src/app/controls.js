@@ -43,7 +43,7 @@ export function initializeAppControls() {
   state_ui_battle_state.$$(".composition-choice").forEach(x => x.onclick = () => setComprehensiveComposition(x.dataset.composition));
   state_ui_battle_state.$("#aiModeBtn").onclick = () => {
     state_ui_battle_state.$("#mode").value = "aivai";
-    state_ui_battle_state.$("#simResult").scrollIntoView?.({
+    state_ui_battle_state.$("#mode").scrollIntoView?.({
       behavior: "smooth"
     });
   };
