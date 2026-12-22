@@ -25,7 +25,7 @@
 .weller-ritual{position:absolute;left:var(--weller-x);top:var(--weller-y);width:150px;height:150px;margin:-75px 0 0 -75px;filter:drop-shadow(0 0 12px #9a3dff)}
 .weller-fluid{position:absolute;inset:0;filter:url(#weller-wave)}
 .weller-flash{position:absolute;inset:0;background:radial-gradient(circle at var(--weller-x) var(--weller-y),#f0dcff 0,#9a3dffaa 22%,transparent 60%);opacity:0}
-.arena.weller-shake{animation:groundZeroArenaShake .52s steps(2,end)}
+.arena.weller-shake > :is(.side,.stage-scene,.vfx-canvas){animation:groundZeroArenaShake .52s steps(2,end)}
 .weller-pool{position:absolute;left:-14%;right:-14%;top:48%;height:46%;border-radius:50%;background:radial-gradient(ellipse,#8d34e8aa,#4a1480 48%,transparent 72%);opacity:0;animation:w-fade var(--t) both}
 .weller-floor{position:absolute;left:0;right:0;top:48%;height:46%;transform:perspective(330px) rotateX(62deg)}
 .weller-ring{position:absolute;inset:0;border-radius:50%;border:6px solid #d9a8ff;box-shadow:0 0 16px #a52afa,inset 0 0 20px #a52afa99;opacity:0;animation:w-ring var(--t) cubic-bezier(.2,.7,.2,1) both}
@@ -114,5 +114,5 @@
 @media(prefers-reduced-motion:reduce){
   .uw,.undead-aura::before{animation:none}.weller-fluid{filter:none}
   .weller-soul,.weller-curse-link{display:none}.weller-ritual{filter:none}
-  .arena.weller-shake{animation:none}
+  .arena.weller-shake > :is(.side,.stage-scene,.vfx-canvas){animation:none}
 }
