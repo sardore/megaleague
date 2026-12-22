@@ -116,7 +116,7 @@ try {
           state:JSON.stringify(incoming),turn:g.turn,turnSerial:g.turnSerial,
           visualPacketId:'skill-1',visuals:[{type:'skillFx',uid:'u0',targetUid:'u4',kind:'projectile',skillName:'물총세례'}]};
         let count = 0;
-        const observer = new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.classList?.contains('skill-fx-label'))count++;});
+        const observer = new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.classList?.contains('skill-title'))count++;});
         observer.observe(document.body,{childList:true,subtree:true});
         p.snapshots.applyAuthoritativeOnlineState(msg);
         await new Promise(resolve=>setTimeout(resolve,80));

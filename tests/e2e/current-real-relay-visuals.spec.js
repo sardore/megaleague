@@ -23,9 +23,16 @@ test('both players see each skill once through the real relay', async () => {
     await startBattle(host,guest);
     for(const page of [host,guest])await page.evaluate(()=>{
       window.skillRenders = [];
+      // 이름표만 뜨고 그림이 없는 경우도 잡도록, 이펙트 캔버스에 실제로 그린 횟수를 센다.
+      window.vfxPaints = 0;
+      const paint = CanvasRenderingContext2D.prototype.drawImage;
+      CanvasRenderingContext2D.prototype.drawImage = function(...args) {
+        if(this.canvas.classList.contains('vfx-canvas')&&this.globalAlpha>.05)window.vfxPaints++;
+        return paint.apply(this,args);
+      };
       new MutationObserver(records=>{
         for(const record of records)for(const node of record.addedNodes) {
-          if(node.classList?.contains('skill-fx-label')&&node.textContent==='물총세례') {
+          if(node.classList?.contains('skill-title')&&node.textContent==='물총세례') {
             const r=node.getBoundingClientRect();
             window.skillRenders.push({text:node.textContent,x:r.x,y:r.y,width:r.width,height:r.height});
           }
@@ -40,10 +47,12 @@ test('both players see each skill once through the real relay', async () => {
       }).toBe(true);
       const h=await canonicalBattleState(host),actor=h.actorTeam==='P'?host:guest;
       const skill=h.actorCard==='wayli';
+      for(const page of [host,guest])await page.evaluate(()=>{window.vfxPaints=0;});
       await touchCanonicalAction({host,guest,actor,label:skill?/물총세례/:/에너지\s*모으기/});
       if(skill) {
         attacked.add(h.actorTeam);
         for(const page of [host,guest])await expect.poll(()=>page.evaluate(()=>window.skillRenders.length)).toBe(attacked.size);
+        for(const page of [host,guest])await expect.poll(()=>page.evaluate(()=>window.vfxPaints)).toBeGreaterThan(20);
       }
     }
     expect([...attacked].sort()).toEqual(['A','P']);
