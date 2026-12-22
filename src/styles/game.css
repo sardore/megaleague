@@ -2264,7 +2264,7 @@
          - 가로: 양 진영을 위아래로 유지하고, 각 진영의 후열 및 행동 목록을 오른쪽에 배치 */
       @media (max-width: 900px) and (orientation: portrait) {
         #game .arena {
-          padding-bottom: min(218px, 35dvh) !important;
+          padding-bottom: var(--actions-h, 218px) !important;
         }
         .actions {
           max-height: min(205px, 33dvh) !important;
@@ -2685,15 +2685,15 @@
   #game .arena {
     width: 100% !important;
     height: auto !important;
-    min-height: calc(100dvh - 41px) !important;
+    min-height: calc(100dvh - 6px) !important;
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-rows: 24px minmax(178px, auto) minmax(178px, auto) !important;
+    grid-template-rows: 24px minmax(auto, 1fr) minmax(auto, 1fr) !important;
     grid-template-areas: "turn"
             "ai"
             "player" !important;
     gap: 3px !important;
-    padding: 0 0 8px !important;
+    padding: 0 !important;
     overflow: visible !important;
   }
   #turnStrip {
