@@ -680,9 +680,9 @@ export function mvpResultHTML(g, localTeam = "P", team = g.winner) {
   const u = battleMvp(g, team);
   if (!u) return "";
   const side = team === localTeam ? "내 진영" : "상대 진영";
-  return `<div class="mvp-card">
-          ${pictogramHTML("small", u.card)}
-          <div><div class="mvp-label">BATTLE MVP · ${side}</div>
+  return `<div class="mvp-card"><canvas class="mvp-stage" aria-hidden="true"></canvas>
+          <div class="mvp-figure">${pictogramHTML("default", u.card)}</div>
+          <div class="mvp-text"><div class="mvp-label">MVP · ${side}</div>
           <div class="mvp-name">${u.name}</div>
           <div class="mvp-detail">가한 피해 ${combatInt(state_engine_entities.GenericBattleStatisticsOwner.projectedMetric(g, u, "damageDealt"))} · 가한 회복 ${combatInt(state_engine_entities.GenericBattleStatisticsOwner.projectedMetric(g, u, "healingDealt"))} · 받은 피해 ${combatInt(state_engine_entities.GenericBattleStatisticsOwner.projectedMetric(g, u, "damageTaken"))} · 받은 회복 ${combatInt(state_engine_entities.GenericBattleStatisticsOwner.projectedMetric(g, u, "healingTaken"))} · 기술 ${u.skillUses || 0}회</div></div>
         </div>`;

@@ -1,4 +1,6 @@
 import { TimerManager } from "../runtime/timers.js";
+import { knockOut, recoil } from "./actor-motion.js";
+import { vfx } from "./vfx-canvas.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_presentation_coordinates = {
   RenderedBattleEntityMapOwner: undefined,
@@ -249,7 +251,7 @@ export function initializePresentationCoordinates() {
       node.textContent = `-${amount}`;
       // 다단 히트는 숫자가 겹치지 않게 좌우·위로 어긋나게 쌓는다
       node.style.left = `${anchor.x + (hitIndex > 1 ? ((hitIndex % 3) - 1) * 26 : 0)}px`;
-      node.style.top = `${anchor.y - (hitIndex - 1) % 4 * 14}px`;
+      node.style.top = `${anchor.y + (anchor.targetRect?.height || 0) * .1 - (hitIndex - 1) % 4 * 14}px`;
       if (tier !== "t1") {
         overlay.classList.remove("ml-quake-2", "ml-quake-3");
         void overlay.offsetWidth;
@@ -264,10 +266,8 @@ export function initializePresentationCoordinates() {
       const createdAt = performance.now();
       const current = entity(recipientEntityId);
       if (current) {
-        current.classList.remove("hit-flash", "hit-heavy");
-        void current.offsetWidth;
-        current.classList.add("hit-flash");
-        if (tier !== "t1") current.classList.add("hit-heavy");
+        if (lethal) knockOut(recipientEntityId); else recoil(recipientEntityId, { t1: 0, t2: 1, t3: 2 }[tier]);
+        if (tier !== "t1") vfx.freeze({ t2: 55, t3: 95, ko: 130 }[tier]);
       }
       const record = remember({
         damageEventId: event?.damageEventId || null,

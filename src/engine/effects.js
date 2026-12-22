@@ -1110,6 +1110,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
           const actionIdentity = ctx.action?.actionId || ctx.action?.commandId || `${g.battleId || g.matchId || "battle"}:${g.turnSerial}:${actor.uid}:${skill?.id || "randomMultiHit"}:${target?.uid || "none"}`;
           queueVisual(g, {
             type: "leafBlade",
+            skillName: skill?.name || "",
             uid: actor.uid,
             targetUid: target?.uid || null,
             sourceInstanceId: actor.uid,
@@ -1143,6 +1144,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
           const actionIdentity = ctx.action?.actionId || ctx.action?.commandId || `${g.battleId || g.matchId || "battle"}:${g.turnSerial}:${actor.uid}:${skill?.id || "orbVolley"}:${target?.uid || "none"}`;
           queueVisual(g, {
             type: "orbVolley",
+            skillName: skill?.name || "",
             uid: actor.uid,
             targetUid: target?.uid || null,
             sourceInstanceId: actor.uid,
@@ -1210,6 +1212,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
         const actionIdentity = ctx.action?.actionId || ctx.action?.commandId || `${g.battleId || g.matchId || "battle"}:${g.turnSerial}:${actor.uid}:${skill?.id || "lunaShard"}`;
         queueVisual(g, {
           type: "lunaShard",
+          skillName: skill?.name || "",
           uid: actor.uid,
           targetUids: targets.map(x => x.uid),
           sourceInstanceId: actor.uid,

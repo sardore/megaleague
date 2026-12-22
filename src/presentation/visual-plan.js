@@ -1,3 +1,5 @@
+import { skillContactTime } from './skill-catalog.js';
+
 // Each event has one renderer. Only the ground-zero variant needs a new event.
 const groups = new Map(Object.entries({
   raidStrikes: ['bossTimeStrikeFx'],
@@ -27,11 +29,8 @@ export function splitVisuals(events, hasEffect) {
   return batch;
 }
 
-export function contactTime(event) {
-  if (event.targetUid && event.uid !== event.targetUid &&
-      ['projectile', 'magic'].includes(event.kind)) return 330;
-  return event.kind === 'slash' ? 160 : 130;
-}
+export const contactTime = skillContactTime;
+const startsSkill = e => ['skillFx', 'eruptionFx', 'leafBlade', 'orbVolley'].includes(e.type) || (e.type === 'marineSkillFx' && e.phase === 'cast');
 
 // Keep the original 130 ms beat. A linked popup cannot precede contact.
 // Horizon owns its hits, even if they precede the strike in a remote batch.
@@ -49,7 +48,7 @@ export function planVisuals(events) {
       return;
     }
     let delay = index * 130 + offset;
-    if (event.type === 'skillFx') {
+    if (startsSkill(event)) {
       target = event.targetUid || event.uid;
       contact = delay + contactTime(event);
     } else if (target && (event.recipientEntityId || event.uid) === target &&

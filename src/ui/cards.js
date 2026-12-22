@@ -1,5 +1,6 @@
 import { raidCardForUnit, formatRaidCardTooltip } from "../features/boss-raid.js";
 import { characterSpriteHTML } from "./character-sprites.js";
+import { figureHTML } from "./character-figures.js";
 import { TimerManager } from "../runtime/timers.js";
 import { render } from "./payment.js";
 import { zombieDoorHTML } from "./zombie-door.js";
@@ -107,7 +108,7 @@ export function initializeUiCards() {
 }
 export function cardEmoji(cardId = "") {
   const parts = state_ui_cards.CARD_EMOJI_MAP[cardId] || ["❔"];
-  return parts.map((emoji, index) => `<span class="emoji-part" style="--emoji-index:${index}">${emoji}</span>`).join("");
+  return figureHTML(cardId, parts);
 }
 export function pictogramHTML(kind = "default", cardId = "") {
   const sprite = characterSpriteHTML(cardId, kind);
@@ -193,9 +194,24 @@ export function ensureCardTooltip() {
   state_ui_cards.cardTooltipState.element = tip;
   return tip;
 }
+/** 전투 중 설명 자리. 필드를 덮지 않도록 PC는 기록 칸, 모바일은 필드 아래(행동창)에 겹친다. */
+function battleInfoDock() {
+  const log = document.getElementById("logPanel")?.getBoundingClientRect(),
+    arena = document.querySelector("#game .arena")?.getBoundingClientRect(),
+    field = document.getElementById("playerSlots")?.getBoundingClientRect();
+  if (!arena || !field) return null;
+  if (log?.width > 220 && log.left >= arena.right - 2) return { left: log.left, right: innerWidth - log.right, top: 8, bottom: 8 };
+  return { left: 6, right: 6, top: Math.min(field.bottom + 6, innerHeight * .68), bottom: 6 };
+}
 export function positionCardTooltip(anchor) {
   let tip = ensureCardTooltip();
   if (!anchor || !tip.classList.contains("open")) return;
+  const dock = anchor.closest("#game") && battleInfoDock();
+  tip.classList.toggle("docked", !!dock);
+  if (dock) {
+    for (const side of ["left", "right", "top", "bottom"]) tip.style[side] = `${Math.round(dock[side])}px`;
+    return;
+  }
   if (state_ui_cards.cardTooltipState.pinned && matchMedia("(hover: none), (pointer: coarse)").matches) {
     tip.style.left = "10px";
     tip.style.right = "10px";
@@ -411,8 +427,8 @@ export function unitEffectBadgesHTML(u) {
 }
 /** 유닛별 마지막으로 그린 HP 비율과, 깎였을 때의 잔상(시작 비율 · 시각). 다시 그려도 잔상이 이어지게 남긴다 */
 const hpTrail = new Map();
-const HP_TRAIL_MS = 900;
-function hpTrailHTML(uid, pct) {
+const HP_TRAIL_MS = 1150;
+function hpTrailVars(uid, pct) {
   if (uid == null) return "";
   const now = performance.now(), prev = hpTrail.get(uid);
   let from = null, at = now;
@@ -420,7 +436,7 @@ function hpTrailHTML(uid, pct) {
   else if (prev && prev.trail && now - prev.at < HP_TRAIL_MS && pct <= prev.pct) { from = prev.trail; at = prev.at; }
   hpTrail.set(uid, { pct, trail: from, at });
   if (from == null || from <= pct) return "";
-  return `<span class="hp-trail" style="--trail-from:${from}%;--trail-to:${pct}%;animation-delay:${-(now - at).toFixed(0)}ms"></span>`;
+  return `--trail-from:${from}%;--trail-to:${pct}%;--trail-age:${-(now - at).toFixed(0)}ms`;
 }
 export function unitBarsHTML(u) {
   let hp = combatInt(u.hp),
@@ -438,7 +454,8 @@ export function unitBarsHTML(u) {
     const bg = pink && standard ? `background:linear-gradient(90deg,rgba(255,59,165,.94) 0 ${pinkRatio}%,rgba(255,190,64,.92) ${pinkRatio}% 100%);` : "";
     overlay = `<span class="hp-protection-overlay ${cls}" style="width:${barrierPct}%;${bg}" title="HP 보호막 ${barrier}"></span>`;
   }
-  return `<div class="unit-hud"><div class="unit-bar hp-bar" data-critical="${hp > 0 && hpPct <= 25}" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}">${hpTrailHTML(u.uid, hpPct)}<span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
+  const trail = hpTrailVars(u.uid, hpPct);
+  return `<div class="unit-hud"><div class="unit-bar hp-bar${trail ? " trailing" : ""}" style="${trail}" data-critical="${hp > 0 && hpPct <= 25}" aria-label="HP ${hp}/${maxHp}${barrier ? `, HP 보호막 ${barrier}` : ""}">${trail ? '<span class="hp-trail"></span>' : ""}<span class="unit-bar-fill hp-fill" style="width:${hpPct}%"></span>${overlay}<span class="unit-bar-value">${hp}/${maxHp}</span></div>${shieldLayerHTML(shield, maxHp)}${unitEnergyHudHTML(u)}</div>`;
 }
 /* 등급별 카드 프레임 색: 3☆ 노랑 · 3.5☆ 하늘 · 4☆ 주황+노랑 · 4.5☆ 보라+파랑·하늘. 플러스스타는 +0.5☆로 본다. */
 export function gradeTierClass(c, effectiveCard) {
@@ -519,7 +536,9 @@ export function unitHTML(u, team, slot, bench = false, displayTeam = team) {
   const cardStyle = [dying != null ? `animation-delay:-${Math.round(dying)}ms` : "", clockCard.style].filter(Boolean).join(";");
   const redClass = bossRedRole ? "red-timeora-card boss-red-live-card" : "";
   const stageClass = bossRedRole ? "unit-stage boss-red-live-stage" : "unit-stage";
-  return `<div class="card battle-unit-card ${bench ? "bench-card" : "field-card"} ${displayTeam === "P" ? "player" : "ai"} ${c.grade !== "2☆" ? "mega-card" : ""} ${u.dead ? "" : gradeTierClass(c, effectiveCard)} ${redClass} ${magnetClass} ${effectiveCard.visualModifiers.glowClass} ${unitInvulnerabilityState(u) ? "invulnerable-active" : ""} ${u.scheduledAction?.kind === "bloom" ? "cc-immune-active" : ""} ${u.dead ? "dead death-fade" : ""} ${u.zombified ? "zombified" : ""} ${clockCard.className}"${cardStyle ? ` style="${cardStyle}"` : ""} data-info-card="unit" data-info-surface="battle-card" data-card-id="${effectiveCard.effectiveCharacterId}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" data-zone="${bench ? "bench" : "field"}" data-team="${team}" data-slot="${slot}" data-uid="${u.uid}" data-entity-id="${u.uid}"${bossRedRole ? ' data-boss-red-timeora="true"' : ""}><div class="character-effect-popup-layer"></div>${undeadAuraHTML(u)}${unitBarsHTML(u)}<div class="${stageClass}">${pictogramHTML(bench ? "small" : "default", effectiveCard.effectiveCharacterId)}${unitEffectBadgesHTML(u)}<div class="unit-nameplate">${effectiveCard.displayName}</div></div>${duelSkillListHTML(effectiveCard, bench)}</div>`;
+  const nameplate = `<div class="unit-nameplate">${effectiveCard.displayName}</div>`,
+    grade = `<i class="unit-grade">${String(effectiveCard.rarity || c.grade).replace("☆", "★")}</i>`;
+  return `<div class="card battle-unit-card ${bench ? "bench-card" : "field-card"} ${displayTeam === "P" ? "player" : "ai"} ${c.grade !== "2☆" ? "mega-card" : ""} ${u.dead ? "" : gradeTierClass(c, effectiveCard)} ${redClass} ${magnetClass} ${effectiveCard.visualModifiers.glowClass} ${unitInvulnerabilityState(u) ? "invulnerable-active" : ""} ${u.scheduledAction?.kind === "bloom" ? "cc-immune-active" : ""} ${u.dead ? "dead death-fade" : ""} ${u.zombified ? "zombified" : ""} ${clockCard.className}"${cardStyle ? ` style="${cardStyle}"` : ""} data-info-card="unit" data-info-surface="battle-card" data-card-id="${effectiveCard.effectiveCharacterId}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" data-zone="${bench ? "bench" : "field"}" data-team="${team}" data-slot="${slot}" data-uid="${u.uid}" data-entity-id="${u.uid}"${bossRedRole ? ' data-boss-red-timeora="true"' : ""}><div class="character-effect-popup-layer"></div>${undeadAuraHTML(u)}${bench ? unitBarsHTML(u) : `<div class="unit-plate">${grade}${nameplate}${unitBarsHTML(u)}</div>`}<div class="${stageClass}">${bench ? pictogramHTML("small", effectiveCard.effectiveCharacterId) : `<div class="unit-actor">${pictogramHTML("default", effectiveCard.effectiveCharacterId)}</div>`}${unitEffectBadgesHTML(u)}${bench ? nameplate : ""}</div>${duelSkillListHTML(effectiveCard, bench)}</div>`;
 }
 export function safeCssValue(value) {
   const raw = String(value ?? "");

@@ -11,6 +11,7 @@ import { state_catalog_cards } from "../catalog/cards.js";
 import { legalActions, other } from "../engine/actions.js";
 import { RNG, card, newGame } from "../engine/entities.js";
 import { endTurn, execute } from "../engine/execution.js";
+import { paintResultStage } from "../presentation/stage-scene.js";
 import { mvpResultHTML } from "../online/connection.js";
 import { showZombieCaveResult } from "../features/boss-raid.js";
 import { isZombieCave } from "../features/zombie-cave.js";
@@ -212,8 +213,7 @@ export function showVictoryResult() {
   const won = state_ui_battle_state.game.winner === "P";
   state_ui_battle_state.$("#modalContent").innerHTML = `
           <div class="victory-window ${won ? "" : "defeat"}">
-            <div class="victory-title">${won ? "VICTORY" : "DEFEAT"}</div>
-            <div class="victory-sub">${won ? "전투에서 승리했습니다!" : "전투에서 패배했습니다."}</div>
+            <div class="victory-title">${won ? "승리" : "패배"}</div>
             ${mvpResultHTML(state_ui_battle_state.game, "P")}
             ${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}
             <div class="victory-stats">
@@ -231,6 +231,7 @@ export function showVictoryResult() {
             </div>
           </div>`;
   state_ui_battle_state.$("#modal").classList.add("open");
+  paintResultStage(state_ui_battle_state.$("#modalContent"));
   state_ui_results.ResultContributionPresentationOwner.bind(state_ui_battle_state.$("#modalContent"), state_ui_battle_state.game);
   state_ui_battle_state.$("#victoryField").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
   state_ui_battle_state.$("#victoryMenu").onclick = () => {
@@ -310,8 +311,9 @@ export function showPvpResult() {
     theirs = pvpTeamStats(state_ui_battle_state.game, enemy),
     won = state_ui_battle_state.game.winner === local,
     history = pvpHistoryRecord(won);
-  state_ui_battle_state.$("#modalContent").innerHTML = `<div class="victory-window ${won ? "" : "defeat"}"><div class="victory-title">${won ? "VICTORY" : "DEFEAT"}</div><div class="victory-sub">온라인 대전에서 ${won ? "승리했습니다!" : "패배했습니다."}</div>${mvpResultHTML(state_ui_battle_state.game, local)}${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}</div><p>총 ${state_ui_battle_state.game.stats.turns}행동 · 공용 판정: 피해 난수 OFF</p><div class="stats"><span>내 생존 ${mine.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)}</span><span>가한 피해 ${Math.round(mine.dealt)}</span><span>받은 피해 ${Math.round(mine.taken)}</span><span>기술 ${mine.skills}회</span><span>상태 기여 ${Math.round(mine.status)}</span><span>실드 흡수 ${Math.round(mine.shield)}</span><span>에너지 방해 ${Math.round(mine.disrupt)}</span><span>교체 ${mine.switches}</span></div><h3>상대 요약</h3><p>생존 ${theirs.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)} · 가한 피해 ${Math.round(theirs.dealt)} · 받은 피해 ${Math.round(theirs.taken)} · 기술 ${theirs.skills}회 · 교체 ${theirs.switches}</p><h3>이 기기 PvP 누적</h3><p>${history.matches}전 ${history.wins}승 ${history.losses}패 · 승률 ${history.matches ? Math.round(history.wins / history.matches * 100) : 0}%</p><div class="choice-list"><button id="pvpResultClose">전장 결과 보기</button><button id="pvpResultMenu">메인 메뉴</button></div>`;
+  state_ui_battle_state.$("#modalContent").innerHTML = `<div class="victory-window ${won ? "" : "defeat"}"><div class="victory-title">${won ? "승리" : "패배"}</div>${mvpResultHTML(state_ui_battle_state.game, local)}${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}</div><p>총 ${state_ui_battle_state.game.stats.turns}행동 · 공용 판정: 피해 난수 OFF</p><div class="stats"><span>내 생존 ${mine.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)}</span><span>가한 피해 ${Math.round(mine.dealt)}</span><span>받은 피해 ${Math.round(mine.taken)}</span><span>기술 ${mine.skills}회</span><span>상태 기여 ${Math.round(mine.status)}</span><span>실드 흡수 ${Math.round(mine.shield)}</span><span>에너지 방해 ${Math.round(mine.disrupt)}</span><span>교체 ${mine.switches}</span></div><h3>상대 요약</h3><p>생존 ${theirs.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)} · 가한 피해 ${Math.round(theirs.dealt)} · 받은 피해 ${Math.round(theirs.taken)} · 기술 ${theirs.skills}회 · 교체 ${theirs.switches}</p><h3>이 기기 PvP 누적</h3><p>${history.matches}전 ${history.wins}승 ${history.losses}패 · 승률 ${history.matches ? Math.round(history.wins / history.matches * 100) : 0}%</p><div class="choice-list"><button id="pvpResultClose">전장 결과 보기</button><button id="pvpResultMenu">메인 메뉴</button></div>`;
   state_ui_battle_state.$("#modal").classList.add("open");
+  paintResultStage(state_ui_battle_state.$("#modalContent"));
   state_ui_results.ResultContributionPresentationOwner.bind(state_ui_battle_state.$("#modalContent"), state_ui_battle_state.game);
   state_ui_battle_state.$("#pvpResultClose").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
   state_ui_battle_state.$("#pvpResultMenu").onclick = () => state_ui_results.NavigationApplication.leaveToSetup("pvp-result-menu");

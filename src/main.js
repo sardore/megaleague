@@ -12,3 +12,4 @@ initializeApplication();
 installDiagnostics();
 import './styles/impact.css';
 import './styles/battle-skin.css';
+import './styles/results.css';

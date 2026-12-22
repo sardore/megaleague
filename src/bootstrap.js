@@ -10,7 +10,6 @@ import { initializeAiSearch } from './ai/search.js';
 import { initializeUiBattleState } from './ui/battle-state.js';
 import { initializeUiCards } from './ui/cards.js';
 import { initializePresentationCoordinates } from './presentation/coordinates.js';
-import { initializePresentationAnimations } from './presentation/animations.js';
 import { initializeUiDeck } from './ui/deck.js';
 import { initializeUiSetup } from './ui/setup.js';
 import { initializeUiTargeting } from './ui/targeting.js';
@@ -66,7 +65,6 @@ export function initializeApplication() {
   initializeUiBattleState();
   initializeUiCards();
   initializePresentationCoordinates();
-  initializePresentationAnimations();
   initializeUiDeck();
   initializeUiSetup();
   initializeUiTargeting();
