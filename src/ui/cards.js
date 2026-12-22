@@ -13,14 +13,13 @@ export const state_ui_cards = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { eclipseBlocks, findUnit, teamOf } from "../engine/combat.js";
-import { energyStore } from "../engine/energy.js";
+import { allEnergy, energyStore } from "../engine/energy.js";
 import { negEnergy, negEnergyAttackPenalty } from "../engine/neg-energy.js";
 import { fillFreezeActive, statusDescription, statusLabel } from "../engine/status-rules.js";
 import { card, cardDefinition, cardHasCapability, isTargetMagnet, skillDefHasEffect, state_engine_entities } from "../engine/entities.js";
 import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDoorInfo } from "../features/zombie-cave.js";
 import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
 import { shieldLayerHTML } from "../features/foxious.js";
-import { reactiveEnergyAmount } from "../features/genocider.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
 import { combatInt, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
@@ -163,18 +162,14 @@ export function cardTooltipHTML(c, u = null) {
     statusRows = liveUnit ? [...Object.keys(liveUnit.statuses || {}).map(s => `<span class="tag">${escapeUIHTML(statusDescription(liveUnit, s))}</span>`), ...Object.entries(liveUnit.skillSeals || {}).map(([skillId, d]) => {
       let skillName = c.skills.find(x => x.id === skillId)?.name || skillId;
       return `<span class="tag">${skillName} 기술봉인 ${d}</span>`;
-    })].join("") || '<span class="muted">없음</span>' : "",
+    })].join("") : "",
     damageCap = liveUnit ? liveUnit.damageCap ?? liveUnit.damageLimit ?? liveUnit.hitDamageCap ?? null : null,
-    liveStats = liveUnit ? `<div class="card-info-section"><b>현재 전투 수치</b><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div><div class="tiny" style="margin-top:7px"><b>에너지:</b> ${cardHasCapability(liveUnit, "dualActor") ? `빙마 ${energyHTML(liveUnit, "beast")} · 기수 ${energyHTML(liveUnit, "rider")}` : energyHTML(liveUnit)}</div><div class="tiny" style="margin-top:7px"><b>상태:</b> ${statusRows}</div>${effectsHTML(liveUnit)}${scheduledInfoHTML(liveUnit, location?.team) ? `<div class="effect-box tiny"><b>특수 상태</b><br>${scheduledInfoHTML(liveUnit, location?.team)}</div>` : ""}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP ${c.maxHp}</span><span>실드 ${c.shield || 0}</span>${(c.baseDefense || 0) !== 0 ? `<span>방어 ${c.baseDefense || 0}</span>` : ""}<span>최대E ${c.maxEnergy}</span>${c.speed ? `<span>Speed ${c.speed > 0 ? "+" : ""}${c.speed}</span>` : ""}</div></div>`;
+    liveStats = liveUnit ? `<div class="card-info-section"><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div>${allEnergy(liveUnit) > 0 ? `<div class="tiny" style="margin-top:7px"><b>에너지:</b> ${cardHasCapability(liveUnit, "dualActor") ? `빙마 ${energyHTML(liveUnit, "beast")} · 기수 ${energyHTML(liveUnit, "rider")}` : energyHTML(liveUnit)}</div>` : ""}${statusRows ? `<div class="tiny" style="margin-top:7px"><b>상태:</b> ${statusRows}</div>` : ""}${effectsHTML(liveUnit)}${scheduledInfoHTML(liveUnit, location?.team) ? `<div class="effect-box tiny"><b>특수 상태</b><br>${scheduledInfoHTML(liveUnit, location?.team)}</div>` : ""}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP ${c.maxHp}</span><span>실드 ${c.shield || 0}</span>${(c.baseDefense || 0) !== 0 ? `<span>방어 ${c.baseDefense || 0}</span>` : ""}<span>최대E ${c.maxEnergy}</span>${c.speed ? `<span>Speed ${c.speed > 0 ? "+" : ""}${c.speed}</span>` : ""}</div></div>`;
   const effectiveView = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, {
     surface: "tooltip",
     sourceRevision: state_ui_battle_state.game?.networkRevision || 0
   });
-  let html = `<div class="card-info-head"><div><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub">${c.grade} · ${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">🐉 드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b><span class="cost">${sk.cost || "없음"}</span></span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
-  if (c?.reactiveEnergyMaxHp && u) {
-    const slash = combatInt(20 + reactiveEnergyAmount(u) * 10);
-    html = html.replace(`<b>슬래시클로</b> <span class="cost">*</span><div class="tiny">${c.skills.find(x => skillDefHasEffect(x, "genociderSlashClaw"))?.desc || ""}</div>`, `<b>슬래시클로</b> <span class="cost">*</span><div class="tiny">현재 기준 위력 ${slash}D ×2</div>`);
-  }
+  let html = `<div class="card-info-head"><div><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub">${c.grade} · ${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">🐉 드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b><span class="cost">${sk.cost || "없음"}</span></span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
   if (cardHasCapability(c, "timeControl")) {
     const clock = u && state_ui_battle_state.game && findUnit(state_ui_battle_state.game, u.uid) === u ? timeClockMiniHTML(u, state_ui_battle_state.game) : "";
     html = html.replace('</div><div class="card-info-section"><b>특성</b>', `</div>${clock}<div class="card-info-section"><b>특성</b>`);
@@ -194,14 +189,14 @@ export function ensureCardTooltip() {
   state_ui_cards.cardTooltipState.element = tip;
   return tip;
 }
-/** 전투 중 설명 자리. 필드를 덮지 않도록 PC는 기록 칸, 모바일은 필드 아래(행동창)에 겹친다. */
+/** 전투 중 설명 자리. 필드를 덮지 않도록 PC는 기록 칸, 모바일은 바닥부터 내용 높이만큼만 덮는다. */
 function battleInfoDock() {
   const log = document.getElementById("logPanel")?.getBoundingClientRect(),
     arena = document.querySelector("#game .arena")?.getBoundingClientRect(),
     field = document.getElementById("playerSlots")?.getBoundingClientRect();
   if (!arena || !field) return null;
   if (log?.width > 220 && log.left >= arena.right - 2) return { left: log.left, right: innerWidth - log.right, top: 8, bottom: 8 };
-  return { left: 6, right: 6, top: Math.min(field.bottom + 6, innerHeight * .68), bottom: 6 };
+  return { left: 6, right: 6, bottom: 6 };
 }
 export function positionCardTooltip(anchor) {
   let tip = ensureCardTooltip();
@@ -209,7 +204,7 @@ export function positionCardTooltip(anchor) {
   const dock = anchor.closest("#game") && battleInfoDock();
   tip.classList.toggle("docked", !!dock);
   if (dock) {
-    for (const side of ["left", "right", "top", "bottom"]) tip.style[side] = `${Math.round(dock[side])}px`;
+    for (const side of ["left", "right", "top", "bottom"]) tip.style[side] = side in dock ? `${Math.round(dock[side])}px` : "auto";
     return;
   }
   if (state_ui_cards.cardTooltipState.pinned && matchMedia("(hover: none), (pointer: coarse)").matches) {

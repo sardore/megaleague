@@ -44,16 +44,18 @@
 #recentLog {display:none}
 @media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
   #game .arena {padding-bottom:0 !important}
-  #game .battle {padding-bottom:calc(218px + env(safe-area-inset-bottom))}
+  #game .battle {padding-bottom:var(--actions-h,218px);display:flex !important;flex-direction:column;min-height:calc(100dvh - 6px);box-sizing:border-box}
+  #game .arena {flex:none}
   #game .side .slot .field-card .unit-stage {justify-content:center !important;gap:6px !important}
   #game .side .slot .field-card .char-emoji {
     height:clamp(48px,8dvh,78px) !important;font-size:clamp(42px,14vw,66px) !important;
   }
   #game .side .slot .field-card .unit-nameplate {font-size:13px !important}
   #game #logPanel:not(.log-open) {
-    position:static !important;margin-top:8px;display:flex;flex-direction:row;
+    position:static !important;margin-top:2px;display:flex;flex-direction:row;
     gap:10px;align-items:center;background:#111925 !important;border-radius:10px;
-    padding:7px 9px !important;
+    /* 필드와 행동창 사이에 남는 만큼만 쓴다 */
+    padding:0 9px !important;flex:1 1 0;min-height:0 !important;max-height:72px;overflow:hidden;box-sizing:border-box;
   }
   #logPanel:not(.log-open) #recentLog {
     display:block;flex:1;white-space:pre-line;font-size:12px;color:#bacce2;

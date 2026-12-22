@@ -13,6 +13,9 @@ export function syncStageScene() {
     canvas.setAttribute('aria-hidden', 'true');
     observer = new ResizeObserver(paintStage);
     [arena, enemy, ally].forEach(el => observer.observe(el));
+    // 하단 고정 행동창이 차지한 만큼만 아래를 비운다. 고정 여백은 빈 스크롤을 만든다.
+    const actions = document.getElementById('actions');
+    new ResizeObserver(() => actions.offsetHeight && arena.parentNode.style.setProperty('--actions-h', actions.offsetHeight + 'px')).observe(actions);
   }
   if (canvas.parentNode !== arena) arena.prepend(canvas);
   paintStage();

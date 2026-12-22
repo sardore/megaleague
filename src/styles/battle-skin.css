@@ -151,7 +151,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game #actions #actionButtons button[data-command=dualPass] {background:transparent !important;color:var(--muted) !important;font-size:12px !important;font-weight:600 !important;min-height:38px !important}
 #game #actions #actionButtons button.skillbtn {
   order:-1;grid-column:1/-1;text-align:left !important;background:var(--panel2) !important;border-color:var(--line2) !important;border-left:1px solid var(--line2) !important;
-  display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:center !important;line-height:1.35;
+  display:flex !important;flex-flow:column nowrap !important;align-items:stretch !important;justify-content:center !important;line-height:1.35;
 }
 #game #actions #actionButtons button.skillbtn br {display:none}
 #game #actions #actionButtons button.skillbtn .skill-heading {display:flex !important;width:100% !important;align-items:center !important;justify-content:space-between !important;gap:8px;margin:0 !important;text-align:left !important}
@@ -160,6 +160,28 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game #actions #actionButtons .cost,#game #actions #actionButtons .skill-heading .cost {
   display:inline-flex;align-items:center;gap:3px;padding:0 !important;background:none !important;border-radius:0 !important;
   color:var(--muted) !important;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+/* 기술이 몇 개든 행동창 안에서 스크롤하지 않는다: 둘부터 2열·요약. 설명 전문은 카드 설명창에 있다 */
+@media (max-width:900px) {
+  #game #actions #actionButtons {max-height:none !important;overflow:visible !important}
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn .tiny {
+    display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none !important;
+  }
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn) .skillbtn .tiny {display:none !important}
+}
+@media (max-width:900px) and (orientation:landscape) {
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn) .skillbtn .tiny {-webkit-line-clamp:1}
+}
+@media (max-width:900px) and (orientation:portrait) {
+  #game #actions {max-height:70dvh !important}
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn {grid-column:auto}
+}
+@media (max-width:900px) and (orientation:portrait) and (max-height:729px) {
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn .tiny {display:none !important}
+  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn) {grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+}
+@media (min-width:901px) {
+  #game #actions #actionButtons button.skillbtn {grid-column:auto;justify-content:flex-start !important}
 }
 .pip {display:inline-block;width:9px;height:9px;margin:0 2px;border-radius:2px;border:1px solid #000a;box-sizing:border-box;transform:rotate(45deg)}
 .pip.R {background:var(--r,#e5484d)}
@@ -178,7 +200,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game .side .slot > .battle-unit-card.field-card {height:100% !important}
   #game .unit-plate {width:min(100% - 6px,360px);margin-inline:auto}
   #game #actions {border:1px solid var(--line2) !important;border-radius:8px !important;box-shadow:none !important}
-  #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+  #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   #game .side .slot .field-card .unit-nameplate {font-size:15px !important}
   #game .side .slot .field-card .char-emoji {height:auto !important;font-size:clamp(68px,13.5dvh,156px) !important;min-height:0 !important}
   #game .side .slot .field-card .character-sprite {max-height:clamp(90px,17dvh,180px) !important}
@@ -188,4 +210,16 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .unit-effect-badge {border-radius:3px !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important}
 
 /* 전투 중 카드 설명: 필드 밖 고정 자리 */
-.card-info-tooltip.docked {width:auto;max-height:none;border:1px solid #39404f;border-radius:6px;background:#141922;box-shadow:none;backdrop-filter:none}
+.card-info-tooltip.docked {width:auto;max-height:calc(100dvh - 12px);border:1px solid #39404f;border-radius:6px;background:#141922;box-shadow:none;backdrop-filter:none}
+@media (max-width:900px) {
+  .card-info-tooltip.docked {padding:9px 11px}
+  .docked .card-info-head {padding-bottom:6px}
+  .docked .card-info-head h3 {font-size:17px}
+  .docked .card-info-section {margin-top:7px;padding-top:6px}
+  .docked .card-info-section > b {margin-bottom:3px}
+  .docked .skill-line {padding-top:0;margin-top:6px}
+}
+@media (max-width:900px) and (orientation:landscape) {
+  .card-info-tooltip.docked {columns:2;column-gap:18px}
+  .docked .skill-line {break-inside:avoid}
+}
