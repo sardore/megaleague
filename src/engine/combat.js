@@ -290,11 +290,15 @@ export function rawDamage(effect, actor, target, skill, g = state_engine_actions
   return n;
 }
 /* 이 공격이 크리티컬이 될 확률의 단일 판정. 맞는 쪽 특성(critTakenAtHp: 그 HP 이상이면 받는 공격이 항상 크리티컬)이 우선한다. */
+/* 크리티컬 특성(traitCrit). 기술에 적힌 확률(effect.crit)이 없을 때만 쓰이고, 특성이 멈추면 함께 멈춘다. */
+function traitCritOf(unit, g) {
+  return traitsActive(unit, g) ? Number(cardCapability(unit, "traitCrit", 0)) : 0;
+}
 export function criticalChanceOf(actor, target, effect, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   if (effect?.forceCritical) return 1;
   const threshold = card(target)?.critTakenAtHp;
   if (Number.isFinite(threshold) && traitsActive(target, g) && Number(target.hp || 0) >= threshold) return 1;
-  return Math.max(0, Math.min(1, Number(effect?.crit ?? card(actor).crit ?? 0)));
+  return Math.max(0, Math.min(1, Number(effect?.crit ?? traitCritOf(actor, g))));
 }
 export function effectiveDefense(actor, target, effect, crit, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   if (crit) return 0;

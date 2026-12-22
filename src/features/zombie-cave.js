@@ -148,11 +148,11 @@ function defineZombies() {
     self('zc_warcry', '전쟁 함성', 'W***', '필드의 좀비 전원 공격 +30.', [{ type: 'zRally', attack: 30 }], ['buff', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'rally' } })
   ], { grade: '3☆' }, { from: 7, weight: 5 });
 
-  zombie('zc_stalker', '스토커', 90, '암습 치명', '없음. 약한 곳만 노린다.', [
+  zombie('zc_stalker', '스토커', 90, '암습 치명', '공격 시 33% 크리티컬.', [
     hit('zc_ambush', '암습', '**', '80D. 33% 크리티컬.', [{ type: 'damage', amount: 80, crit: 0.33 }]),
     hit('zc_lurk', '잠복', 'B**', '1턴간 무적 후 120D.', [{ type: 'delayedAttack', amount: 120, invulnerable: true }], ['damage', 'scheduled']),
     hit('zc_deathblow', '급소 찌르기', 'RB**', '120D. 50% 크리티컬.', [{ type: 'damage', amount: 120, crit: 0.5 }])
-  ], { crit: 0.33, grade: '3☆' , speed: 1 }, { from: 7, weight: 5 });
+  ], { traitCrit: 0.33, grade: '3☆' , speed: 1 }, { from: 7, weight: 5 });
 
   zombie('zc_necro', '네크로맨서', 130, '방벽·회복 봉인', '없음. 죽음을 다루는 자.', [
     self('zc_wardead', '사자의 방벽', '**', '필드의 좀비 전원에게 HP 보호막 60(턴마다 20 감소).', [{ type: 'zBarrier', amount: 60, decay: 20 }], ['shield', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'barrier' } }),

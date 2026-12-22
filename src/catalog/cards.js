@@ -72,15 +72,14 @@ export function initializeCatalogCards() {
     duration: 4
   }], ["trap"]), state_catalog_cards.S("whip", "전기채찍", "W*", "70D. 독립적으로 33% 마비 2턴.", "enemy", [{
     type: "damage",
-    amount: 70,
-    crit: 0.33
+    amount: 70
   }, {
     type: "statusChance",
     status: "paralyze",
     duration: 2,
     chance: 0.33
   }], ["damage", "status"])], {
-    crit: 0.33,
+    traitCrit: 0.33,
     paralyzeImmune: true
   }), state_catalog_cards.C("mole", "화살두더지", 125, "안정 딜러", "없음.", [state_catalog_cards.S("shot", "흙화살", "R", "35D.", "enemy", [{
     type: "damage",

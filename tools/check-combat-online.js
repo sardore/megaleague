@@ -191,6 +191,17 @@ try {
     });
     assert.deepEqual(result, {slots: [], rows: [['turtle',10,15,5,false],['dragonfish',-20,-15,5,false],['snakeArmor',10,15,5,false]]});
   });
+  await check('크리티컬 확률도 특성이다: 별장어의 33%는 특성이 멈추면 0이 된다', async page => {
+    const result = await page.evaluate(() => {
+      const p = window.probe, g = Megaleague.newGame(['stareel','hermit','bee','tail'], ['mole','hermit','bee','tail'], {variance:false,seed:'crit'});
+      p.battle.game = g;
+      const u = g.teams.P.field[0], t = g.teams.A.field[0], effect = Megaleague.card(u).skills.find(s => s.id === 'whip').effects[0];
+      const read = () => p.combat.criticalChanceOf(u, t, effect, g), on = read();
+      u.statuses.traitSeal = 2;
+      return [on, read(), Megaleague.CARDS.filter(c => 'crit' in c).length];
+    });
+    assert.deepEqual(result, [0.33, 0, 0]);
+  });
   await check('shared stats: all cards, aura, suppression, caps, and prediction versus damage', async page => {
     const result = await page.evaluate(() => {
       const p = window.probe, api = window.Megaleague, errors = [];
