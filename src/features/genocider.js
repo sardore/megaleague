@@ -16,7 +16,7 @@ import { pointForUid } from "./summons.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { combatInt, costPipsHTML, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { createGenoSiphonParticles } from "../ui/invaders.js";
@@ -455,15 +455,11 @@ export function decorateGenociderActions() {
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s);
   if (!reactiveEnergyRule(u)) return;
-  for (const b of document.querySelectorAll("#actionButtons .skillbtn")) {
+  for (const b of document.querySelectorAll("#actionButtons .skill-tile")) {
     const sk = skillOf(u, b.dataset.skillId);
     if (skillDefHasEffect(sk, "genociderSlashClaw")) {
       const tiny = b.querySelector(".tiny");
       if (tiny) tiny.textContent = `현재 기준 위력 ${combatInt(20 + reactiveEnergyAmount(u) * 10)}D ×2`;
-    }
-    if (skillDefHasEffect(sk, "genociderDisplosion")) {
-      const cost = b.querySelector(".cost");
-      if (cost) cost.outerHTML = costPipsHTML("B+");
     }
   }
 }

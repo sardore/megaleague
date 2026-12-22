@@ -1,7 +1,7 @@
 // 기술마다 "원소 + 동작"을 정한다. 원소는 색과 입자, 동작은 때리는 방식과 타이밍을 고른다.
 // 근접: slash bite smash stab whip / 원거리: shot lob beam wave storm rain / 지원: buff guard heal field
 const table = {
-  fire: { foxStrike: 'slash', cinder: 'bite', firestorm: 'storm', flameMoth: 'beam', flameWing: 'wave', holyFlame: 'heal', spark: 'shot', blast: 'smash', steamHeater: 'storm', dragonRush: 'smash' },
+  fire: { eruption: 'rain', wingDust: 'storm', foxStrike: 'slash', cinder: 'bite', firestorm: 'storm', flameMoth: 'beam', flameWing: 'wave', holyFlame: 'heal', spark: 'shot', blast: 'smash', steamHeater: 'storm', dragonRush: 'smash' },
   water: { jetskiBoost: 'smash', waterBite: 'bite', wash: 'wave', drizzle: 'rain', bubbleBeam: 'beam', waterSplash: 'shot', waterbarrage: 'shot', wave: 'wave', waveRide: 'wave', waveRideAqua: 'wave', captainSurf: 'wave', whirl: 'storm', whirlpool: 'storm', aquaTornado: 'storm', deepTornado: 'storm', abyssVortex: 'storm', toweringSplash: 'rain', tornadoSplash: 'storm', jetskiDive: 'smash', liferain: 'rain' },
   ice: { iceShot: 'shot', iceWing: 'slash', iceRoar: 'wave', freezeBeam: 'beam', frostbind: 'storm', snowBreath: 'wave', shatter: 'smash', bite: 'bite' },
   bolt: { tackle: 'smash', whip: 'whip', boltWeb: 'storm', voltageBurst: 'rain', armsBlade: 'slash', triple: 'shot' },

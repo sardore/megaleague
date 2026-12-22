@@ -110,8 +110,9 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .field-card .hp-bar .unit-bar-value {
   inset:0 6px auto auto !important;left:auto !important;right:6px !important;transform:none !important;width:auto !important;
   height:100%;display:flex;align-items:center;font-size:11px !important;font-weight:800 !important;line-height:1 !important;
-  font-variant-numeric:tabular-nums;letter-spacing:0 !important;color:#fff !important;text-shadow:0 1px 1px #000a !important;
+  font-variant-numeric:tabular-nums;letter-spacing:0 !important;color:#fff !important;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000 !important;
 }
+#game .unit-energy-hud .energy-owner {font-size:10px !important;font-weight:700;color:var(--muted)}
 #game .unit-energy-hud {justify-content:flex-start !important;padding:6px 0 1px 1px !important;gap:3px !important;min-height:0 !important;overflow:visible !important}
 #game .unit-energy-hud .e {width:11px !important;height:11px !important;flex:0 0 11px !important;margin:0 2px;border-radius:2px !important;font-size:0 !important;border:1px solid #000a !important;transform:rotate(45deg)}
 
@@ -145,51 +146,102 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game #actions #actionButtons button[data-command] {display:flex;align-items:center;justify-content:center;gap:6px}
 #game #actions #actionButtons button[data-command=gather] {background:#13262c !important;border-color:#24505a !important;color:#bff3ff !important}
 #game #actions #actionButtons button[data-command=gather]::before {
-  content:"";width:10px;height:14px;background:#6fe3ff;clip-path:polygon(48% 0,98% 0,61% 39%,95% 39%,12% 100%,36% 55%,0 55%);
+  content:"";flex:none;width:10px;height:14px;background:#6fe3ff;clip-path:polygon(48% 0,98% 0,61% 39%,95% 39%,12% 100%,36% 55%,0 55%);
 }
 #game #actions #actionButtons button[data-command=switch],
 #game #actions #actionButtons button[data-command=dualPass] {background:transparent !important;color:var(--muted) !important;font-size:12px !important;font-weight:600 !important;min-height:38px !important}
-#game #actions #actionButtons button.skillbtn {
-  order:-1;grid-column:1/-1;text-align:left !important;background:var(--panel2) !important;border-color:var(--line2) !important;border-left:1px solid var(--line2) !important;
-  display:flex !important;flex-flow:column nowrap !important;align-items:stretch !important;justify-content:center !important;line-height:1.35;
+/* 기술 타일: 문양 · 이름 · 큰 수치 / 코스트 · 부족분 / 설명 */
+#game #actions #actionButtons button.skill-tile {
+  order:-1;display:grid !important;grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;column-gap:9px;row-gap:3px;align-items:center;
+  min-height:62px !important;padding:8px 10px 8px 9px !important;text-align:left !important;line-height:1.3;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--el) 26%,#141a25) 0,color-mix(in srgb,var(--el) 9%,#161c28) 58%,#161c28 100%) !important;
+  border:1px solid color-mix(in srgb,var(--el) 48%,#263043) !important;border-radius:9px !important;
+  transition:filter .12s,transform .08s,border-color .12s;
 }
-#game #actions #actionButtons button.skillbtn br {display:none}
-#game #actions #actionButtons button.skillbtn .skill-heading {display:flex !important;width:100% !important;align-items:center !important;justify-content:space-between !important;gap:8px;margin:0 !important;text-align:left !important}
-#game #actions #actionButtons .skill-heading b {color:var(--text) !important;font-size:14px;font-weight:800}
-#game #actions #actionButtons button.skillbtn .tiny {display:block !important;text-align:left !important;white-space:normal !important;margin-top:2px;color:var(--muted) !important;font-size:11px !important;font-weight:500;line-height:1.4}
-#game #actions #actionButtons .cost,#game #actions #actionButtons .skill-heading .cost {
-  display:inline-flex;align-items:center;gap:3px;padding:0 !important;background:none !important;border-radius:0 !important;
-  color:var(--muted) !important;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;
+#game #actions #actionButtons button.skill-tile:not(:disabled):hover {filter:brightness(1.15);border-color:var(--el) !important}
+#game #actions #actionButtons button.skill-tile:not(:disabled):active {transform:scale(.98)}
+#game #actions #actionButtons button.skill-tile[aria-pressed=true] {border-color:var(--turn) !important;box-shadow:0 0 0 1px var(--turn) !important}
+.skill-tile .skill-icon {grid-row:1/3;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#12161f;background:linear-gradient(160deg,var(--el-light),var(--el) 62%);box-shadow:inset 0 -2px 0 #0003}
+.skill-tile .skill-icon svg {width:22px;height:22px;display:block}
+.skill-tile .skill-icon .hi {fill:var(--el-light);opacity:.85}
+.skill-tile .skill-name {font-size:14px;font-weight:800;color:var(--text);line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
+.skill-tile .skill-power {font-size:19px;font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.skill-tile .skill-power.skill-power.long {font-size:14px}
+.skill-tile .skill-power.heal {color:#7fe6a0}
+.skill-tile .skill-power.guard {color:#a9dcff}
+.skill-tile .skill-meta {grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;min-height:14px;font-size:11px;font-weight:700;color:var(--muted)}
+.skill-tile .cost {display:inline-flex;align-items:center;gap:2px;flex:none}
+.skill-tile .cost .pip {width:10px;height:10px}
+.skill-tile .cost:has(.pip:nth-child(5)) {gap:0}
+.skill-tile .cost:has(.pip:nth-child(5)) .pip {width:9px;height:9px}
+.skill-tile .cost-plus {margin:0 2px}
+.skill-tile .skill-lock {margin-left:auto;flex:none;color:#ffc46b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skill-tile .tiny {
+  grid-column:1/-1;align-self:start;font-size:11px;font-weight:500;line-height:1.4;color:#a3aec0;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
-/* 기술이 몇 개든 행동창 안에서 스크롤하지 않는다: 둘부터 2열·요약. 설명 전문은 카드 설명창에 있다 */
+#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#12171f !important;border-color:#232b38 !important}
+.skill-tile:disabled :is(.skill-icon,.skill-name,.skill-power,.tiny) {opacity:.5}
+.skill-tile:disabled .skill-icon {filter:saturate(.45)}
+.skill-tile .pip.miss {background:transparent;border:1.5px dashed #6d7889}
+
+/* 한 줄 60칸: 기술은 둘씩, 모으기와 교체는 한 줄에 */
+#game #actions #actionButtons:has(.skill-tile) {grid-template-columns:repeat(60,minmax(0,1fr)) !important;gap:6px 0 !important;margin-inline:-3px}
+#game #actions #actionButtons:has(.skill-tile) > button {grid-column:span 20;margin:0 3px !important;width:auto !important;min-width:0 !important}
+#game #actions #actionButtons[data-moves="1"]:has(.skill-tile) > button {grid-column:span 60}
+#game #actions #actionButtons[data-moves="2"]:has(.skill-tile) > button {grid-column:span 30}
+#game #actions #actionButtons > button.skill-tile {grid-column:span 30 !important}
+#game #actions #actionButtons > button.skill-tile:nth-child(odd):not(:has(+ .skill-tile)) {grid-column:span 60 !important}
+#game #actions #actionButtons button[data-command=switch] {flex-direction:column;gap:2px;font-size:12px !important;line-height:1.2;padding:4px 6px !important}
+#game #actions #actionButtons button[data-command=switch] > span:first-child {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.switch-cost {display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+/* 대상을 고르는 동안에는 고른 기술과 취소만 남겨 전장을 가리지 않는다 */
+#game #actions #actionButtons:has([data-r48-target-cancel]) > button[data-command] {display:none}
+#game #actions #actionButtons > button[data-r48-target-cancel] {grid-column:span 60 !important}
 @media (max-width:900px) {
+  .skill-tile .skill-name {font-size:13px;letter-spacing:-.05em}
+  .skill-tile .skill-power {font-size:17px}
+  #game #actions #actionButtons button.skill-tile {grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px}
+  .skill-tile .skill-icon {width:30px;height:30px}
+  #game #actions #actionButtons:has(.skill-tile) > button[data-command] {padding-inline:4px !important;white-space:nowrap}
   #game #actions #actionButtons {max-height:none !important;overflow:visible !important}
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn .tiny {
-    display:-webkit-box !important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex:none !important;
-  }
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn) .skillbtn .tiny {display:none !important}
+  /* 셋부터는 설명을 접는다. 전문은 캐릭터를 눌러 나오는 설명창에 있다 */
+  #game #actions #actionButtons:has(.skill-tile ~ .skill-tile ~ .skill-tile) .skill-tile .tiny {display:none}
+  #game #actions #actionButtons:has(.skill-tile ~ .skill-tile ~ .skill-tile) .skill-tile {min-height:52px !important;grid-template-rows:auto auto}
 }
-@media (max-width:900px) and (orientation:landscape) {
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn) .skillbtn .tiny {-webkit-line-clamp:1}
-}
-@media (max-width:900px) and (orientation:portrait) {
-  #game #actions {max-height:70dvh !important}
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn {grid-column:auto}
-}
-@media (max-width:900px) and (orientation:portrait) and (max-height:729px) {
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn) .skillbtn .tiny {display:none !important}
-  #game #actions #actionButtons:has(.skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn ~ .skillbtn) {grid-template-columns:repeat(3,minmax(0,1fr)) !important}
+@media (max-width:900px) and (orientation:portrait) {#game #actions {max-height:70dvh !important}}
+@media (max-width:900px) and (max-height:729px) {
+  #game #actions #actionButtons .skill-tile .tiny {display:none}
+  #game #actions #actionButtons button.skill-tile {min-height:52px !important}
+  #game #actions #actionButtons:has(.skill-tile:nth-child(5)) > button.skill-tile {grid-column:span 20 !important;grid-template-columns:minmax(0,1fr) auto;padding:6px 8px !important;min-height:46px !important}
+  #actionButtons:has(.skill-tile:nth-child(5)) .skill-icon,#actionButtons:has(.skill-tile:nth-child(5)) .skill-lock {display:none}
+  #actionButtons:has(.skill-tile:nth-child(5)) .skill-name {font-size:12px;letter-spacing:-.03em}
+  #actionButtons:has(.skill-tile:nth-child(5)) .skill-power {font-size:15px}
+  #actionButtons:has(.skill-tile:nth-child(5)) .skill-meta {grid-column:1/-1}
+  #game #actions #actionButtons[data-moves="3"]:has(.skill-tile:nth-child(5)) > button[data-command=switch] {grid-column:span 30}
 }
 @media (min-width:901px) {
-  #game #actions #actionButtons button.skillbtn {grid-column:auto;justify-content:flex-start !important}
+  .skill-tile .tiny {-webkit-line-clamp:3}
+  #game #actions #actionButtons:has(.skill-tile:nth-child(3)) > button.skill-tile {grid-column:span 20 !important}
+  #game #actions #actionButtons:has(.skill-tile:nth-child(4)) > button.skill-tile {grid-column:span 15 !important}
+  #game #actions #actionButtons:has(.skill-tile:nth-child(5)) > button.skill-tile {grid-column:span 12 !important}
 }
 .pip {display:inline-block;width:9px;height:9px;margin:0 2px;border-radius:2px;border:1px solid #000a;box-sizing:border-box;transform:rotate(45deg)}
 .pip.R {background:var(--r,#e5484d)}
 .pip.W {background:var(--w,#eef1f5)}
 .pip.B {background:var(--b,#3d73ff)}
 .pip.any {background:transparent;border:1.5px solid #9aa6b8}
+.pip.WorB {background:linear-gradient(135deg,var(--w,#eef1f5) 50%,var(--b,#3d73ff) 50%)}
+.pip.RorB {background:linear-gradient(135deg,var(--r,#e5484d) 50%,var(--b,#3d73ff) 50%)}
 
-/* 로그 */
+/* 로그: 내 차례엔 마지막 한두 줄, 기다리는 동안엔 남는 자리를 채운다 */
+@media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
+  #game #logPanel:not(.log-open) {max-height:none;align-items:stretch;padding:0 9px !important;border-width:0 !important}
+  #game #logPanel:not(.log-open) .side-head {align-self:flex-start}
+  #logPanel:not(.log-open) #recentLog {display:flex;flex-direction:column;justify-content:flex-end;max-height:none;overflow:hidden;gap:2px;padding-bottom:5px;-webkit-mask:linear-gradient(transparent,#000 22px);mask:linear-gradient(transparent,#000 22px)}
+  #recentLog div {flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#8d9bb0}
+  #recentLog div:last-child {color:var(--text)}
+}
 #game #logPanel:not(.log-open) {background:var(--panel) !important;border:1px solid var(--line) !important;border-radius:6px !important}
 #game #logPanel #collapseLog {background:transparent !important;border:1px solid var(--line2) !important;border-radius:4px !important;color:var(--muted) !important;box-shadow:none !important}
 @media(min-width:901px) {

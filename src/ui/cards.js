@@ -353,7 +353,7 @@ export function unitEnergyHudHTML(u) {
     let beast = energyStore(u, "beast"),
       rider = energyStore(u, "rider");
     if (!beast.length && !rider.length) return "";
-    return `<div class="unit-energy-hud"><span class="energy-owner">빙</span>${storeHTML(beast)}<span class="energy-owner">기</span>${storeHTML(rider)}</div>`;
+    return `<div class="unit-energy-hud"><span class="energy-owner">빙마</span>${storeHTML(beast)}<span class="energy-owner">기수</span>${storeHTML(rider)}</div>`;
   }
   return u.energy?.length ? `<div class="unit-energy-hud">${storeHTML(u.energy)}</div>` : "";
 }

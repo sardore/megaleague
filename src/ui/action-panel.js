@@ -5,21 +5,22 @@ export const state_ui_action_panel = {
   ActionPanelConvergenceOwner: undefined
 };
 import { eternaLocksTeam } from "../app/controls.js";
-import { state_catalog_cards } from "../catalog/cards.js";
 import { unitAt } from "../engine/actions.js";
 import { memoryOptions } from "../engine/effects.js";
-import { energyStore, status, totalEnergy, transformedSkillReq } from "../engine/energy.js";
-import { actionSkillHasEffect, actionSkillHasTag, card, cardHasCapability, firstSkillByTag, skillDefHasEffect } from "../engine/entities.js";
+import { energyStore, status, totalEnergy } from "../engine/energy.js";
+import { actionSkillHasTag, card, cardHasCapability, skillDefHasRuntimeKind, skillDefHasTag, skillOf } from "../engine/entities.js";
 import { execute } from "../engine/execution.js";
+import { state_features_dragon_memory } from "../features/dragon-memory.js";
 import { openDragonMemoryMenu } from "../features/elixian.js";
 import { previewCustomGatherProposal } from "../features/summons.js";
 import { state_online_commands } from "../online/commands.js";
-import { log, normalizeGameNumberText } from "../presentation/audio.js";
+import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { afterAction, playerGather, scheduleAI, startBattle } from "./action-choices.js";
 import { costPipsHTML, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { state_ui_deck } from "./deck.js";
 import { actionButton, openSwitchPayment } from "./payment.js";
+import { skillTile } from "./skill-tile.js";
 import { state_ui_results } from "./results.js";
 import { state_ui_setup } from "./setup.js";
 import { actionPanelSurfaceContext, chooseOrExecute } from "./targeting.js";
@@ -405,7 +406,27 @@ export function renderBaseActions(viewModel = null) {
     return;
   }
   if (!inputProjection.canAct) return;
-  for (const a of acts.filter(a => ["gather", "switch", "dualPass"].includes(a.type))) {
+  // 기술은 못 쓰는 것까지 카드 순서대로 늘 보여 준다. 그래야 무엇을 위해 에너지를 모으는지 알 수 있다.
+  const g = state_ui_battle_state.game,
+    pendingId = state_ui_battle_state.pendingSkill?.actions?.[0]?.skill,
+    groups = new Map();
+  for (const a of acts) if (a.type === "skill" && !actionSkillHasTag(a, "copy")) groups.set(a.skill, [...(groups.get(a.skill) || []), a]);
+  const skills = [...card(u).skills];
+  for (const id of groups.keys()) if (!skills.some(sk => sk.id === id)) skills.push(skillOf(u, id) || { id, name: groups.get(id)[0].label || "기술", desc: "", cost: groups.get(id)[0].costOverride || "", target: "self", effects: [], tags: [] });
+  for (const sk of skills) {
+    const candidates = groups.get(sk.id),
+      memory = skillDefHasTag(sk, "copy"),
+      usable = memory ? !u.memoryUsed && !u.skillSeals?.[sk.id] && !status(u, "freeze") && !status(u, "skillSeal") && memoryOptions(g, t, u).length > 0 : !!candidates;
+    box.appendChild(skillTile({
+      g, t, u, sk, usable,
+      cost: skillDefHasRuntimeKind(sk, "dynamicDefenseSmash") && candidates ? candidates.map(a => a.costOverride).sort((x, y) => x.length - y.length)[0] : null,
+      selected: !!pendingId && pendingId === sk.id,
+      onUse: memory ? () => { if (!state_features_dragon_memory.dmPendingFlow) openDragonMemoryMenu(); } : () => chooseOrExecute(candidates, sk.target === "enemySlot")
+    }));
+  }
+  const moves = acts.filter(a => ["gather", "switch", "dualPass"].includes(a.type));
+  box.dataset.moves = moves.length;
+  for (const a of moves) {
     const button = actionButton(box, a.label, () => {
       if (a.type === "gather") return playerGather(a);
       if (a.type === "switch") return openSwitchPayment(a);
@@ -413,52 +434,15 @@ export function renderBaseActions(viewModel = null) {
       if (executed) afterAction();
     });
     button.dataset.command = a.type;
+    if (a.type === "switch") {
+      const [name, detail = ""] = a.label.split(" · "), [, cost, count] = detail.match(/^(.*?)\s*\((.+)\)$/) || [, detail, ""];
+      button.innerHTML = `<span>${name}</span><span class="switch-cost">${costPipsHTML(cost)}${count}</span>`;
+    }
   }
   if (eternaLocksTeam(state_ui_battle_state.game, t) && state_ui_battle_state.game.teams[t].bench.some(x => x && !x.dead)) {
     const lock = actionButton(box, "교체 불가 · 이터너", () => {});
     lock.disabled = true;
     lock.title = "이터너의 특성으로 교체할 수 없습니다.";
-  }
-  const memorySkill = firstSkillByTag(u, "copy");
-  if (memorySkill && !u.skillSeals?.[memorySkill.id] && memoryOptions(state_ui_battle_state.game, t, u).length) {
-    const memoryButton = document.createElement("button");
-    memoryButton.className = "skillbtn";
-    memoryButton.dataset.skillId = memorySkill.id;
-    memoryButton.innerHTML = `<span class="skill-heading"><b>${normalizeGameNumberText(memorySkill.name)}</b>${costPipsHTML("")}</span><br><span class="tiny">${normalizeGameNumberText(memorySkill.desc)}</span>`;
-    memoryButton.onclick = openDragonMemoryMenu;
-    box.appendChild(memoryButton);
-  }
-  let skillActs = acts.filter(a => a.type === "skill" && !actionSkillHasTag(a, "copy")),
-    groups = new Map();
-  for (const a of skillActs) {
-    let key = a.skill;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(a);
-  }
-  for (const candidates of groups.values()) {
-    let a = candidates[0],
-      sk = card(u).skills.find(x => x.id === a.skill) || {
-        id: a.skill || "",
-        name: a.label || "기술",
-        desc: "",
-        cost: a.costOverride || "",
-        target: "self"
-      },
-      label = sk.name || a.label || "기술";
-    let rawCost = a.costOverride ?? (skillDefHasEffect(sk, "hurricaneDive") ? "W*" : sk.cost),
-      shownCost = a.displayCost || transformedSkillReq(state_ui_battle_state.game, t, u, rawCost).tokens.join(" ") || "없음",
-      b = document.createElement("button");
-    b.className = "skillbtn";
-    if (sk?.id) b.dataset.skillId = sk.id;
-    if (actionSkillHasEffect(a, "foxStrike")) {
-      const singleOk = candidates.some(x => x.strikeMode === "single"),
-        doubleOk = candidates.some(x => x.strikeMode === "double");
-      b.innerHTML = `<span class="skill-heading"><b>${label}</b><span class="fox-cost-inline"><span class="${singleOk ? "" : "fox-cost-off"}">*</span><span>or</span><span class="${doubleOk ? "" : "fox-cost-off"}">**</span></span></span><br><span class="tiny">일반 80D · 강화 140D</span>`;
-    } else {
-      b.innerHTML = `<span class="skill-heading"><b>${normalizeGameNumberText(label) || "기술"}</b>${costPipsHTML(normalizeGameNumberText(shownCost))}</span><br><span class="tiny">${normalizeGameNumberText(state_catalog_cards.EffectiveCardPresentationOwner.skill(u, sk).description)}</span>`;
-    }
-    b.onclick = () => chooseOrExecute(candidates, sk.target === "enemySlot");
-    box.appendChild(b);
   }
 }
 export function openCustomNaturalGather(a, t, s, u) {

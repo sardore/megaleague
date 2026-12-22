@@ -42,6 +42,7 @@ export function renderLog() {
     const l = state_ui_battle_state.game.logs[state_ui_battle_state.lastLog] || {};
     const message = normalizeGameNumberText(l.msg);
     if (!message) continue;
+    if (l.cls === "aiwhy" && state_ui_battle_state.game.mode !== "aivai") continue;   // AI의 속마음은 AI 시뮬레이션에서만 보여 준다
     const d = document.createElement("div");
     d.className = l.cls || "";
     d.textContent = message;
@@ -50,11 +51,14 @@ export function renderLog() {
   const preview = document.getElementById("recentLog");
   if (preview) {
     const latest = [];
-    for (let n = box.lastElementChild; n && latest.length < 3; n = n.previousElementSibling) {
+    for (let n = box.lastElementChild; n && latest.length < 8; n = n.previousElementSibling) {
       if (n.tagName === "DIV") latest.unshift(n);
     }
     const text = latest.map(n => n.textContent).join("\n");
-    if (preview.textContent !== text) preview.textContent = text;
+    if (preview.dataset.text !== text) {
+      preview.dataset.text = text;
+      preview.replaceChildren(...latest.map(n => n.cloneNode(true)));
+    }
   }
   if (followLatest) box.scrollTop = box.scrollHeight;else box.scrollTop = previousTop;
 }

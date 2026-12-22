@@ -18,6 +18,7 @@ import { effectApply } from '../../src/engine/effects.js';
 import { card } from '../../src/engine/entities.js';
 import { cardTooltipHTML } from '../../src/ui/cards.js';
 import { timeClockMiniHTML } from '../../src/features/timeora.js';
+import { skillPower, skillTile } from '../../src/ui/skill-tile.js';
 function setupGuest() {
   battle.game = window.Megaleague.newGame(['wayli','hermit','wayli','hermit'], ['wayli','hermit','wayli','hermit'], {mode:'online',seed:'visuals'});
   battle.game.matchId = 'visual-test';
@@ -40,4 +41,4 @@ function setupGuest() {
 }
 window.probe = { combat, snapshots, battle, deck, actions, commands, systems, render,
   serializeOnlineGame, cloneOnlineVisualEvents, visibleDefense, playVisuals, coordinates,
-  setupGuest, cloneAndSanitizeOnlineDeck, catalog, timeCommitPendingTurnAdvance, afterAction, effectApply, card, cardTooltipHTML, timeClockMiniHTML };
+  setupGuest, cloneAndSanitizeOnlineDeck, catalog, timeCommitPendingTurnAdvance, afterAction, effectApply, card, cardTooltipHTML, timeClockMiniHTML, skillPower, skillTile };

@@ -213,7 +213,7 @@ export function initializeRuntimePresentation() {
       cancel.dataset.r48TargetCancel = "true";
       cancel.dataset.lockExempt = "true";
       cancel.onclick = () => state_ui_targeting.TargetSelectionApplication.cancel("action-panel-target-cancel");
-      box.prepend(cancel);
+      box.append(cancel);
     }
     const terminal = !!(g?.winner || g?.ended);
     const locked = !terminal && !state_runtime_input.InputLockManager.canHumanInput(g);

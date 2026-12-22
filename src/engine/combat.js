@@ -1045,7 +1045,7 @@ export function heal(g, u, n, source = null, meta = {}) {
   u.hp += got;
   afterBodyHpChange(g, u, old);
   const bonus = adjusted - base;
-  log(g, `${u.name} HP ${got} 회복${bonus ? ` (아로마필드 ${bonus > 0 ? "+" : ""}${bonus})` : ""}.`, "heal");
+  if (got > 0) log(g, `${u.name} HP ${got} 회복${bonus ? ` (아로마필드 ${bonus > 0 ? "+" : ""}${bonus})` : ""}.`, "heal");
   if (got > 0) queueVisual(g, u, "heal", got);
   state_engine_entities.GenericBattleStatisticsOwner.recordHealing(g, {
     source,

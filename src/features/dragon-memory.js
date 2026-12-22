@@ -8,16 +8,14 @@ export const state_features_dragon_memory = {
   dmShownEffectEventIds: undefined
 };
 import { unitAt } from "../engine/actions.js";
-import { memoryOptions } from "../engine/effects.js";
-import { canPayAction, status, transformedSkillReq } from "../engine/energy.js";
-import { actionSkillHasTag, cardHasTag, firstSkillByTag, resolveSkillTargets, skillDefHasEffect, skillIdByTag, skillIdByTagGlobal } from "../engine/entities.js";
-import { copiedSkillAllowed, openDragonMemoryMenu } from "./elixian.js";
+import { canPayAction, transformedSkillReq } from "../engine/energy.js";
+import { actionSkillHasTag, cardHasTag, resolveSkillTargets, skillDefHasEffect, skillIdByTagGlobal } from "../engine/entities.js";
+import { copiedSkillAllowed } from "./elixian.js";
 import { normalizeGameNumberText } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { costPipsHTML, state_ui_battle_state } from "../ui/battle-state.js";
+import { state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_deck } from "../ui/deck.js";
-import { dispatchPlayerSkill } from "../ui/payment.js";
 import { state_ui_targeting } from "../ui/targeting.js";
 export function initializeFeaturesDragonMemory() {
   systems.DEBUG_BATTLE_EVENTS = false;
@@ -176,9 +174,6 @@ export function decorateDragonMemoryActions(viewModel = null) {
     [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     actor = unitAt(state_ui_battle_state.game, t, s);
   if (!box || !actor) return;
-  [...box.querySelectorAll("button")].forEach(button => {
-    if ((button.textContent || "").trim().startsWith("드래곤메모리")) button.remove();
-  });
   if (state_features_dragon_memory.dmPendingFlow?.stage === "target" && state_ui_battle_state.pendingSkill?.actions?.some(a => actionSkillHasTag(a, "copy"))) {
     box.innerHTML = "";
     const cancel = document.createElement("button");
@@ -191,14 +186,5 @@ export function decorateDragonMemoryActions(viewModel = null) {
     });
     box.appendChild(cancel);
     return;
-  }
-  if (!!firstSkillByTag(actor, "copy") && !actor.dead && !actor.skillSeals?.[skillIdByTag(actor, "copy")] && !status(actor, "freeze") && !status(actor, "skillSeal") && dmLocalTurn(state_ui_battle_state.game, t) && memoryOptions(state_ui_battle_state.game, t, actor).length) {
-    const button = document.createElement("button");
-    button.className = "skillbtn dragon-memory-main-button";
-    button.innerHTML = `<span class="skill-heading"><b>드래곤메모리</b>${costPipsHTML("")}</span><br><span class="tiny">후열에 있는 드래곤의 기술을 복사한다.</span>`;
-    button.onclick = () => {
-      if (!state_ui_battle_state.busy && !state_features_dragon_memory.dmPendingFlow) openDragonMemoryMenu();
-    };
-    box.appendChild(button);
   }
 }
