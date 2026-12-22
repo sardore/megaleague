@@ -816,8 +816,7 @@ export function executeScheduled(g, t, s, u, sim = false) {
           });
           for (const currentTarget of targets) {
             dealDamage(g, u, currentTarget, {
-              amount: 30,
-              sweetPoisonBonus: true
+              amount: 30
             }, sk, sim);
             if (!currentTarget.dead) applyStatus(g, currentTarget, "poison", 3, u);
           }

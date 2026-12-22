@@ -100,13 +100,13 @@ export function initializeCatalogCards() {
     hits: 2
   }], ["damage", "multi"])]), state_catalog_cards.C("fang", "유리송곳니", 85, "저HP 고화력", "실드가 없을 때 공격 피해 +10.", [state_catalog_cards.S("bite", "유리이빨", "R", "45D.", "enemy", [{
     type: "damage",
-    amount: 45,
-    noShieldBonus: 10
+    amount: 45
   }], ["damage"]), state_catalog_cards.S("shatter", "파쇄돌진", "RR*", "120D.", "enemy", [{
     type: "damage",
-    amount: 120,
-    noShieldBonus: 10
-  }], ["damage"])]), state_catalog_cards.C("frog", "폭탄개구리", 90, "저HP 고화력", "없음.", [state_catalog_cards.S("spark", "도화선", "R", "40D. 자신에게 고정 피해 5.", "enemy", [{
+    amount: 120
+  }], ["damage"])], {
+    noShieldDamageBonus: 10
+  }), state_catalog_cards.C("frog", "폭탄개구리", 90, "저HP 고화력", "없음.", [state_catalog_cards.S("spark", "도화선", "R", "40D. 자신에게 고정 피해 5.", "enemy", [{
     type: "damage",
     amount: 40
   }, {
@@ -159,13 +159,14 @@ export function initializeCatalogCards() {
     duration: 2
   }], ["damage", "status"])]), state_catalog_cards.C("snail", "늪달팽이", 145, "상태이상 템포", "상대가 직전 자기 차례에 에너지를 모았다면 진흙탄 피해 +15.", [state_catalog_cards.S("mud", "진흙탄", "B*", "45D. 감속 2턴.", "enemy", [{
     type: "damage",
-    amount: 45,
-    ifTargetGathered: 15
+    amount: 45
   }, {
     type: "status",
     status: "slow",
     duration: 2
-  }], ["damage", "status"])]), state_catalog_cards.C("chameleon", "색도마뱀", 120, "에너지 색 조작", "없음.", [state_catalog_cards.S("paint", "색칠혀", "W", "20D. 대상 에너지 하나를 R로 변경(먼저 얻은 것부터).", "enemy", [{
+  }], ["damage", "status"])], {
+    gatheredTargetBonus: 15
+  }), state_catalog_cards.C("chameleon", "색도마뱀", 120, "에너지 색 조작", "없음.", [state_catalog_cards.S("paint", "색칠혀", "W", "20D. 대상 에너지 하나를 R로 변경(먼저 얻은 것부터).", "enemy", [{
     type: "damage",
     amount: 20
   }, {
@@ -179,24 +180,24 @@ export function initializeCatalogCards() {
     color: "W"
   }], ["damage", "energy"])]), state_catalog_cards.C("cloud", "먹구름", 130, "에너지 개수 조작", "기술 사용 후 에너지가 0이면 그 공격 피해 +15.", [state_catalog_cards.S("drizzle", "먹비", "B", "30D.", "enemy", [{
     type: "damage",
-    amount: 30,
-    lastEnergyBonus: 15
+    amount: 30
   }], ["damage"]), state_catalog_cards.S("drain", "검은소나기", "B**", "80D. 대상의 반에너지 1개를 우선 제거하며, 없으면 에너지 1개 제거.", "enemy", [{
     type: "damage",
-    amount: 80,
-    lastEnergyBonus: 15
+    amount: 80
   }, {
     type: "removeEnergy",
     amount: 1
-  }], ["damage", "energy"])]), state_catalog_cards.C("hawk", "추적매", 105, "연속 표적 기믹", "직전 자신의 공격과 같은 대상을 공격하면 피해 +20. 교체하면 표식이 사라진다.", [state_catalog_cards.S("mark", "추적발톱", "R", "35D.", "enemy", [{
+  }], ["damage", "energy"])], {
+    emptyEnergyBonus: 15
+  }), state_catalog_cards.C("hawk", "추적매", 105, "연속 표적 기믹", "직전 자신의 공격과 같은 대상을 공격하면 피해 +20. 교체하면 표식이 사라진다.", [state_catalog_cards.S("mark", "추적발톱", "R", "35D.", "enemy", [{
     type: "damage",
-    amount: 35,
-    sameTargetBonus: 20
+    amount: 35
   }], ["damage"]), state_catalog_cards.S("dive", "급강하", "R*", "65D.", "enemy", [{
     type: "damage",
-    amount: 65,
-    sameTargetBonus: 20
-  }], ["damage"])]), state_catalog_cards.C("wayli", "웨이리", 240, "무코스트 지속 딜러", "공방무시: 웨이리가 공격하거나 공격받을 때 양측의 공격력·방어력을 모두 무시한다.", [state_catalog_cards.S("waterbarrage", "물총세례", "", "30D.", "enemy", [{
+    amount: 65
+  }], ["damage"])], {
+    repeatTargetBonus: 20
+  }), state_catalog_cards.C("wayli", "웨이리", 240, "무코스트 지속 딜러", "공방무시: 웨이리가 공격하거나 공격받을 때 양측의 공격력·방어력을 모두 무시한다.", [state_catalog_cards.S("waterbarrage", "물총세례", "", "30D.", "enemy", [{
     type: "damage",
     amount: 30
   }], ["damage", "free"])], {
@@ -273,8 +274,7 @@ export function initializeCatalogCards() {
     }
   }), state_catalog_cards.C("sweetna", "스위트나", 170, "독 연속 딜러", "독 걸린 적을 칠 때 남은 독 1턴당 피해 +10. 독 걸린 적이 스위트나 진영을 칠 때 남은 독 1턴당 피해 -10. 적의 상태이상이 강제로 풀리면 그 적은 에너지를 전부 잃는다.", [state_catalog_cards.S("sugarswamp", "슈가스웜프", "R**", "즉시 30D+독3. 이후 자기 차례 두 번을 소비해 지정한 적 슬롯을 자동 반복 공격한다.", "enemy", [{
     type: "damage",
-    amount: 30,
-    sweetPoisonBonus: true
+    amount: 30
   }, {
     type: "status",
     status: "poison",

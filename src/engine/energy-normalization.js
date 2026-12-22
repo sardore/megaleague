@@ -1,6 +1,6 @@
 import { TimerManager } from "../runtime/timers.js";
 import { unitAt } from "./actions.js";
-import { energyStore, normalizeStore, status, totalEnergy, triggerEnergyGainResult } from "./energy.js";
+import { energyStore, energyStores, normalizeStore, status, totalEnergy, triggerEnergyGainResult } from "./energy.js";
 import { card, cardHasCapability } from "./entities.js";
 import { scrubUserFacingUndefined } from "../features/elixian.js";
 import { systems } from "../runtime/systems.js";
@@ -50,18 +50,18 @@ function normalizeVisibleMiddleDots(root = document.body) {
   }
 }
 function canonicalizeEnergyStore(unit) {
-  if (!unit || typeof energyStore !== "function") return;
-  const store = energyStore(unit);
-  if (!Array.isArray(store)) return;
-  for (const e of store) {
-    if (!e || !["R", "W", "B"].includes(e.c)) continue;
-    const amount = Number(e.a);
-    if (Number.isFinite(amount)) e.a = Math.max(0, Math.round(amount * 2) / 2);
-  }
-  try {
-    normalizeStore(store);
-  } catch (error) {
-    systems.__megaRecordRecoveredError(error, "inline-165:L35");
+  if (!unit || typeof energyStores !== "function") return;
+  for (const store of energyStores(unit)) {
+    for (const e of store) {
+      if (!e || !["R", "W", "B"].includes(e.c)) continue;
+      const amount = Number(e.a);
+      if (Number.isFinite(amount)) e.a = Math.max(0, Math.round(amount * 2) / 2);
+    }
+    try {
+      normalizeStore(store);
+    } catch (error) {
+      systems.__megaRecordRecoveredError(error, "inline-165:L35");
+    }
   }
 }
 function currentGame() {

@@ -312,7 +312,7 @@ export function executeCoreBase(g, t, s, a, {
         stageIndex: 0
       });
     }
-    if (card(u).skillHeal) heal(g, u, card(u).skillHeal, u, {
+    if (card(u).skillHeal && traitsActive(u, g)) heal(g, u, card(u).skillHeal, u, {
       reason: "skill-passive-heal",
       effectId: baseSk.id,
       sim
@@ -377,6 +377,8 @@ export function execute(g, t, s, action, options = {}) {
 
 // One fixed action path. No per-action closure composition or fallback executor.
 export function runCanonicalBattleAction(g, t, s, action, options = {}) {
+  /* 시계 연출이 끝나야 차례가 넘어간다. 그동안 도착한 행동을 받으면 한 차례에 두 번 행동하게 된다. */
+  if (!options.sim && g?.pendingClockTurnAdvance) return false;
   prepareCurrentTurn(g);
   if (!options.sim) {
     action = admitLegalAction(g, t, s, action);

@@ -14,7 +14,7 @@ export const state_engine_actions = {
 import { effectiveSkillCost, effectiveSkillTarget, skillRequirementsMet, state_catalog_cards } from "../catalog/cards.js";
 import { cancelScheduledAction, heal, nonAttackDamage, queueVisual, traitsActive } from "./combat.js";
 import { collectTargetEnergyEntries, ensureScheduledActionIdentity, decayHpProtectionBarriers, processQueuedHeal, scheduledExecutionId } from "./effects.js";
-import { allEnergy, allPaymentPlans, canPay, canPayAction, canPayFrom, canSwitch, energyStore, status, switchCost, switchCostText, totalEnergy, transformedSkillReq, state_engine_energy } from "./energy.js";
+import { allEnergy, allPaymentPlans, canPayAction, canSwitch, energyStore, status, switchCost, switchCostText, totalEnergy, transformedSkillReq, state_engine_energy } from "./energy.js";
 import { battleActionConstraintsMet, card, cardCapability, cardHasCapability, firstSkillByEffect, resolveSkillTargets, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillIdByEffect, skillIdByEffectGlobal, skillOf } from "./entities.js";
 import { log } from "../presentation/audio.js";
 import { timeSyncContinuousTraitStates } from "../presentation/introductions.js";
@@ -184,7 +184,7 @@ export function listStandardActions(g, t, s) {
       let skills = card(u).skills.filter(sk => who === "beast" ? !skillDefHasEffect(sk, "shatterLance") : skillDefHasEffect(sk, "shatterLance"));
       for (const sk of skills) {
         if (usesActionVariants(u, sk) || u.skillSeals?.[sk.id]) continue;
-        if (!skillRequirementsMet(u, sk) || !canPayFrom(u, sk.cost, who)) continue;
+        if (!skillRequirementsMet(u, sk) || !canPayAction(g, t, u, sk.cost, who)) continue;
         if (skillDefHasEffect(sk, "iceRoar")) a.push({
           type: "skill",
           skill: sk.id,
@@ -196,14 +196,15 @@ export function listStandardActions(g, t, s) {
           },
           label: sk.name
         });else if (skillDefHasEffect(sk, "rampage")) {
-          let max = Math.max(0, allEnergy(u) - 1);
+          const base = transformedSkillReq(g, t, u, sk.cost).tokens.length;   // 독이 있으면 기본 코스트가 늘어난다
+          let max = Math.max(0, allEnergy(u) - base);
           for (const tar of enemyTargets(g, t)) for (let extra = 0; extra <= max + 0.001; extra += 0.5) a.push({
             type: "skill",
             skill: sk.id,
             actor: who,
             target: tar,
             extra: +extra.toFixed(1),
-            label: `${sk.name} (${energyAmountText(1 + extra)}E/${combatInt((1 + extra) * 10)}D)`
+            label: `${sk.name} (${energyAmountText(base + extra)}E/${combatInt((base + extra) * 10)}D)`
           });
         } else for (const tar of enemyTargets(g, t)) a.push({
           type: "skill",
@@ -239,7 +240,7 @@ export function listStandardActions(g, t, s) {
         for (const tar of enemyTargets(g, t)) {
           let target = unitAt(g, tar.team, tar.slot),
             actual = "*".repeat(Math.max(0, 6 - Math.floor(allEnergy(target))));
-          if (canPay(u, actual)) a.push({
+          if (canPayAction(g, t, u, actual)) a.push({
             type: "skill",
             skill: sk.id,
             costOverride: actual,

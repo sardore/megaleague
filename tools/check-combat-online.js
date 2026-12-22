@@ -174,8 +174,8 @@ try {
       const given = hit(w, t);
       return [id, given, hit(t, w)];
     }));
-    // 뱀비늘갑옷의 40은 공격력 증감이 아니라 '실드가 없으면 +10' 특성이다.
-    assert.deepEqual(rows, [['turtle', 30, 30], ['snakeArmor', 30, 40], ['dragonfish', 30, 30]]);
+    // 뱀비늘갑옷의 '실드가 없으면 공격 +10'도 공격 수치라서 함께 무시된다.
+    assert.deepEqual(rows, [['turtle', 30, 30], ['snakeArmor', 30, 30], ['dragonfish', 30, 30]]);
   });
   await check('방어는 카드 수치가 아니라 특성이다: 어느 카드든 특성이 멈추면 방어 특성도 똑같이 멈춘다', async page => {
     const result = await page.evaluate(() => {
@@ -211,11 +211,13 @@ try {
         p.battle.game = g;
         const w = g.teams.P.field[0], t = g.teams.A.field[0], clock = g.teams.A.field[1];
         clock.timeHourDeg = 0; clock.timeMinuteDeg = 90;
+        // 추가 피해 특성(먹구름 등)은 공방무시 대상이 아니므로 증감이 없을 때의 값과 비교한다.
+        const plain = p.combat.rawDamage({amount:30},t,w,{id:'probe'},g);
         w.attackMod = 70; w.defenseMod = -30; t.attackMod = -40; t.defenseMod = 50;
         t.aromaDamagePenalty = true;
         if(p.combat.rawDamage({amount:30},w,t,{id:'probe'},g)!==30)errors.push(`${c.id}: attack ignore`);
         if(p.combat.effectiveDefense(w,t,{},false,g)!==0)errors.push(`${c.id}: defense ignore`);
-        if(p.combat.rawDamage({amount:30},t,w,{id:'probe'},g)!==30)errors.push(`${c.id}: reciprocal ignore`);
+        if(p.combat.rawDamage({amount:30},t,w,{id:'probe'},g)!==plain)errors.push(`${c.id}: reciprocal ignore`);
         count += 3;
       }
       const g = api.newGame(['hermit','wayli','hermit','wayli'],['hermit','timeora','hermit','wayli'],{variance:false,seed:'comparison'});

@@ -289,6 +289,7 @@ export function openRampageExtraPayment(actions, plan) {
     u = unitAt(state_ui_battle_state.game, t, s),
     base = actions[0],
     entries = residualDualEnergyEntries(u, base.actor || "beast", plan),
+    paidBase = "RWB".split("").reduce((n, c) => n + Number(plan?.[c] || 0), 0),
     picked = new Set();
   state_ui_battle_state.$("#modalContent").innerHTML = `<h2>날뛰기 추가 에너지</h2><p>기본 * 코스트와 별도로 제거할 빙마·기수 에너지를 직접 선택하세요. 선택하지 않아도 사용할 수 있습니다.</p><div class="energy rampage-extra-energy"></div><div id="rampageExtraPreview" class="effect-box"></div><button id="rampageExtraConfirm" class="primary">이대로 사용</button>`;
   let box = state_ui_battle_state.$("#modalContent .rampage-extra-energy"),
@@ -298,7 +299,7 @@ export function openRampageExtraPayment(actions, plan) {
     refresh = () => {
       let n = +selectedAmount().toFixed(1),
         match = actions.find(a => Math.abs((a.extra || 0) - n) < 0.001);
-      preview.textContent = `추가 제거 ${energyAmountText(n)}E · 총 제거 ${energyAmountText(1 + n)}E · 예상 피해 ${combatInt((1 + n) * 10)}D`;
+      preview.textContent = `추가 제거 ${energyAmountText(n)}E · 총 제거 ${energyAmountText(paidBase + n)}E · 예상 피해 ${combatInt((paidBase + n) * 10)}D`;
       confirm.disabled = !match;
       return match;
     };

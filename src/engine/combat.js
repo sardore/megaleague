@@ -272,21 +272,28 @@ export function combatStats(g, unit, {
     defense: traitDefense + Number(unit.defenseMod || 0) * defenseModMultiplier + fragmentDefense(unit, g) + aura - penalty
   };
 }
+/* 공격 피해를 올리는 특성은 모두 여기서 더한다. 기술 데이터에 적으면 특성이 멈춰도 남으므로 카드 특성으로만 둔다. */
+function traitAttackBonus(actor, target, statIgnored) {
+  const trait = key => Number(cardCapability(actor, key, 0));
+  let n = 0;
+  /* 공격 수치를 올리는 특성은 공방무시 대상이고, 공격 피해를 올리는 특성은 아니다. */
+  if (!actor.shield) n += trait("noShieldDamageBonus") + (statIgnored ? 0 : trait("noShieldAttackBonus"));
+  if (target.lastAction === "gather") n += trait("gatheredTargetBonus");
+  if (totalEnergy(actor) < 0.01) n += trait("emptyEnergyBonus");
+  if (actor.lastTarget === target.uid) n += trait("repeatTargetBonus");
+  if (cardHasCapability(actor, "sweetna")) n += 10 * status(target, "poison");
+  return n;
+}
 export function rawDamage(effect, actor, target, skill, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   let n = effect.amount,
     statIgnored = ignoresCombatStatChanges(actor, target, g);
   if (!effect.ignoreAttackMod) n += combatStats(g, actor, {
     ignoreStats: statIgnored
   }).attack;
-  if (effect.noShieldBonus && !actor.shield) n += effect.noShieldBonus;
-  if (card(actor).noShieldAttackBonus && !actor.shield && traitsActive(actor, g)) n += card(actor).noShieldAttackBonus;
-  if (effect.ifTargetGathered && target.lastAction === "gather") n += effect.ifTargetGathered;
-  if (effect.lastEnergyBonus && totalEnergy(actor) < 0.01) n += effect.lastEnergyBonus;
-  if (effect.sameTargetBonus && actor.lastTarget === target.uid) n += effect.sameTargetBonus;
+  if (traitsActive(actor, g)) n += traitAttackBonus(actor, target, statIgnored);
   if (effect.targetStatusBonus && status(target, effect.targetStatusBonus.status)) n += Number(effect.targetStatusBonus.amount || 0);
   if (effect.selfDefenseBonus) n += Math.max(0, combatStats(g, actor).defense);
   if (effect.alternateBonus && actor.lastSkill && actor.lastSkill !== skill.id) n += effect.alternateBonus;
-  if ((effect.sweetPoisonBonus || cardHasCapability(actor, "sweetna") && traitsActive(actor, g)) && status(target, "poison")) n += 10 * status(target, "poison");
   return n;
 }
 /* 이 공격이 크리티컬이 될 확률의 단일 판정. 맞는 쪽 특성(critTakenAtHp: 그 HP 이상이면 받는 공격이 항상 크리티컬)이 우선한다. */
