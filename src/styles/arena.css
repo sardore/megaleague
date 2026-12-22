@@ -121,7 +121,6 @@ body:has(#setup.active) {background:radial-gradient(ellipse at 66% 0,#213158,tra
   #game .side .slot .field-card .unit-stage {min-height:clamp(64px,calc(30dvh - 98px),218px)!important;justify-content:center!important}
   #game .side .slot .field-card .unit-nameplate {font-size:13px!important}
   #game .side .slot .field-card .char-emoji {min-height:0!important;height:clamp(43px,11dvh,102px)!important;font-size:clamp(42px,16vw,78px)!important}
-  #game .side .slot .field-card .character-sprite {max-height:clamp(48px,12dvh,112px)}
   #game .side .slot .field-card .hp-bar {height:14px!important}
   #game .side .slot .field-card .hp-bar .unit-bar-value {font-size:11px!important}
   #game .side .bench .battle-unit-card.bench-card {min-height:34px!important}

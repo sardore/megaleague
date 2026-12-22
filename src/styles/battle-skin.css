@@ -68,6 +68,9 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .unit-actor {position:relative;z-index:1;transform-origin:50% 88%;will-change:transform}
 #game .side .slot .field-card :is(.char-emoji,.character-sprite) {margin:0 !important;transform-origin:50% 92%;animation:unit-breathe 2.9s ease-in-out infinite !important;animation-delay:var(--breathe,0s) !important}
 #game .side .slot .field-card .char-emoji {width:auto !important;filter:drop-shadow(0 0 1px #23101c) drop-shadow(0 0 1px #23101c) drop-shadow(0 3px 2px #23101c70)}
+/* 일러스트는 이모지와 같은 키로 선다 */
+#game .side .slot .field-card .character-sprite {width:var(--art);height:var(--art);max-width:none;max-height:none;flex:none;--art:clamp(76px,min(37vw,calc(30dvh - 106px)),170px)}
+#game .side .slot .field-card .character-sprite__image {filter:drop-shadow(0 3px 2px #23101c70)}
 #game .slot[data-slotindex="1"] {--breathe:-1.3s}
 #game .player-side .slot {--breathe:-.7s}
 #game .field-card.dead :is(.char-emoji,.character-sprite) {animation:none !important}
@@ -181,7 +184,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
   #game .side .slot .field-card .unit-nameplate {font-size:15px !important}
   #game .side .slot .field-card .char-emoji {height:auto !important;font-size:clamp(84px,17dvh,200px) !important;min-height:0 !important}
-  #game .side .slot .field-card .character-sprite {max-height:clamp(110px,22dvh,210px) !important}
+  #game .side .slot .field-card .character-sprite {--art:clamp(110px,22dvh,230px)}
 }
 #game .unit-energy-hud .e.B,.pip.B {border-color:#8d97a8 !important}
 .pip.any {border:1.5px solid #c9d2df}

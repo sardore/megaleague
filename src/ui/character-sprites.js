@@ -7,6 +7,24 @@ export const CHARACTER_SPRITES = Object.freeze({
     focusY: 42,
     portraitScale: 1.32,
   }),
+  mole: Object.freeze({
+    src: "./assets/media/mole.webp?v=1",
+    focusX: 50,
+    focusY: 30,
+    portraitScale: 1.25,
+  }),
+  toxious: Object.freeze({
+    src: "./assets/media/toxious.webp?v=1",
+    focusX: 50,
+    focusY: 30,
+    portraitScale: 1.25,
+  }),
+  huve: Object.freeze({
+    src: "./assets/media/huve.webp?v=1",
+    focusX: 48,
+    focusY: 30,
+    portraitScale: 1.2,
+  }),
 });
 
 export function characterSpriteHTML(cardId, mode = "full") {
