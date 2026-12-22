@@ -10,7 +10,7 @@ const table = {
   earth: { sandstorm: 'storm', sandWind: 'wave', dustWave: 'wave', hide: 'guard', sandWall: 'guard', shot: 'shot', pierce: 'shot', ram: 'smash', quake: 'smash', dig: 'smash', earthquake: 'smash', sandQuake: 'smash', huveEarthquake: 'smash', smackdown: 'lob', catapult: 'lob', mud: 'lob', stakeDrive: 'smash', zigzagExcavate: 'stab', pressDown: 'smash' },
   poison: { poisonTail: 'whip', paint: 'whip', tongueWhip: 'whip' },
   holy: { multiArrow: 'shot', firstGuard: 'smash', holyLight: 'rain', lightCandelabra: 'rain', horizonSun: 'beam', lifeBurst: 'beam', firstBurst: 'beam', silverSmash: 'smash', unseal: 'buff', dragonMemory: 'buff' },
-  dark: { suppressedCurse: 'storm', displosion: 'smash', slashClaw: 'slash', drain: 'storm', horizonMoon: 'beam', lunaShard: 'shot', mysticBurst: 'storm', seize: 'storm', plunderAmbush: 'slash', groundZero: 'smash', wingDust: 'storm' },
+  dark: { suppressedCurse: 'storm', displosion: 'smash', slashClaw: 'slash', drain: 'storm', horizonMoon: 'beam', lunaShard: 'shot', mysticBurst: 'storm', seize: 'storm', plunderAmbush: 'slash', groundZero: 'smash' },
   blood: { eternaHeal: 'storm', bloodSuck: 'bite', maul: 'bite', mark: 'slash', suctionPad: 'storm' },
   candy: { lastGift: 'heal', cottonHeal: 'shot', sugarswamp: 'storm' },
   sonic: { abyssCannon: 'beam', shockwave: 'wave' },

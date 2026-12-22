@@ -1,7 +1,11 @@
 import { visualNode, positionFx, state_presentation_coordinates } from './coordinates.js';
 import { act } from './actor-motion.js';
 import { skillFxFor, CONTACT_MS } from './skill-catalog.js';
-import { vfx, rnd, crescent, shockwave, lightning, beam, crack } from './vfx-canvas.js';
+import { vfx, rnd, crescent, shockwave, lightning, beam, crack, surge } from './vfx-canvas.js';
+
+// 기술별 연출은 첫 화면을 막지 않게 뒤에서 받는다. 받기 전이거나 못 받으면 아래 공용 동작으로 그린다.
+let own = null;
+import('./skill-acts.js').then(m => m.loadShapes().then(() => { own = m; })).catch(() => {});
 
 /* 원소: 색 3단(어두움→밝음)과 "흩날리는 것"을 정한다.
    trail: 날아가는 동안 흘리는 입자, burst: 맞는 순간 튀는 입자 */
@@ -52,11 +56,21 @@ export const ELEMENTS = {
     burst: (x, y, p) => { vfx.emit(28 * p, { x, y, shape: 'streak', face: true, add: true, colors: ['#ffffff', '#ffe08a', '#ff8d2e'], size: [5, 13], stretch: 3, speed: [170, 560], drag: 3.6, gravity: 420, life: [240, 620] }); vfx.emit(6 * p, { x, y, spread: 10, shape: 'puff', colors: ['#d9d2c8', '#8f8a86'], size: [30, 50], grow: 1.7, speed: [20, 80], drag: 3, life: [300, 600], alpha: .5, hold: .15 }); } }
 };
 
-/** 맞는 순간의 섬광: 삐죽한 별 모양이 한 번 번쩍인다 */
+/** 맞는 순간의 섬광: 하얗게 타는 중심에서 길이가 제각각인 빛줄기가 뻗는다 */
 export function flash(x, y, r, el) {
-  const pts = Array.from({ length: 18 }, (_, i) => [i / 18 * Math.PI * 2 + rnd(-.1, .1), i % 2 ? rnd(.28, .42) : rnd(.72, 1.15)]);
-  const star = (g, q, color) => { g.fillStyle = color; g.beginPath(); pts.forEach(([a, m], i) => g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * m * q, Math.sin(a) * r * m * q)); g.fill(); };
-  vfx.draw(170, (g, k) => { g.translate(x, y); const q = .55 + .6 * (1 - (1 - k) ** 3); g.globalAlpha = k > .5 ? 2 - k * 2 : 1; star(g, q * 1.16, el.ink); star(g, q, el.c[1]); star(g, q * .62, '#ffffff'); }, { add: false });
+  const rays = Array.from({ length: 15 }, (_, i) => [i / 15 * Math.PI * 2 + rnd(-.17, .17), rnd(.62, 1.7), rnd(.05, .13)]);
+  vfx.draw(230, (g, k) => {
+    const open = 1 - (1 - Math.min(1, k / .3)) ** 3, fade = k > .3 ? (1 - (k - .3) / .7) ** 1.6 : 1;
+    g.translate(x, y);
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, r * 1.25);
+    core.addColorStop(0, '#ffffff'); core.addColorStop(.28, el.c[2]); core.addColorStop(.55, el.c[1] + '88'); core.addColorStop(1, el.c[1] + '00');
+    g.globalAlpha = fade; g.fillStyle = core; g.beginPath(); g.arc(0, 0, r * 1.25, 0, 7); g.fill();
+    for (const [a, len, w] of rays) {
+      const L = r * len * open, tip = g.createLinearGradient(0, 0, L, 0);
+      tip.addColorStop(0, '#ffffff'); tip.addColorStop(.5, el.c[2] + 'cc'); tip.addColorStop(1, el.c[1] + '00');
+      g.save(); g.rotate(a); g.fillStyle = tip; g.beginPath(); g.moveTo(0, -r * w * fade); g.lineTo(L, 0); g.lineTo(0, r * w * fade); g.fill(); g.restore();
+    }
+  });
 }
 
 /* ---------- 동작별 연출. at = 타격 순간(ms), p = 세기 ---------- */
@@ -96,7 +110,7 @@ const styles = {
   wave(c) {
     const { from, to, el, at } = c, n = 9, start = at - 250;
     for (let i = 0; i < n; i++) c.later(start + i * 32, () => { const q = i / (n - 1), x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y) * q, w = 26 + q * 46; for (let j = -2; j <= 2; j++) el.trail(x + c.nx * w * j * .5, y + c.ny * w * j * .5, 3, 1.15 + q * .5); });
-    vfx.draw(400, (g, k) => { const q = Math.min(1, k / .64), x = from.x + (to.x - from.x) * q, y = from.y + (to.y - from.y) * q, w = 40 + q * 78, th = 34 * (1 - Math.max(0, k - .6) * 2.4); g.translate(x, y); g.rotate(c.angle); g.globalAlpha = k > .64 ? 1 - (k - .64) / .36 : .92; for (const [m, col] of [[1, el.c[0]], [.68, el.c[1]], [.3, el.c[2]]]) { g.fillStyle = col; g.beginPath(); g.moveTo(-th * m * .4, -w); g.quadraticCurveTo(th * m * 2, 0, -th * m * .4, w); g.quadraticCurveTo(th * .1, 0, -th * m * .4, -w); g.fill(); } }, { delay: start, add: false });
+    surge(from, to, el.c, { delay: start });
     c.hit(at, 1.1);
   },
   storm(c) {
@@ -166,12 +180,12 @@ export function caption(arena, text, from, el) {
 }
 
 /** 기술 한 번. still이면 시전자가 움직이지 않는다(연타의 둘째 발부터) */
-export function strike(arena, event, { element, style, range = event.targetUid && event.targetUid !== event.uid ? 'ranged' : 'self', power = 1, still = false }) {
+export function strike(arena, event, { element, style, range = event.targetUid && event.targetUid !== event.uid ? 'ranged' : 'self', power = 1, still = false, solo = false }) {
   const from = bodyPoint(arena, event.uid), to = bodyPoint(arena, event.targetUid) || from, el = ELEMENTS[element] || ELEMENTS.steel;
   if (!from || !vfx.ready) return;
   const at = CONTACT_MS[range] - 34; // 캔버스가 두 프레임 늦게 뜨는 만큼 당긴다
+  if (event.phase === 'impact') { vfx.draw(1, () => {}, { delay: at, end: () => el.burst(to.x, to.y, power) }); return; }
   if (!still) act(event.uid, from, to, range, style);
-  if (event.phase === 'impact') { el.burst(to.x, to.y, power); return; }
   const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const context = {
     from, to, el, at, p: Math.min(1.25, Math.max(.85, to.width / 190)) * power,
@@ -179,11 +193,12 @@ export function strike(arena, event, { element, style, range = event.targetUid &
     later: (delay, run) => vfx.draw(1, () => {}, { delay: Math.max(0, delay), end: run }),
     hit(delay, scale = 1) { context.later(delay, () => { flash(to.x, to.y, 74 * scale * power, el); el.burst(to.x, to.y, scale * power); }); }
   };
-  styles[style](context);
+  const play = solo && own?.acts[event.skillId];
+  if (play) play(own.toolkit(context, ELEMENTS, styles)); else styles[style](context);
 }
 export function playSkill(arena, event) {
   const from = arena && bodyPoint(arena, event.uid), fx = skillFxFor(event);
   if (!from) return;
-  if (event.skillName) caption(arena, event.skillName, from, ELEMENTS[fx.element]);
-  strike(arena, event, fx);
+  if (event.skillName && event.phase !== 'impact') caption(arena, event.skillName, from, ELEMENTS[fx.element]);
+  strike(arena, event, { ...fx, solo: true });
 }

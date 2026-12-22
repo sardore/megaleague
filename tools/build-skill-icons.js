@@ -18,9 +18,13 @@ dig=dig-dug sandWind=wind-slap sandWall=stone-wall sandQuake=castle-ruins snowBr
 knightWingCutter=winged-sword reversalSword=sword-clash birdStrike=crow-dive pincerSlam=crab-claw seize=robot-grab flameMoth=torch wingDust=candle-light tongueWhip=tongue stakeDrive=stake-hammer
 roundKick=high-kick armsBlade=energy-sword voltageBurst=lightning-storm foxStrike=fireball shiningWind=windy-stripes aromaField=flowers multiArrow=striking-arrows lastGift=present
 suppressedCurse=cursed-star graveDown=tombstone slashClaw=wolverine-claws displosion=bright-explosion timeRecall=backward-time hyperClock=clockwork`;
+// 연출에서만 쓰는 그림(src/presentation/skill-acts.js)
+const extra = `fx-shell=spiral-shell fx-boar=boar-tusks fx-fist=fist fx-scythe=scythe fx-round-shield=round-shield fx-weight=weight fx-hammer=toy-mallet fx-stake=wood-stick fx-claw=crab-claw
+fx-sea-dragon=sea-dragon fx-shark=shark-jaws fx-target=convergence-target fx-torch=torch fx-flame=candlebright fx-drop=drop fx-jet=diving-helmet fx-shuriken=whirlpool-shuriken fx-bear=bear-head
+fx-cube=ice-cube fx-sword=broadsword fx-raven=crow-dive fx-needle=sewing-needle fx-roots=tree-roots fx-heart=hearts fx-padlock=padlock fx-grab=grab fx-bat-wing=bat-wing`;
 const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
 const out = {}, credit = {}, missing = [];
-for (const pair of pick.split(/\s+/)) {
+for (const pair of `${pick} ${extra}`.split(/\s+/)) {
   const [skill, name] = pair.split('='), icon = icons[name] || icons[aliases[name]?.parent];
   const paths = icon && [...icon.body.matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
   if (!paths?.length) { missing.push(pair); continue; }
@@ -28,6 +32,6 @@ for (const pair of pick.split(/\s+/)) {
 }
 if (missing.length) throw new Error('없는 문양: ' + missing.join(' '));
 await fs.writeFile('assets/media/skill-icons.svg', '<svg xmlns="http://www.w3.org/2000/svg"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-skill-icons.js -->\n' + Object.entries(out).map(([id, d]) => `<symbol id="${id}" viewBox="0 0 512 512"><path d="${d}"/></symbol>`).join('\n') + '\n</svg>\n');
-await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICONS = new Set("' + Object.keys(out).join(' ') + '".split(" "));\n');
+await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICONS = new Set("' + Object.keys(out).filter(id => !id.startsWith('fx-')).join(' ') + '".split(" "));\n');
 await fs.writeFile('docs/ICON_CREDITS.md', `# 기술 문양 출처\n\n기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n`);
 console.log(Object.keys(out).length, '개', JSON.stringify(out).length, 'bytes');

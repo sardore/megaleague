@@ -41,7 +41,7 @@ const plays = {
     act(event.uid, from, to, 'ranged', 'smash');
     after(hit, () => quake(arena, 3));
     // 땅이 갈라지며 붉게 달아오르고
-    crack(to.x, floor, 96 * big, '#ffb02e', 90); crack(to.x, floor, 112 * big, el.ink, 70);
+    crack(to.x, floor, 150 * big, el.ink, 70, '#ff7a1c');
     vfx.emit(16, { x: to.x, y: floor, spread: 46, spreadY: 8, delay: [80, hit], shape: 'glow', add: true, colors: el.c.slice().reverse(), size: [10, 26], vy: [-120, -30], life: [240, 460] });
     // 용암 기둥이 치솟는다
     for (let i = 0; i < 22 * big; i++) vfx.draw(1, () => {}, { delay: hit + i * 26, end: () => {

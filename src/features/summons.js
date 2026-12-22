@@ -447,13 +447,6 @@ export function playJcVisual(v) {
     return;
   }
   if (v.type === "jcVineFx") {
-    const dx = to.x - from.x,
-      dy = to.y - from.y,
-      line = visualNode(arena, 'jc-fx vine-line', '', 1000);
-    line?.style.setProperty('--from-x', `${from.x}px`);
-    line?.style.setProperty('--from-y', `${from.y}px`);
-    line?.style.setProperty('--beam-length', `${Math.hypot(dx, dy)}px`);
-    line?.style.setProperty('--beam-angle', `${Math.atan2(dy, dx)}rad`);
     const wrap = visualNode(arena, 'jc-fx vine-wrap', '', 1000);
     positionFx(wrap, to);
     const leaf = visualNode(arena, 'jc-fx leaf-half', 'W½', 1100);

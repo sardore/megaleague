@@ -2807,7 +2807,6 @@
       .summon-card{position:relative;min-height:74px;padding:6px;border-radius:10px;border:1px solid rgba(130,230,150,.35);background:linear-gradient(145deg,rgba(8,45,23,.92),rgba(3,20,14,.94));overflow:hidden}.summon-card.dead{opacity:.42;filter:grayscale(1)}
       .summon-head{display:flex;align-items:center;gap:5px;font-weight:900;font-size:12px}.summon-emoji{font-size:24px}.summon-detail{font-size:10px;line-height:1.35;color:#d6f6df}.summon-ready{color:#ffe483;font-weight:800}.summon-card.targetable{outline:2px solid #70ff9a;box-shadow:0 0 18px #29d261}
       .jc-fx{position:absolute;z-index:80;pointer-events:none;transform:translate(-50%,-50%)}
-      .vine-line{height:8px;width:var(--beam-length);left:var(--from-x);top:var(--from-y);transform-origin:0 50%;transform:rotate(var(--beam-angle)) scaleX(0);border-radius:999px;background:linear-gradient(90deg,#173e1c,#37aa54,#0d3518);box-shadow:0 0 9px #40d56a;animation:jcVine .72s ease-out forwards}.vine-wrap{width:74px;height:48px;border:5px solid #36a455;border-radius:50%;box-shadow:0 0 13px #55df76;animation:jcWrap .8s ease-out forwards}.leaf-half{font-weight:1000;color:#efffe9;text-shadow:0 0 10px #8aff9c;animation:jcLeaf 1s ease-out forwards}.steal-spark{width:12px;height:12px;border-radius:50%;background:#fff6a0;box-shadow:0 0 14px #dfff78;animation:jcTravel .75s ease-in forwards}
       .summon-burst{width:86px;height:86px;border-radius:50%;border:5px dashed var(--summon-color,#78d75e);box-shadow:0 0 30px var(--summon-color,#78d75e);animation:jcSummon 1s ease-out forwards}.claw-fx{width:90px;height:74px;border-left:8px solid #6ce278;border-right:8px solid #102b14;transform:translate(-50%,-50%) rotate(-22deg);animation:jcClaw .8s ease-out forwards}.coil-fx{width:100px;height:62px;border:7px solid #287741;border-radius:50%;animation:jcCoil .9s ease-in forwards}.feather-fx{font-size:24px;color:#baff8d;animation:jcLeaf 1s ease-out forwards}
       .circuit-ring{width:90px;height:90px;border:3px solid #b9f4ff;border-radius:50%;box-shadow:0 0 20px #64cfff,inset 0 0 16px #3d78ff;animation:circuitRing .9s ease-out forwards}.circuit-blade{height:8px;width:var(--beam-length);left:var(--from-x);top:var(--from-y);transform-origin:0 50%;transform:rotate(var(--beam-angle)) scaleX(.05);background:linear-gradient(90deg,#fff,#6fe4ff,#765cff);clip-path:polygon(0 45%,86% 0,100% 50%,86% 100%,0 55%);filter:drop-shadow(0 0 8px #6adfff);animation:circuitBlade .62s ease-out forwards}.voltage-orbit{width:calc(52px + var(--ring-index)*15px);height:calc(52px + var(--ring-index)*15px);border:2px solid rgba(145,238,255,.85);border-radius:50%;animation:voltageOrbit 1.15s linear forwards}.voltage-core{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#91f6ff 25%,#3479ff 55%,transparent 72%);box-shadow:0 0 35px #7defff,0 0 70px #395cff;animation:voltageCore .9s ease-out forwards}.fragment-pop{font-weight:1000;color:#8eeeff;text-shadow:0 0 12px #397fff;animation:jcLeaf 1s ease-out forwards}
       .gz-orb{width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 10px #ff374d,0 0 22px #9d001a;left:0;top:0;animation:gzThrow .54s ease-in forwards}.gz-mega{width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 0 35px 18px #ff253e,0 0 110px 75px #8c0019;animation:gzMega 1.2s ease-out forwards}.gz-mega-ring{width:46px;height:46px;border:6px solid #ff4157;border-radius:50%;box-shadow:0 0 40px #ff1235;animation:gzRing 1.15s ease-out forwards}
@@ -2856,7 +2855,7 @@
       }
 
       /* 좌표형 정글즈/서킷/지연 그라운드제로 이펙트 */
-      .arena > .jc-fx:not(.gz-orb):not(.steal-spark):not(.vine-line):not(.circuit-blade) {
+      .arena > .jc-fx:not(.gz-orb):not(.steal-spark):not(.circuit-blade) {
         left: var(--fx-x, 50%);
         top: var(--fx-y, 50%);
       }
@@ -2865,7 +2864,6 @@
         left: 0;
         top: 0;
       }
-      .arena > .jc-fx.vine-line,
       .arena > .jc-fx.circuit-blade {
         left: var(--from-x, 0px);
         top: var(--from-y, 0px);

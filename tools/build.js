@@ -4,9 +4,11 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 
+// 늦게 불러도 되는 코드(기술별 연출)는 import() 로 나눠 assets/chunks 에 둔다. 이름에 내용 해시가 붙는다.
+await fs.rm('assets/chunks',{recursive:true,force:true});
 const result=await build({
-  entryPoints:['src/main.js'],bundle:true,format:'esm',target:['es2022'],
-  outfile:'assets/app.js',minify:true,metafile:true,legalComments:'none',
+  entryPoints:{app:'src/main.js'},bundle:true,format:'esm',target:['es2022'],splitting:true,
+  outdir:'assets',chunkNames:'chunks/[name]-[hash]',minify:true,metafile:true,legalComments:'none',
   sourcemap:'external',write:true,
 });
 let shell=await fs.readFile('src/app/shell.html','utf8');

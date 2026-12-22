@@ -1,5 +1,6 @@
 /* 이펙트 캔버스와 기술 이름. 이펙트 그림 자체는 presentation/vfx-canvas.js 가 그린다. */
 .arena > .vfx-canvas {position:absolute;left:0;top:0;z-index:80;pointer-events:none}
+.arena > .vfx-ground {position:absolute;left:0;top:0;z-index:-1;pointer-events:none}
 .arena > .skill-title {
   position:absolute;left:clamp(90px,var(--fx-x),calc(100% - 90px));top:var(--fx-y);z-index:90;pointer-events:none;white-space:nowrap;
   font-size:clamp(23px,2.3vw,32px);font-weight:900;letter-spacing:-.03em;line-height:1;

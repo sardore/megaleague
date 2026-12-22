@@ -22,8 +22,8 @@
   100% {opacity:0;transform:translate(-50%,-34px) scale(.95)}
 }
 
-.arena.ml-quake-2 > :is(.side,.stage-scene,.vfx-canvas) {animation:ml-quake-2 .32s linear}
-.arena.ml-quake-3 > :is(.side,.stage-scene,.vfx-canvas) {animation:ml-quake-3 .42s linear}
+.arena.ml-quake-2 > :is(.side,.stage-scene,.vfx-canvas,.vfx-ground) {animation:ml-quake-2 .32s linear}
+.arena.ml-quake-3 > :is(.side,.stage-scene,.vfx-canvas,.vfx-ground) {animation:ml-quake-3 .42s linear}
 @keyframes ml-quake-2 {
   0%,100% {transform:translate(0,0)}
   20% {transform:translate(-4px,2px)}
@@ -48,7 +48,7 @@
 
 @media (prefers-reduced-motion:reduce) {
   .damage-popup-layer > .float-num:is(.dmg-t1,.dmg-t2,.dmg-t3,.dmg-ko) {transform:translate(-50%,0);animation:ml-fade .7s both}
-  .arena:is(.ml-quake-2,.ml-quake-3) > :is(.side,.stage-scene,.vfx-canvas) {animation:none}
+  .arena:is(.ml-quake-2,.ml-quake-3) > :is(.side,.stage-scene,.vfx-canvas,.vfx-ground) {animation:none}
   .unit-bar.hp-bar .hp-trail {display:none}
   .unit-bar.hp-bar.trailing .hp-fill {animation:none}
 }
