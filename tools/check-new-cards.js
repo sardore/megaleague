@@ -84,10 +84,10 @@ try{
  await check('dig applies two full slow turns and self defense even on a knockout', async page => {
   const r=await page.evaluate(`(()=>{${setup('snakeArmor')}
     u.speedDelayTurns=0;u.energy=[{c:'W',a:1},{c:'R',a:1}];t.hp=1;
-    const def=u.defense;
+    const def=probe.combat.ownDefense(u,g);
     const a=Megaleague.legalActions(g,'P',0).find(a=>a.skill==='dig'&&a.target.slot===0);
     const ok=Megaleague.execute(g,'P',0,a);probe.timeCommitPendingTurnAdvance(g);
-    return [ok,t.dead,u.statuses.slow,u.defense-def];
+    return [ok,t.dead,u.statuses.slow,probe.combat.ownDefense(u,g)-def];
   })()`);
   assert.deepEqual(r,[true,true,2,10]);
  });
@@ -100,23 +100,23 @@ try{
  });
  await check('dragon rush recoil is a third of the damage actually dealt',async page=>{
   const r=await page.evaluate(`(()=>{${setup('helmetShark')}
-   u.shield=0;t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;const hp0=u.hp;
+   u.shield=0;t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;const hp0=u.hp;
    const dealt=probe.effectApply(g,u,t,skill('dragonRush').effects[0],skill('dragonRush'),{team:'P',slot:0,sim:false,action:{}});
    return {dealt,lost:hp0-u.hp,exp:Math.round(dealt/3)};})()`);
   assert.equal(r.dealt,120);assert.equal(r.lost,r.exp);assert.equal(r.lost,40);
  });
- await check('snake armor: base defense 10, +10 attack only without shield (and only while the trait works)',async page=>{
+ await check('snake armor: defense trait 10 (gone while sealed), +10 attack only without shield (and only while the trait works)',async page=>{
   const r=await page.evaluate(`(()=>{${setup('snakeArmor')}
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;
    const hit=()=>{t.hp=999;probe.effectApply(g,u,t,skill('poisonTail').effects[0],skill('poisonTail'),{team:'P',slot:0,sim:false,action:{}});return 999-t.hp;};
-   const out={def:u.defense,speed:probe.card(u).speed,shield:u.shield,withShield:hit()};u.shield=0;out.noShield=hit();u.statuses={...u.statuses,traitSeal:2};out.sealed=hit();return out;})()`);
-  assert.deepEqual(r,{def:10,speed:-1,shield:40,withShield:70,noShield:80,sealed:70});
+   const out={def:probe.combat.ownDefense(u,g),speed:probe.card(u).speed,shield:u.shield,withShield:hit()};u.shield=0;out.noShield=hit();u.statuses={...u.statuses,traitSeal:2};out.sealed=hit();out.sealedDef=probe.combat.ownDefense(u,g);return out;})()`);
+  assert.deepEqual(r,{def:10,speed:-1,shield:40,withShield:70,noShield:80,sealed:70,sealedDef:0});
  });
  await check('snake armor: dig hits 80D then slows itself and raises its own defense by 10; poison tail rolls 50% poison',async page=>{
   const r=await page.evaluate(`(()=>{${setup('snakeArmor')}
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;const d0=u.defense;
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;const d0=probe.combat.ownDefense(u,g);
    for(const e of skill('dig').effects)probe.effectApply(g,u,t,e,skill('dig'),{team:'P',slot:0,sim:false,action:{}});
-   const out={dmg:999-t.hp,slow:probe.energy.status(u,'slow'),defGain:u.defense-d0,targetSlow:probe.energy.status(t,'slow')};
+   const out={dmg:999-t.hp,slow:probe.energy.status(u,'slow'),defGain:probe.combat.ownDefense(u,g)-d0,targetSlow:probe.energy.status(t,'slow')};
    let poisoned=0;for(let n=0;n<300;n++){t.statuses={};probe.effectApply(g,u,t,skill('poisonTail').effects[1],skill('poisonTail'),{team:'P',slot:0,sim:false,action:{}});if(probe.energy.status(t,'poison'))poisoned++;}
    out.poisonRate=poisoned/300;return out;})()`);
   assert.equal(r.dmg,80);assert.ok(r.slow>0&&r.targetSlow===0,JSON.stringify(r));assert.equal(r.defGain,10);assert.ok(r.poisonRate>.4&&r.poisonRate<.6,JSON.stringify(r));
@@ -124,7 +124,7 @@ try{
  await check('sandcastle: wind whitens all target energy, wall decays 40 per own turn start through the common barrier path, quake empties both sides',async page=>{
   const r=await page.evaluate(`(()=>{${setup('sandcastle')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,cost:c.skills.map(s=>s.cost)};
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;t.energy=[{c:'R',a:1},{c:'B',a:1},{c:'W',a:1}];
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;t.energy=[{c:'R',a:1},{c:'B',a:1},{c:'W',a:1}];
    const run=(sid,tgt,i=0)=>probe.effectApply(g,u,tgt,skill(sid).effects[i],skill(sid),{team:'P',slot:0,sim:false,action:{}});
    run('sandWind',t,0);run('sandWind',t,1);out.wind={dmg:999-t.hp,colors:[...new Set(t.energy.map(e=>e.c))],total:t.energy.reduce((n,e)=>n+e.a,0)};
    u.energy=[{c:'R',a:1},{c:'W',a:2}];t.energy=[{c:'B',a:2}];t.hp=999;
@@ -149,7 +149,7 @@ try{
  await check('frost: stats and skills; snow breath hits 30D and removes the rightmost target energy',async page=>{
   const r=await page.evaluate(`(()=>{${setup('frost')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,cost:c.skills.map(s=>s.cost)};
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;t.energy=[{c:'R',a:1},{c:'B',a:1},{c:'W',a:1}];
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;t.energy=[{c:'R',a:1},{c:'B',a:1},{c:'W',a:1}];
    for(const e of skill('snowBreath').effects)probe.effectApply(g,u,t,e,skill('snowBreath'),{team:'P',slot:0,sim:false,action:{}});
    out.dmg=999-t.hp;out.left=t.energy.map(e=>e.c).join('');return out;})()`);
   assert.deepEqual(r,{hp:110,grade:'2☆',cost:['W','W'],dmg:30,left:'RB'});
@@ -225,7 +225,7 @@ try{
  });
  await check('cherryberry: 기생초 absorbs the damage dealt',async page=>{
   const r=await page.evaluate(`(()=>{const g=${gx(['cherryberry',...pad],foe)};const c=g.teams.P.field[0],f=g.teams.A.field[0],pb=probe.card(c).skills.find(s=>s.id==='parasiteBerry');
-   f.shield=0;f.hp=f.maxHp=999;f.defense=0;f.baseDefense=0;f.defenseMod=0;c.hp=30;
+   f.shield=0;f.hp=f.maxHp=999;f.defenseMod=0;c.hp=30;
    return [probe.effectApply(g,c,f,pb.effects[0],pb,{team:'P',slot:0,sim:false,action:{}}),c.hp];})()`);
   assert.deepEqual(r,[30,60]);
  });
@@ -240,7 +240,7 @@ try{
  await check('bird knight: stats; reversal sword is 20 ÷ own HP ratio; bird strike hits 120D with half recoil and only once per battle',async page=>{
   const r=await page.evaluate(`(()=>{const out={};const g=${gx(['birdKnight',...pad],foe)};const u=g.teams.P.field[0],t=g.teams.A.field[0];const c=probe.card(u);
    out.stats={hp:c.maxHp,shield:u.shield,grade:c.grade,costs:c.skills.map(s=>s.cost)};
-   t.hp=t.maxHp=9999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;const ctx={team:'P',slot:0,sim:false,action:{}};
+   t.hp=t.maxHp=9999;t.shield=0;t.defenseMod=0;const ctx={team:'P',slot:0,sim:false,action:{}};
    const sk=id=>c.skills.find(s=>s.id===id);const hit=id=>{t.hp=9999;probe.effectApply(g,u,t,sk(id).effects[0],sk(id),ctx);return 9999-t.hp;};
    out.cutter=hit('knightWingCutter');
    out.ratio=[120,60,12].map(hp=>{u.hp=hp;return hit('reversalSword');});
@@ -272,7 +272,7 @@ try{
  await check('windup mouse: casts with too little energy, owes the gap as negative energy (-10 attack each), repays from new energy, gives the foe nothing on death',async page=>{
   const r=await page.evaluate(`(()=>{${setup('windupMouse')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;t.energy=[];
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;t.energy=[];
    u.energy=[];out.legalEmpty=[...new Set(Megaleague.legalActions(g,'P',0).filter(a=>a.type==='skill').map(a=>a.skill))].sort();
    out.cast=Megaleague.execute(g,'P',0,{type:'skill',skill:'pincerSlam',target:{team:'A',slot:0,uid:t.uid}});
    out.dmg=999-t.hp;out.neg=u.negEnergy;
@@ -289,7 +289,7 @@ try{
  await check('cupcake: moth flame 70D on burned target else 30D; wing dust extends existing burn by 4 and never burns a clean target or itself',async page=>{
   const r=await page.evaluate(`(()=>{${setup('cupcake')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost),dessert:c.tags.includes('dessert')};
-   t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;const ctx={team:'P',slot:0,sim:false,action:{}};
+   t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;const ctx={team:'P',slot:0,sim:false,action:{}};
    const run=(sid,i=0)=>probe.effectApply(g,u,t,skill(sid).effects[i],skill(sid),ctx);
    t.statuses={};t.hp=999;run('flameMoth');out.clean=999-t.hp;
    t.statuses={burn:2};t.hp=999;run('flameMoth');out.burned=999-t.hp;
@@ -303,14 +303,14 @@ try{
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
    u.energy=[{c:'R',a:2},{c:'W',a:2}];out.canRetreat=probe.energy.canSwitch(g,'P',u);
    out.switchLegal=Megaleague.legalActions(g,'P',0).some(a=>a.type==='switch');
-   const d0=u.defense;
+   const d0=probe.combat.ownDefense(u,g);
    g.turn=1;g.turnSerial++;g.preparedKey=null;t.energy=[{c:'R',a:1}];u.hp=999;u.maxHp=999;
-   Megaleague.execute(g,'A',0,{type:'skill',skill:'shot',target:{team:'P',slot:0,uid:u.uid}});out.afterTaken=u.defense-d0;
-   probe.combat.nonAttackDamage(g,u,10,'test');out.afterNonAttack=u.defense-d0;
-   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=t.maxHp=999;t.shield=0;t.defense=0;t.baseDefense=0;t.defenseMod=0;
+   Megaleague.execute(g,'A',0,{type:'skill',skill:'shot',target:{team:'P',slot:0,uid:u.uid}});out.afterTaken=probe.combat.ownDefense(u,g)-d0;
+   probe.combat.nonAttackDamage(g,u,10,'test');out.afterNonAttack=probe.combat.ownDefense(u,g)-d0;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=t.maxHp=999;t.shield=0;t.defenseMod=0;
    u.energy=[{c:'B',a:1}];Megaleague.execute(g,'P',0,{type:'skill',skill:'tongueWhip',target:{team:'A',slot:0,uid:t.uid}});
-   out.whip=999-t.hp;out.afterUsed=u.defense-d0;
-   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=999;u.energy=[{c:'B',a:1}];Megaleague.execute(g,'P',0,{type:'skill',skill:'tongueWhip',target:{team:'A',slot:0,uid:t.uid}});out.capped=u.defense;
+   out.whip=999-t.hp;out.afterUsed=probe.combat.ownDefense(u,g)-d0;
+   g.turn=0;g.turnSerial++;g.preparedKey=null;t.hp=999;u.energy=[{c:'B',a:1}];Megaleague.execute(g,'P',0,{type:'skill',skill:'tongueWhip',target:{team:'A',slot:0,uid:t.uid}});out.capped=probe.combat.ownDefense(u,g);
    g.turn=0;g.turnSerial++;g.preparedKey=null;u.hp=500;u.shield=0;u.energy=[{c:'R',a:2}];
    out.drive=Megaleague.execute(g,'P',0,{type:'skill',skill:'stakeDrive',target:{team:'P',slot:0,uid:u.uid}});
    out.healed=u.hp-500;out.shield=u.shield;

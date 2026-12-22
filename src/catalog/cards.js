@@ -19,12 +19,11 @@ import { cardEmoji } from "../ui/cards.js";
 import { state_ui_deck } from "../ui/deck.js";
 export function initializeCatalogCards() {
   state_catalog_cards.C = (id, name, hp, role, trait, skills, extra = {}) => {
-    /* R41: firstSkillId/isDragon/defense 같은 파생 별칭은 카드마다 저장하지 않는다.
-       기술 순서·tags·baseDefense라는 원본 정보에서 공통 질의기로 계산한다. */
+    /* R41: firstSkillId/isDragon 같은 파생 별칭은 카드마다 저장하지 않는다.
+       기술 순서·tags라는 원본 정보에서 공통 질의기로 계산한다. */
     const {
       firstSkillId: _derivedFirstSkillId,
       isDragon: _derivedIsDragon,
-      defense: legacyDefense,
       ...sourceExtra
     } = extra || {};
     return {
@@ -37,7 +36,6 @@ export function initializeCatalogCards() {
       traits: sourceExtra.traits || [trait],
       skills: Array.isArray(skills) ? skills : [],
       grade: sourceExtra.grade || "2☆",
-      baseDefense: sourceExtra.baseDefense ?? legacyDefense ?? 0,
       maxEnergy: sourceExtra.maxEnergy || 4,
       tags: [...new Set(sourceExtra.tags || [])],
       formGroup: sourceExtra.formGroup || null,
@@ -121,7 +119,7 @@ export function initializeCatalogCards() {
   }, {
     type: "selfDamage",
     amount: 15
-  }], ["damage"])]), state_catalog_cards.C("turtle", "철갑거북", 160, "방어 탱커", "기본 방어 10.", [state_catalog_cards.S("bash", "등껍질치기", "B", "45D.", "enemy", [{
+  }], ["damage"])]), state_catalog_cards.C("turtle", "철갑거북", 160, "방어 탱커", "방어 10.", [state_catalog_cards.S("bash", "등껍질치기", "B", "45D.", "enemy", [{
     type: "damage",
     amount: 45
   }], ["damage"]), state_catalog_cards.S("brace", "버티기", "W", "35D. 공격 후 자신의 방어 +5(최대 20).", "enemy", [{
@@ -132,7 +130,7 @@ export function initializeCatalogCards() {
     amount: 5,
     max: 20
   }], ["damage", "defense"])], {
-    baseDefense: 10
+    traitDefense: 10
   }), state_catalog_cards.C("mushroom", "방패버섯", 120, "실드 탱커", "시작 실드 20.", [state_catalog_cards.S("bump", "방패밀기", "B", "25D.", "enemy", [{
     type: "damage",
     amount: 25
@@ -199,7 +197,7 @@ export function initializeCatalogCards() {
     type: "damage",
     amount: 65,
     sameTargetBonus: 20
-  }], ["damage"])]), state_catalog_cards.C("wayli", "웨이리", 240, "무코스트 지속 딜러", "공방무시: 웨이리가 공격하거나 공격받을 때 양측의 공격력·방어력 증감을 무시한다.", [state_catalog_cards.S("waterbarrage", "물총세례", "", "30D.", "enemy", [{
+  }], ["damage"])]), state_catalog_cards.C("wayli", "웨이리", 240, "무코스트 지속 딜러", "공방무시: 웨이리가 공격하거나 공격받을 때 양측의 공격력·방어력을 모두 무시한다.", [state_catalog_cards.S("waterbarrage", "물총세례", "", "30D.", "enemy", [{
     type: "damage",
     amount: 30
   }], ["damage", "free"])], {
@@ -325,7 +323,7 @@ export function initializeCatalogCards() {
   }], ["damage", "heal", "scheduled"])], {
     grade: "4.5☆",
     formGroup: "iruma"
-  }), state_catalog_cards.C("dragonfish", "드래곤피시", 240, "상태이상 딜러", "심해 내성: 기본 방어 -20. 독과 감속에 면역.", [state_catalog_cards.S("deepTornado", "심해의토네이도", "*", "60D.", "enemy", [{
+  }), state_catalog_cards.C("dragonfish", "드래곤피시", 240, "상태이상 딜러", "심해 내성: 방어 -20. 독과 감속에 면역.", [state_catalog_cards.S("deepTornado", "심해의토네이도", "*", "60D.", "enemy", [{
     type: "damage",
     amount: 60
   }], ["damage"]), state_catalog_cards.S("maul", "물어뜯기", "BB", "120D. 피해 후 독2와 감속2.", "enemy", [{
@@ -341,12 +339,11 @@ export function initializeCatalogCards() {
     duration: 2
   }], ["damage", "status"])], {
     grade: "4☆",
-    baseDefense: -20,
+    traitDefense: -20,
     tags: ["dragon"],
     poisonImmune: true,
     slowImmune: true,
-    nullifyTrait: true,
-    baseDefenseTraitBound: true
+    nullifyTrait: true
   }), state_catalog_cards.C("silvrae", "실브래", 220, "실드 보호 드래곤", "냉동·마비 외 상태이상 면역. 실드 대신피해: 실드 보유 중 아군 공격 피해 절반을 대신 받음. 기술 사용 시 HP10 회복.", [state_catalog_cards.S("firstGuard", "퍼스트가드", "", "전투 1회. 40D 후 실드120.", "enemy", [{
     type: "damage",
     amount: 40
@@ -888,7 +885,7 @@ export function initializeCatalogCards() {
     grade: "2☆",
     shield: 30,
     tags: ["water", "dragon"]
-  }), state_catalog_cards.C("snakeArmor", "뱀비늘갑옷", 70, "방어형 독 딜러", "기본 방어 10. 실드가 없을 때 공격이 10 오른다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B**", "70D. 50%로 독 2턴.", "enemy", [{
+  }), state_catalog_cards.C("snakeArmor", "뱀비늘갑옷", 70, "방어형 독 딜러", "방어 10. 실드가 없을 때 공격이 10 오른다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B**", "70D. 50%로 독 2턴.", "enemy", [{
     type: "damage",
     amount: 70
   }, {
@@ -912,7 +909,7 @@ export function initializeCatalogCards() {
     grade: "2☆",
     speed: -1,
     shield: 40,
-    baseDefense: 10,
+    traitDefense: 10,
     noShieldAttackBonus: 10,
     tags: ["poison"]
   }), state_catalog_cards.C("sandcastle", "모래성", 140, "에너지 교란·보호막 지원", "없음.", [state_catalog_cards.S("sandWind", "모래바람", "W", "30D. 대상의 에너지를 모두 하얀색으로.", "enemy", [{
@@ -1312,8 +1309,6 @@ export function initializeCatalogCards() {
       }).displayName;
       unit.maxHp = Number(to.maxHp || oldMax);
       unit.hp = Math.min(hp, unit.maxHp);
-      unit.baseDefense = Number(to.baseDefense || 0);
-      unit.defense = unit.baseDefense + Number(unit.defenseMod || 0);
       if (Number(unit.hp) !== hp && g) log(g, `${reason}: HP ${hp} → ${unit.hp} (최대 HP clamp).`);
       if (g) {
         log(g, `${from.name} → ${to.name}: ${reason}.`);

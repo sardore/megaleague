@@ -42,7 +42,7 @@ try{
    const units=team=>['field','bench','graveyard','summons'].map(zone=>(team[zone]||[]).map(u=>u?{
     uid:u.uid,card:u.card,hp:u.hp,maxHp:u.maxHp,shield:u.shield,dead:!!u.dead,
     energy:(u.energy||[]).map(e=>[e.c,e.a]),rider:(u.riderEnergy||[]).map(e=>[e.c,e.a]),beast:(u.beastEnergy||[]).map(e=>[e.c,e.a]),
-    statuses:u.statuses,usedOnce:u.usedOnce,defense:u.defense,hour:u.timeHourDeg,minute:u.timeMinuteDeg,
+    statuses:u.statuses,usedOnce:u.usedOnce,defense:u.defenseMod,hour:u.timeHourDeg,minute:u.timeMinuteDeg,
     scheduled:u.scheduledAction?{kind:u.scheduledAction.kind,remaining:u.scheduledAction.remaining}:null,
    }:null));
    for(let index=0;index<comparisonCards.length;index++){

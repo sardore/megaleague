@@ -14,7 +14,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, combatStats, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
+import { activeIruma, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
@@ -243,11 +243,11 @@ export function setDefense(g, u, delta) {
     queueCombatNotice(g, u, "방어 감소 무효", "immune");
     return 0;
   }
-  let old = u.defense;
+  const old = ownDefense(u, g);
   u.defenseMod += delta;
-  u.defense = u.baseDefense + u.defenseMod;
-  log(g, `${u.name} 방어 ${old} → ${u.defense}.`);
-  const actual = u.defense - old;
+  const now = ownDefense(u, g);
+  log(g, `${u.name} 방어 ${old} → ${now}.`);
+  const actual = now - old;
   if (actual) queueCombatNotice(g, u, `방어 ${actual > 0 ? "+" : ""}${actual}`, "effect", {
     stackAmount: actual
   });
@@ -1463,18 +1463,16 @@ export function effectApply(g, actor, target, e, skill, ctx) {
       }
     case "defense":
       {
-        let old = target.defense;
-        target.defenseMod = Math.min((e.max ?? 99) - target.baseDefense, target.defenseMod + e.amount);
-        target.defense = target.baseDefense + target.defenseMod;
-        log(g, `${target.name} 방어 ${old} → ${target.defense}.`);
+        const old = ownDefense(target, g);
+        target.defenseMod = Math.min(defenseModCap(target, e.max), target.defenseMod + e.amount);
+        log(g, `${target.name} 방어 ${old} → ${ownDefense(target, g)}.`);
         break;
       }
     case "selfDefense":
       {
-        let old = actor.defense;
-        actor.defenseMod = Math.min((e.max ?? 99) - actor.baseDefense, actor.defenseMod + e.amount);
-        actor.defense = actor.baseDefense + actor.defenseMod;
-        log(g, `${actor.name} 방어 ${old} → ${actor.defense}.`);
+        const old = ownDefense(actor, g);
+        actor.defenseMod = Math.min(defenseModCap(actor, e.max), actor.defenseMod + e.amount);
+        log(g, `${actor.name} 방어 ${old} → ${ownDefense(actor, g)}.`);
         break;
       }
     case "status":

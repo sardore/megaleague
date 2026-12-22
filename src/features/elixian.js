@@ -310,7 +310,6 @@ export function applyResonanceEffect(g, actor, target, e, skill, ctx) {
       ally.attackMod = decreaseImmune ? Math.max(0, Number(ally.attackMod || 0)) : 0;
       ally.attackDecrease = 0;
       ally.defenseMod = decreaseImmune ? Math.max(0, Number(ally.defenseMod || 0)) : 0;
-      ally.defense = ally.baseDefense + ally.defenseMod;
     }
     if (g.fieldEffect) log(g, `기존 필드 효과가 아로마필드로 교체됨.`);
     g.fieldEffect = {

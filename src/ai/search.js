@@ -6,7 +6,7 @@ export const state_ai_search = {
 };
 import { actionHeuristic } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
-import { activeIruma, damageRange, eclipseBlocks, findUnit, isStatusImmune, teamOf } from "../engine/combat.js";
+import { activeIruma, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
 import { aliveUnits, allEnergy, canPay, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
@@ -237,7 +237,7 @@ export function evaluate(g, me) {
     score += sign * tm.field.filter(x => x && !x.dead).length * 80;
     for (const u of aliveUnits(tm)) {
       let extra = (u.hpProtectionBarriers || []).reduce((n, x) => n + x.amount, 0);
-      score += sign * (u.hp * 2 + u.shield * 1.25 + extra * 1.1 + u.defense * 3 + allEnergy(u) * 14);
+      score += sign * (u.hp * 2 + u.shield * 1.25 + extra * 1.1 + ownDefense(u, g) * 3 + allEnergy(u) * 14);
       score -= sign * negEnergy(u) * 30;   // 음에너지: 에너지 하나 이상의 손해 + 공격 -10
       score -= sign * (status(u, "burn") * 18 + status(u, "paralyze") * 9 + status(u, "poison") * 16 + status(u, "slow") * 8 + status(u, "freeze") * 35);
       if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);
@@ -249,7 +249,7 @@ export function evaluate(g, me) {
   return score;
 }
 export function stateKey(g, d) {
-  return d + "|" + g.turn + "|" + (g.dualActorController?.actor || "-") + "|" + (g.fieldEffect ? `${g.fieldEffect.type}:${g.fieldEffect.team}:${g.fieldEffect.ownerUid}` : "-") + "|" + ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench].map(u => u ? `${u.card}:${u.hp}:${u.shield}:${u.defense}:${u.attackMod || 0}:${u.negEnergy || 0}:${u.defenseMod || 0}:${u.hideHits || 0}:${u.scheduledAction?.kind || "-"}:${(u.hpProtectionBarriers || []).map(x => x.amount).join(",")}:${u.energy.map(e => e.c + e.a).join("")}:${u.beastEnergy.map(e => e.c + e.a).join("")}:${u.riderEnergy.map(e => e.c + e.a).join("")}:${Object.entries(u.statuses).join()}:${Object.entries(u.skillSeals || {}).join()}:${JSON.stringify([u.attackDecrease || 0, !!u.graveUpConsumed, u.graveUpRecovery || null, u.scheduledAction?.elapsed ?? 0, (u.hpProtectionBarriers || []).map(layer => layer.decayPerTurn ?? null)])}` : "-")).join("|");
+  return d + "|" + g.turn + "|" + (g.dualActorController?.actor || "-") + "|" + (g.fieldEffect ? `${g.fieldEffect.type}:${g.fieldEffect.team}:${g.fieldEffect.ownerUid}` : "-") + "|" + ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench].map(u => u ? `${u.card}:${u.hp}:${u.shield}:${ownDefense(u, g)}:${u.attackMod || 0}:${u.negEnergy || 0}:${u.defenseMod || 0}:${u.hideHits || 0}:${u.scheduledAction?.kind || "-"}:${(u.hpProtectionBarriers || []).map(x => x.amount).join(",")}:${u.energy.map(e => e.c + e.a).join("")}:${u.beastEnergy.map(e => e.c + e.a).join("")}:${u.riderEnergy.map(e => e.c + e.a).join("")}:${Object.entries(u.statuses).join()}:${Object.entries(u.skillSeals || {}).join()}:${JSON.stringify([u.attackDecrease || 0, !!u.graveUpConsumed, u.graveUpRecovery || null, u.scheduledAction?.elapsed ?? 0, (u.hpProtectionBarriers || []).map(layer => layer.decayPerTurn ?? null)])}` : "-")).join("|");
 }
 export function maskedStateFor(g, viewer) {
   let c = clone(g),

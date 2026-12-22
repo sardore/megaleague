@@ -99,23 +99,23 @@ function defineZombies() {
     hit('zc_rotburst', '부패 폭발', 'B***', '80D. 독 4턴.', [{ type: 'damage', amount: 80 }, { type: 'status', status: 'poison', duration: 4 }], ['damage', 'status'])
   ], {}, { from: 3, weight: 7 });
 
-  zombie('zc_shield', '방패 좀비', 100, '방벽 근접', '실드 60으로 시작한다.', [
+  zombie('zc_shield', '방패 좀비', 100, '방벽 근접', '방어 10. 실드 60으로 시작한다.', [
     hit('zc_bash', '방패치기', '**', '60D.', [{ type: 'damage', amount: 60 }]),
     self('zc_wall', '방벽', 'W**', '자신에게 HP 보호막 90(턴마다 30 감소).', [{ type: 'hpBarrier', amount: 90, decayPerTurn: 30 }], ['shield']),
     self('zc_brace', '버티기', '*', '다음 두 공격 타격의 피해를 각각 30 감소(최대 2회).', [{ type: 'nextHitReduction', amount: 30, hits: 2 }], ['shield']),
     self('zc_fortress', '철옹성', 'W***', '자신에게 HP 보호막 180(턴마다 30 감소).', [{ type: 'hpBarrier', amount: 180, decayPerTurn: 30 }], ['shield'])
-  ], { shield: 60, baseDefense: 10, grade: '3☆' }, { from: 4, weight: 6 });
+  ], { shield: 60, traitDefense: 10, grade: '3☆' }, { from: 4, weight: 6 });
 
   zombie('zc_spitter', '스피터', 80, '산성 약화', '없음. 맞은 자의 방어를 녹인다.', [
     hit('zc_acid', '산성침', '**', '40D. 방어 -20.', [{ type: 'damage', amount: 40 }, { type: 'defenseMod', amount: -20 }], ['damage', 'debuff']),
     area('zc_acidrain', '산성비', 'B***', '적 전체 50D. 방어 -20.', [{ type: 'zFieldHit', amount: 50, defense: -20 }], ['damage', 'debuff', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'field' } })
   ], {}, { from: 5, weight: 6 });
 
-  zombie('zc_brute', '브루트', 210, '중장갑 탱커', '방어 15로 시작한다.', [
+  zombie('zc_brute', '브루트', 210, '중장갑 탱커', '방어 20.', [
     hit('zc_slam', '내려찍기', 'R**', '100D.', [{ type: 'damage', amount: 100 }]),
     self('zc_roar', '포효', '*', '자신 방어 +10(최대 50).', [{ type: 'selfDefense', amount: 10, max: 50 }], ['buff']),
     hit('zc_earthsplit', '대지가르기', 'RR**', '130D.', [{ type: 'damage', amount: 130 }])
-  ], { baseDefense: 20, grade: '3☆', speed: -1 }, { from: 6, weight: 6 });
+  ], { traitDefense: 20, grade: '3☆', speed: -1 }, { from: 6, weight: 6 });
 
   zombie('zc_ghoul', '구울', 120, '포식·성장', '없음. 먹을수록 강해진다.', [
     self('zc_feast', '시체포식', '**', '자신 HP 50 회복, 공격 +10.', [{ type: 'selfHeal', amount: 50 }, { type: 'attackMod', target: 'self', amount: 10 }], ['heal', 'buff']),
@@ -161,12 +161,12 @@ function defineZombies() {
     self('zc_raise', '대규모 부활의식', 'BB**', '필드의 좀비 전원 HP 보호막 100(턴마다 20 감소).', [{ type: 'zBarrier', amount: 100, decay: 20 }], ['shield', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'barrier' } })
   ], { grade: '3☆' }, { from: 8, weight: 4 });
 
-  zombie('zc_juggernaut', '거인', 320, '초중량 광역', '방어 25로 시작한다.', [
+  zombie('zc_juggernaut', '거인', 320, '초중량 광역', '방어 30.', [
     hit('zc_crush', '분쇄', 'R***', '140D.', [{ type: 'damage', amount: 140 }]),
     area('zc_tremor', '땅울림', 'R**', '적 전체 60D.', [{ type: 'zFieldHit', amount: 60 }], ['damage', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'field' } }),
     self('zc_unyield', '불굴', '**', '자신 언데드 2턴(HP가 0이 되어도 죽지 않는다). 자신 방어 +10(최대 50), HP 보호막 90(턴마다 30 감소).', [{ type: 'zStatus', scope: 'self', status: 'undead', duration: 2 }, { type: 'selfDefense', amount: 10, max: 50 }, { type: 'hpBarrier', amount: 90, decayPerTurn: 30 }], ['status', 'shield', 'buff'], { aiProfile: { kind: 'zombieCave', mode: 'undeadSelf' } }),
     area('zc_quake', '대지진', 'RR**', '적 전체 80D.', [{ type: 'zFieldHit', amount: 80 }], ['damage', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'field' } })
-  ], { baseDefense: 30, grade: '4☆', speed: -1 }, { from: 8, weight: 4 });
+  ], { traitDefense: 30, grade: '4☆', speed: -1 }, { from: 8, weight: 4 });
 
   zombie('zc_hexer', '침묵의 현자', 120, '광역 능력치 초기화', '없음. 전장 전체의 힘을 지운다.', [
     area('zc_silence', '전장의 침묵', 'B***', '적 필드 전체의 공격·방어 상승분을 전부 초기화.', [{ type: 'zStatReset', scope: 'field' }], ['debuff', 'field'], { aiProfile: { kind: 'zombieCave', mode: 'reset' } }),
@@ -548,10 +548,7 @@ export function resetStatBoosts(g, victim) {
     defense = Math.max(0, Number(victim.defenseMod || 0));
   if (!attack && !defense) return 0;
   if (attack) victim.attackMod = Number(victim.attackMod || 0) - attack;
-  if (defense) {
-    victim.defenseMod = Number(victim.defenseMod || 0) - defense;
-    victim.defense = victim.baseDefense + victim.defenseMod;
-  }
+  if (defense) victim.defenseMod = Number(victim.defenseMod || 0) - defense;
   log(g, `${victim.name}: 능력치 초기화 · 공격 -${attack}, 방어 -${defense}.`);
   queueCombatNotice(g, victim, '능력치 초기화', 'debuff');
   return attack + defense;

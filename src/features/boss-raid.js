@@ -818,8 +818,6 @@ function bossAssignRed(u, index) {
   u.maxHp = 280;
   u.hp = 280;
   u.shield = 0;
-  u.baseDefense = 0;
-  u.defense = 0;
   u.defenseMod = 0;
   u.usedOnce ||= {};
   u.usedOnce[skillIdByEffect(u, "timeRecall")] = false;

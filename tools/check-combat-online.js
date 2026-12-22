@@ -164,6 +164,33 @@ try {
     });
     assert.equal(result.count,1); assert.equal(result.revision,result.before); assert.equal(result.remaining,0);
   });
+  await check('공방무시: 물총세례는 방어 특성이 있는 상대에게도 30D 그대로, 맞을 때도 상대 공격 증감을 무시한다', async page => {
+    const rows = await page.evaluate(() => ['turtle','snakeArmor','dragonfish'].map(id => {
+      const p = window.probe, g = Megaleague.newGame(['wayli','mole','bee','tail'], [id,'mole','bee','tail'], {variance:false,seed:'ignore'});
+      p.battle.game = g;
+      const w = g.teams.P.field[0], t = g.teams.A.field[0];
+      t.shield = 0; t.defenseMod = 20; t.attackMod = 50;
+      const hit = (a, b) => { const hp = b.hp; p.combat.dealDamage(g, a, b, {amount:30,crit:0}, {id:'probe'}, true); return hp - b.hp; };
+      const given = hit(w, t);
+      return [id, given, hit(t, w)];
+    }));
+    // 뱀비늘갑옷의 40은 공격력 증감이 아니라 '실드가 없으면 +10' 특성이다.
+    assert.deepEqual(rows, [['turtle', 30, 30], ['snakeArmor', 30, 40], ['dragonfish', 30, 30]]);
+  });
+  await check('방어는 카드 수치가 아니라 특성이다: 어느 카드든 특성이 멈추면 방어 특성도 똑같이 멈춘다', async page => {
+    const result = await page.evaluate(() => {
+      const p = window.probe, slots = Megaleague.CARDS.filter(c => 'baseDefense' in c || 'defense' in c).map(c => c.id);
+      const rows = Megaleague.CARDS.filter(c => c.traitDefense).map(c => {
+        const g = Megaleague.newGame(['mole','hermit','bee','tail'], [c.id,'hermit','bee','tail'], {variance:false,seed:'trait'});
+        p.battle.game = g;
+        const a = g.teams.P.field[0], t = g.teams.A.field[0], read = () => p.combat.effectiveDefense(a, t, {}, false, g);
+        const on = read(); t.defenseMod = 5; const boosted = read(); t.statuses.traitSeal = 2;
+        return [c.id, on, boosted, read(), 'baseDefense' in t || 'defense' in t];
+      });
+      return {slots, rows};
+    });
+    assert.deepEqual(result, {slots: [], rows: [['turtle',10,15,5,false],['dragonfish',-20,-15,5,false],['snakeArmor',10,15,5,false]]});
+  });
   await check('shared stats: all cards, aura, suppression, caps, and prediction versus damage', async page => {
     const result = await page.evaluate(() => {
       const p = window.probe, api = window.Megaleague, errors = [];
@@ -176,7 +203,7 @@ try {
         w.attackMod = 70; w.defenseMod = -30; t.attackMod = -40; t.defenseMod = 50;
         t.aromaDamagePenalty = true;
         if(p.combat.rawDamage({amount:30},w,t,{id:'probe'},g)!==30)errors.push(`${c.id}: attack ignore`);
-        if(p.combat.effectiveDefense(w,t,{},false,g)!==(api.card(t).baseDefenseTraitBound?0:Number(t.baseDefense||0)))errors.push(`${c.id}: defense ignore`);
+        if(p.combat.effectiveDefense(w,t,{},false,g)!==0)errors.push(`${c.id}: defense ignore`);
         if(p.combat.rawDamage({amount:30},t,w,{id:'probe'},g)!==30)errors.push(`${c.id}: reciprocal ignore`);
         count += 3;
       }
@@ -184,7 +211,7 @@ try {
       p.battle.game = g;
       const a=g.teams.P.field[0],t=g.teams.A.field[0],clock=g.teams.A.field[1];
       clock.timeHourDeg=0;clock.timeMinuteDeg=90;
-      a.attackMod=40;t.baseDefense=0;t.defenseMod=30;t.shield=0;t.hp=1000;t.maxHp=1000;
+      a.attackMod=40;t.defenseMod=30;t.shield=0;t.hp=1000;t.maxHp=1000;
       const preview=p.combat.damageRange(g,a,t,{amount:100,crit:0},{id:'probe'}).mean;
       const before=t.hp;
       p.combat.dealDamage(g,a,t,{amount:100,crit:0},{id:'probe'},true);

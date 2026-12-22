@@ -239,32 +239,44 @@ export function attackStatOf(unit) {
 }
 // Stored modifiers and continuous traits contribute to the same stat value.
 // Consumers choose whether changes apply once, before either stat is evaluated.
+/* 방어 특성(traitDefense). 카드 수치가 아니라 특성이므로, 특성이 멈추면 다른 특성처럼 함께 멈춘다. */
+export function traitDefenseOf(unit, g) {
+  return traitsActive(unit, g) ? Number(cardCapability(unit, "traitDefense", 0)) : 0;
+}
+/* 유닛 자신의 방어: 특성 + 쌓인 증감. 오라 같은 외부 효과는 combatStats가 더한다. */
+export function ownDefense(unit, g) {
+  return traitDefenseOf(unit, g) + Number(unit?.defenseMod || 0);
+}
+/* 방어를 쌓는 기술·특성의 상한(max)은 방어 특성까지 합친 값이다. 남은 만큼을 증감 상한으로 돌려준다. */
+export function defenseModCap(unit, max) {
+  return Number(max ?? 99) - Number(cardCapability(unit, "traitDefense", 0));
+}
 export function combatStats(g, unit, {
-  ignoreChanges = false,
+  ignoreStats = false,
   defenseModMultiplier = 1
 } = {}) {
-  const traitBound = cardHasCapability(unit, "baseDefenseTraitBound");
-  const baseDefense = traitBound && (ignoreChanges || !traitsActive(unit, g)) ? 0 : Number(unit.baseDefense || 0);
-  if (ignoreChanges) return {
+  /* 공방무시: 공격력·방어력을 모두 0으로 본다. 카드별 예외는 두지 않는다. */
+  if (ignoreStats) return {
     attack: 0,
-    defense: baseDefense,
-    baseDefense
+    defense: 0,
+    traitDefense: 0
   };
+  const traitDefense = traitDefenseOf(unit, g);
   const team = g && teamOf(g, unit);
   const aura = team ? Math.max(0, ...g.teams[team].field.filter(source => source && !source.dead && traitsActive(source, g)).map(source => Number(cardCapability(source, "defenseAura", 0)))) : 0;
   const penalty = unit.aromaDamagePenalty && !(traitsActive(unit, g) && card(unit).statDecreaseImmune) ? 10 : 0;
   return {
     attack: attackStatOf(unit),
-    /* baseDefense는 지금 실제로 적용 중인 기본 방어다. 특성이 정지돼 기본 방어가 빠진 경우에도 표시는 이 값을 기준으로 변화량을 계산한다. */
-    baseDefense,
-    defense: baseDefense + Number(unit.defenseMod || 0) * defenseModMultiplier + fragmentDefense(unit, g) + aura - penalty
+    /* 지금 실제로 적용 중인 방어 특성. 화면은 이 값을 기준으로 변화량을 계산한다. */
+    traitDefense,
+    defense: traitDefense + Number(unit.defenseMod || 0) * defenseModMultiplier + fragmentDefense(unit, g) + aura - penalty
   };
 }
 export function rawDamage(effect, actor, target, skill, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   let n = effect.amount,
     statIgnored = ignoresCombatStatChanges(actor, target, g);
   if (!effect.ignoreAttackMod) n += combatStats(g, actor, {
-    ignoreChanges: statIgnored
+    ignoreStats: statIgnored
   }).attack;
   if (effect.noShieldBonus && !actor.shield) n += effect.noShieldBonus;
   if (card(actor).noShieldAttackBonus && !actor.shield && traitsActive(actor, g)) n += card(actor).noShieldAttackBonus;
@@ -290,7 +302,7 @@ export function effectiveDefense(actor, target, effect, crit, g = state_engine_a
     cap = effect?.defCap ?? 999,
     modMultiplier = Number(effect?.defenseModMultiplier ?? 1);
   return Math.min(cap, combatStats(g, target, {
-    ignoreChanges: statIgnored,
+    ignoreStats: statIgnored,
     defenseModMultiplier: modMultiplier
   }).defense);
 }
@@ -374,13 +386,12 @@ export function clearOwnedField(g, u, reason = "전장을 떠남") {
 export function growDefenseOnAttack(g, u) {
   const grow = u && !u.dead && traitsActive(u, g) ? cardCapability(u, "defenseOnAttack", null) : null;
   if (!grow) return 0;
-  const old = u.defense,
-    room = Number(grow.max ?? 99) - Number(u.baseDefense || 0) - Number(u.defenseMod || 0),
+  const old = ownDefense(u, g),
+    room = defenseModCap(u, grow.max) - Number(u.defenseMod || 0),
     add = Math.max(0, Math.min(Number(grow.amount || 0), room));
   if (!add) return 0;
   u.defenseMod = Number(u.defenseMod || 0) + add;
-  u.defense = Number(u.baseDefense || 0) + u.defenseMod;
-  log(g, `${u.name} 특성 · ${grow.label || "방어 상승"}: 방어 ${old} → ${u.defense}.`);
+  log(g, `${u.name} 특성 · ${grow.label || "방어 상승"}: 방어 ${old} → ${ownDefense(u, g)}.`);
   return add;
 }
 /* 공격기 피해 묶음이 실제로 대상에게 닿았다(회피는 제외) */

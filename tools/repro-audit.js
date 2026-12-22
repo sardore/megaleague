@@ -16,7 +16,7 @@ const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors
 await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.Megaleague&&window.wellerFixture);
 const r=await page.evaluate(()=>{const M=Megaleague,out={};
  const mk=(p,a,seed='r')=>{const g=M.newGame(p,a,{mode:'ai',variance:false,seed});g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;for(const t of ['P','A'])for(const u of [...g.teams[t].field,...g.teams[t].bench])if(u)u.speedDelayTurns=0;return g;};
- const zero=t=>{t.defense=0;t.baseDefense=0;t.defenseMod=0;};
+ const zero=t=>{t.defenseMod=0;};
  // 1 도끼질: HP85 + HP보호막85, 110D
  {const g=mk(['axshrimp','mole','turtle','boar'],['boar','turtle','mole','hermit']);const u=g.teams.P.field[0],t=g.teams.A.field[0];zero(t);t.shield=0;t.hp=85;t.hpProtectionBarriers=[{amount:85,decayPerTurn:0}];u.energy=[{c:'R',a:3}];
   const ok=M.execute(g,'P',0,{type:'skill',skill:'axeChop',target:{team:'A',slot:0,uid:t.uid}});out.axeBarrier={ok,hp:t.hp,barrier:(t.hpProtectionBarriers||[]).reduce((n,b)=>n+b.amount,0),dead:t.dead};}

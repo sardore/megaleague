@@ -40,7 +40,7 @@ try{
  await check('triple throws three 30D orbs and each orb rolls its own 33% status',async page=>{
   const r=await page.evaluate(`(()=>{${setup}
    const eff=skill('triple').effects[0];const dmg=new Set();let freeze=0,para=0,def=0,orbs=0;
-   for(let n=0;n<400;n++){t.hp=t.maxHp=9999;t.shield=0;t.status={};t.defenseMod=0;t.defense=0;t.baseDefense=0;
+   for(let n=0;n<400;n++){t.hp=t.maxHp=9999;t.shield=0;t.status={};t.defenseMod=0;
      probe.effectApply(g,b,t,eff,skill('triple'),{team:'P',slot:0,sim:false,action:{}});
      dmg.add(9999-t.hp);orbs+=3;if(probe.energy.status(t,'freeze'))freeze++;if(probe.energy.status(t,'paralyze'))para++;if(t.defenseMod)def+=Math.round(-t.defenseMod/10);}
    return {dmg:[...dmg],freeze,para,def};})()`);

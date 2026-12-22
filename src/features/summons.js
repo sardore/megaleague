@@ -27,7 +27,6 @@ export function initializeFeaturesSummons() {
       grade: "소환물",
       maxHp: 60,
       maxEnergy: 4,
-      baseDefense: 0,
       traits: [],
       summonBehavior: "support",
       summonIcon: "🦜",
@@ -58,7 +57,6 @@ export function initializeFeaturesSummons() {
       grade: "소환물",
       maxHp: 120,
       maxEnergy: 4,
-      baseDefense: 0,
       traits: [],
       summonBehavior: "constrict",
       summonIcon: "🐍",
@@ -76,7 +74,6 @@ export function initializeFeaturesSummons() {
       grade: "소환물",
       maxHp: 160,
       maxEnergy: 4,
-      baseDefense: 0,
       traits: [],
       summonBehavior: "rage",
       summonIcon: "🐆",
@@ -126,7 +123,7 @@ export function makeSummon(g, t, owner, type) {
   u.name = def.name;
   u.hp = u.maxHp = def.maxHp;
   u.shield = 0;
-  u.baseDefense = u.defense = u.defenseMod = 0;
+  u.defenseMod = 0;
   u.energy = [];
   u.statuses = {};
   u.skillSeals = {};

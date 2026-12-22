@@ -60,15 +60,15 @@ try{
  await check('stat reset removes only positive attack/defense boosts and leaves debuffs and rage-free units alone',async page=>{
   const r=await page.evaluate(()=>{
     const g=zombieFixture(),a=g.teams.P.field[0],b=g.teams.P.field[1];
-    a.attackMod=35;a.defenseMod=10;a.defense=a.baseDefense+10;b.attackMod=-15;
+    a.attackMod=35;a.defenseMod=10;b.attackMod=-15;
     const ra=probe.zc.resetStatBoosts(g,a),rb=probe.zc.resetStatBoosts(g,b);
-    return{a:[a.attackMod,a.defenseMod,a.defense===a.baseDefense],ra,b:b.attackMod,rb};
+    return{a:[a.attackMod,a.defenseMod],ra,b:b.attackMod,rb};
   });
-  assert.deepEqual(r,{a:[0,0,true],ra:45,b:-15,rb:0});
+  assert.deepEqual(r,{a:[0,0],ra:45,b:-15,rb:0});
  });
  await check('field reset skill and single reset skill both go through the effect dispatcher',async page=>{
   const r=await page.evaluate(()=>{
-    const g=zombieFixture();for(const u of g.teams.P.field){u.attackMod=40;u.defenseMod=5;u.defense=u.baseDefense+5;}
+    const g=zombieFixture();for(const u of g.teams.P.field){u.attackMod=40;u.defenseMod=5;}
     const wight=probe.zc.spawnZombie(g,0,'zc_wight')||(()=>{g.teams.A.field[0].dead=true;return probe.zc.spawnZombie(g,0,'zc_wight');})();
     const sk=probe.card(wight).skills.find(s=>s.id==='zc_oblivion'),t=g.teams.P.field[0];
     probe.effectApply(g,wight,t,sk.effects[1],sk,{team:'A',slot:0,sim:true,action:{}});

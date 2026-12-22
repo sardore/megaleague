@@ -391,7 +391,6 @@ export function initializeEngineEntities() {
     name: "미공개 카드",
     grade: "?",
     maxHp: 190,
-    baseDefense: 0,
     maxEnergy: 4,
     tags: [],
     formGroup: null,
@@ -467,8 +466,7 @@ export function freshOnceUseState(c) {
 export function makeUnit(id, uid) {
   let __result;
   __makeUnitCore: {
-    const c = card(id),
-      baseDefense = c.baseDefense ?? 0;
+    const c = card(id);
     const u = {
       uid,
       entityId: uid,
@@ -480,9 +478,7 @@ export function makeUnit(id, uid) {
       turnEndHp: c.maxHp,
       maxHp: c.maxHp,
       shield: c.shield || 0,
-      baseDefense,
       defenseMod: 0,
-      defense: baseDefense,
       attackMod: 0,
       energy: [],
       beastEnergy: [],
