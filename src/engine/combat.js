@@ -890,6 +890,8 @@ export function applyCriticalAttack(g, actor, target, amount, skill, sim = false
     ...extra
   }, skill, sim);
 }
+/* 시뮬레이션의 난수 자리. 보통은 평균, 예상 피해(g.forecast)일 때는 가장 낮은 값과 높은 값을 쓴다. */
+export const simRoll = (g, low, mean, high) => g.forecast === "low" ? low : g.forecast === "high" ? high : mean;
 export function dealDamage(g, actor, target, effect, skill, sim = false) {
   const faultBoundary = !effect?._nestedDamageSequence;
   if (faultBoundary) actionFaultHit("damage-before");
@@ -906,7 +908,7 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
     if (actor.dead || target.dead) break;
     let base;
     if (effect.boostAmount) {
-      let boosted = sim ? effect.amount + (effect.boostAmount - effect.amount) * effect.boostChance : g.rng.next() < effect.boostChance;
+      let boosted = sim ? simRoll(g, effect.amount, effect.amount + (effect.boostAmount - effect.amount) * effect.boostChance, effect.boostAmount) : g.rng.next() < effect.boostChance;
       base = boosted === true ? effect.boostAmount : boosted === false ? effect.amount : boosted;
       let extras = rawDamage({
         ...effect,
@@ -930,11 +932,12 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
     } else base = rawDamage(effect, actor, target, skill, g);
     const chance = criticalChanceOf(actor, target, effect, g);
     const crit = !sim && (chance >= 1 || g.rng.next() < chance);
-    const pct = !g.variance || effect.ignoreVariance ? 100 : sim ? 83 : g.rng.int(66, 100);
+    const pct = !g.variance || effect.ignoreVariance ? 100 : sim ? simRoll(g, 66, 83, 100) : g.rng.int(66, 100);
     const roll = resolveRoll(g, actor, target, effect, base, pct, crit);
     let { rolled, defense: def, after } = roll;
     if (sim && chance > 0) {
-      after = after * (1 - chance) + resolveRoll(g, actor, target, effect, base, pct, true).after * chance;
+      const critWeight = simRoll(g, chance >= 1 ? 1 : 0, chance, 1);
+      after = after * (1 - critWeight) + resolveRoll(g, actor, target, effect, base, pct, true).after * critWeight;
       def = 0;
     }
     base = roll.base;
@@ -947,7 +950,7 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
     const hideReductionPending = target.hideHits > 0;
     if (hideReductionPending) after = Math.max(0, after - 30);
     after = applyAttackReductionAndImmunity(g, target, after);
-    if (sim && evadeChance > 0) after *= 1 - evadeChance;
+    if (sim && evadeChance > 0) after *= simRoll(g, 0, 1 - evadeChance, 1);
     after = state_engine_combat.DamageBatchOwner.finalReceived(g, target, after);
     let final = Math.round(after);
     const plan = planDamagePacket(g, target, final, effect);

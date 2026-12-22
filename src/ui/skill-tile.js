@@ -9,29 +9,14 @@ import { timeHyperReason } from "../features/timeora.js";
 import { normalizeGameNumberText } from "../presentation/audio.js";
 import { ELEMENTS } from "../presentation/skill-fx.js";
 import { skillFxFor } from "../presentation/skill-catalog.js";
+import { SKILL_ICONS } from "../presentation/skill-icons.js";
 import { combatInt } from "./battle-state.js";
 
-/* 원소 문양(24×24). f는 채움, s는 선, h는 안쪽 밝은 면. */
-const ICONS = {
-  fire: { f: "M12.6 2c.5 3.6-1.3 5.3-3 7.3C8 11.200 6 13 6 16a6 6 0 0 0 12 0c0-2.300-.9-4-2-5.600-.3 1.500-.9 2.300-1.900 2.800C15 9 14.800 5 12.600 2z", h: "M12.200 13.500c-1.500 1.500-2.500 2.500-2.500 4.200a2.400 2.400 0 0 0 4.800 0c0-1.700-1.300-2.500-2.300-4.200z" },
-  water: { f: "M12 2.500C9 7 5.500 10.800 5.500 15a6.500 6.500 0 0 0 13 0C18.500 10.800 15 7 12 2.500z", h: "M8.300 14.200c-.3 2.500 1 4.300 3.200 4.800-1.400-1.200-2-2.700-1.700-5z" },
-  ice: { s: "M12 2.500v19M3.800 7.200l16.400 9.600M20.200 7.200L3.800 16.800M9.300 3.800L12 6.500l2.700-2.700M9.300 20.200l2.700-2.700 2.700 2.700M3.700 10.900l3.700-1-1-3.700M20.300 13.100l-3.700 1 1 3.700M20.300 10.900l-3.700-1 1-3.700M3.700 13.100l3.700 1-1 3.700" },
-  bolt: { f: "M13.800 1.800L4.800 13.600h6L8.900 22.200l10.300-12.700h-6.300z" },
-  wind: { s: "M3 8.500h10.500a2.800 2.800 0 1 0-2.600-3.800M3 12.500h15a3 3 0 1 1-2.800 4.100M3 16.500h8a2.300 2.300 0 1 1-2.200 3" },
-  leaf: { f: "M20.500 3.200C11 3 4.500 7 4.500 13.500c0 1.700.5 3.200 1.300 4.300C8 13.500 11.300 10.600 15.500 9 11.600 11.600 8.700 15 7.100 19.400L5.800 21.800l1.700.5 1-2.300c7.500 1.300 12.300-5 12-16.800z" },
-  earth: { f: "M2 20.500L8.500 7l3.800 6.300L15.500 9 22 20.500z", h: "M8.500 7l-3 6.300 2.300-1 1.700 1.900 1.300-3.400z" },
-  poison: { f: "M12 2.500a7.800 7.800 0 0 0-7.800 7.800c0 3 1.500 5 3.600 6.200v3.200c0 .8.6 1.400 1.400 1.400h5.600c.8 0 1.400-.6 1.400-1.400v-3.200c2.100-1.200 3.600-3.200 3.600-6.200A7.800 7.800 0 0 0 12 2.500zM8.900 13.300a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm6.200 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM12 13.800l1.300 2.400h-2.600z" },
-  holy: { f: "M12 1.500l2.300 8.200 8.200 2.300-8.200 2.300L12 22.500l-2.300-8.200L1.500 12l8.200-2.300z" },
-  dark: { f: "M15.800 2.600a9.800 9.800 0 1 0 5.600 13.200A8.200 8.200 0 0 1 15.800 2.600z" },
-  blood: { f: "M3.500 5.500c5.500 2 11.500 2 17 0-.4 2.300-1.200 4-2.400 5.300L16.300 18l-2.600-6.200a13 13 0 0 1-3.400 0L7.700 18l-1.800-7.200C4.700 9.500 3.900 7.800 3.500 5.500z" },
-  candy: { f: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM6 10.300L2 7.200v9.600l4-3.100zM18 10.300l4-3.100v9.600l-4-3.100z", h: "M10 9.200c2.300.7 3.600 2.500 3.800 5.400 1.500-2.600.200-5.600-3.800-5.400z" },
-  sonic: { f: "M3 9.300v5.400h3.500l5 4.300V5l-5 4.300z", s: "M14.800 8.800a4.500 4.500 0 0 1 0 6.400M17.600 6a8.500 8.500 0 0 1 0 12" },
-  steel: { f: "M20.800 2.200l-1 5.600-9 9-2.600-2.600 9-9zM5.400 13.600l5 5-1.500 1.500-2-2-2.700 2.700a1.300 1.300 0 0 1-1.800-1.800L5.100 16.300l-1.200-1.200z" }
-};
-const iconHTML = element => {
-  const { f, s, h } = ICONS[element];
-  return `<span class="skill-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${f ? `<path d="${f}" fill="currentColor"/>` : ""}${s ? `<path d="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` : ""}${h ? `<path d="${h}" class="hi"/>` : ""}</svg></span>`;
-};
+const elementOf = sk => skillFxFor({ skillId: sk.id, kind: skillVisualKind(sk, sk.effects) }).element;
+export const skillColor = sk => ELEMENTS[sk ? elementOf(sk) : "steel"].c[1];
+/* 기술마다 다른 문양. 표에 없는 새 기술은 같은 원소의 대표 문양을 쓴다. */
+const FALLBACK = { fire: "foxStrike", water: "waterSplash", ice: "iceShot", bolt: "tackle", wind: "tailwind", leaf: "leafBlade", earth: "ram", poison: "poisonTail", holy: "holyLight", dark: "suppressedCurse", blood: "bloodSuck", candy: "sugarswamp", sonic: "shockwave", steel: "axeChop" };
+const iconHTML = (sk, element) => `<span class="skill-icon" aria-hidden="true"><svg><use href="./assets/media/skill-icons.svg#${SKILL_ICONS.has(sk.id) ? sk.id : FALLBACK[element]}"/></svg></span>`;
 
 /* 큰 숫자. 설명에 적힌 대표 수치만 쓰고, 식으로 정해지는 기술은 비워 둔다. */
 export function skillPower(u, sk, description = sk.desc) {
@@ -114,7 +99,7 @@ export function skillTile({ g, t, u, sk, cost: actualCost = null, usable, select
   const missing = usable ? new Set() : missingTokens(u, tokens, actor && (skillDefHasEffect(sk, "shatterLance") ? "rider" : "beast"));
   const description = normalizeGameNumberText(state_catalog_cards.EffectiveCardPresentationOwner.skill(u, sk).description || sk.desc || "");
   const power = skillPower(u, sk, description);
-  const element = skillFxFor({ skillId: sk.id, kind: skillVisualKind(sk, sk.effects) }).element;
+  const element = elementOf(sk);
   const [, main, light] = ELEMENTS[element].c;
   const button = document.createElement("button");
   button.type = "button";
@@ -126,9 +111,9 @@ export function skillTile({ g, t, u, sk, cost: actualCost = null, usable, select
   if (selected) button.setAttribute("aria-pressed", "true");
   const cost = fox ? `<span class="cost"><i class="pip any"></i><span class="cost-plus">또는</span><i class="pip any"></i><i class="pip any"></i></span>` : costHTML(tokens, missing, String(sk.cost || ""));
   const lock = usable ? "" : `<span class="skill-lock">${lockReason(g, t, u, sk, actor, tokens, missing)}</span>`;
-  button.innerHTML = `${iconHTML(element)}<b class="skill-name">${normalizeGameNumberText(sk.name) || "기술"}</b>`
+  button.innerHTML = `${iconHTML(sk, element)}<b class="skill-name">${normalizeGameNumberText(sk.name) || "기술"}</b>`
     + (power ? `<span class="skill-power ${power.kind}${power.text.length > 4 ? " long" : ""}">${power.text}</span>` : "")
-    + `<span class="skill-meta">${cost}${lock}</span><span class="tiny">${/^\d+D\.?$/.test(description) ? "" : description}</span>`;
+    + `<span class="skill-meta">${cost}${lock}</span><span class="tiny">${description.replace(/^\d+D\.\s*/, "")}</span>`;
   button.disabled = !usable;
   if (usable) button.onclick = onUse;
   return button;

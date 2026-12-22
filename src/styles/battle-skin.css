@@ -1,10 +1,11 @@
 /* 전투 화면 스킨: 평평한 면 + 얇은 선. 발광·타원·방사형 장식 없이 정보 위계만으로 보이게 한다.
    game.css 의 옛 층들이 !important 로 쌓여 있어 같은 강도로 마지막에 덮는다. */
 #game {
-  --bg:#0b0e14; --panel:#121721; --panel2:#171d29; --line:#222a37; --line2:#2e3848;
-  --text:#e9edf4; --muted:#8a96a8; --ally:#4ea6ff; --enemy:#ff5d63; --turn:#ffd04a; --target:#4ddc8e;
+  /* 노을 진 콜로세움의 그늘. 경기장 관중석과 같은 자주색 계열 */
+  --bg:#140d1c; --panel:#1f1530; --panel2:#2c1e40; --line:#3a2950; --line2:#51386b;
+  --text:#f6eff8; --muted:#ab9bbd; --ally:#4ea6ff; --enemy:#ff5d63; --turn:#ffd04a; --target:#4ddc8e;
 }
-body:has(#game.active) {background:#0b0e14 !important}
+body:has(#game.active) {background:#140d1c !important}
 #game .arena {gap:6px !important}
 
 /* 턴 순서 */
@@ -127,8 +128,16 @@ body.zombie-cave-active #game .stage-scene {display:none}
 
 /* 행동 패널 */
 #game #actions {
-  background:#0f131b !important;border:0 !important;border-top:1px solid var(--line2) !important;border-radius:0 !important;
-  box-shadow:0 -12px 24px #0b0e14 !important;
+  /* 경기장 앞 담장: 크림색 갓돌, 벽돌 두 줄, 그 아래가 그늘진 벽면 */
+  background:
+    linear-gradient(#ffe2ab,#d99a62) 0 0/100% 3px no-repeat,
+    linear-gradient(#0000 0 4px,#4a2536 4px 5px) 0 3px/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,#4a2536 0 1px,#0000 1px 24px) 0 3px/100% 5px no-repeat,
+    repeating-linear-gradient(90deg,#4a2536 0 1px,#0000 1px 24px) 12px 8px/100% 5px no-repeat,
+    linear-gradient(#a45c50,#7c4048) 0 3px/100% 10px no-repeat,
+    linear-gradient(#0a0512b0,#0000) 0 13px/100% 12px no-repeat,
+    linear-gradient(#33213f,#1d1229 70%) !important;
+  border:0 !important;border-radius:0 !important;padding-top:19px !important;box-shadow:0 -10px 20px #140d1c90 !important;
 }
 #game #actionTitle {display:block;color:var(--muted) !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.02em}
 #game #actionTitle::before {display:none}
@@ -144,7 +153,8 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game #actions #actionButtons button:not(:disabled):active {transform:translateY(1px)}
 #game #actions #actionButtons button:disabled {opacity:.4}
 #game #actions #actionButtons button[data-command] {display:flex;align-items:center;justify-content:center;gap:6px}
-#game #actions #actionButtons button[data-command=gather] {background:#13262c !important;border-color:#24505a !important;color:#bff3ff !important}
+#game #actions #actionButtons button[data-command=gather] {background:linear-gradient(#ffffff20,#fff0 50%),#1c5360 !important;border-color:#3d93a3 !important;color:#d9faff !important;box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 #0d2b35 !important}
+#game #actions #actionButtons button[data-command]:not(:disabled):active {transform:translateY(3px);box-shadow:none !important}
 #game #actions #actionButtons button[data-command=gather]::before {
   content:"";flex:none;width:10px;height:14px;background:#6fe3ff;clip-path:polygon(48% 0,98% 0,61% 39%,95% 39%,12% 100%,36% 55%,0 55%);
 }
@@ -152,18 +162,18 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game #actions #actionButtons button[data-command=dualPass] {background:transparent !important;color:var(--muted) !important;font-size:12px !important;font-weight:600 !important;min-height:38px !important}
 /* 기술 타일: 문양 · 이름 · 큰 수치 / 코스트 · 부족분 / 설명 */
 #game #actions #actionButtons button.skill-tile {
-  order:-1;display:grid !important;grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;column-gap:9px;row-gap:3px;align-items:center;
+  order:-1;display:grid !important;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;column-gap:9px;row-gap:3px;align-items:center;
   min-height:62px !important;padding:8px 10px 8px 9px !important;text-align:left !important;line-height:1.3;
-  background:linear-gradient(100deg,color-mix(in srgb,var(--el) 26%,#141a25) 0,color-mix(in srgb,var(--el) 9%,#161c28) 58%,#161c28 100%) !important;
-  border:1px solid color-mix(in srgb,var(--el) 48%,#263043) !important;border-radius:9px !important;
-  transition:filter .12s,transform .08s,border-color .12s;
+  background:linear-gradient(#ffffff17,#fff0 46%),linear-gradient(100deg,color-mix(in srgb,var(--el) 44%,#23162f) 0,color-mix(in srgb,var(--el) 17%,#2a1b39) 70%) !important;
+  border:1px solid color-mix(in srgb,var(--el) 62%,#3a2950) !important;border-radius:10px !important;
+  box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 color-mix(in srgb,var(--el) 38%,#120a1a) !important;
+  transition:filter .12s,transform .07s,box-shadow .07s,border-color .12s;
 }
-#game #actions #actionButtons button.skill-tile:not(:disabled):hover {filter:brightness(1.15);border-color:var(--el) !important}
-#game #actions #actionButtons button.skill-tile:not(:disabled):active {transform:scale(.98)}
-#game #actions #actionButtons button.skill-tile[aria-pressed=true] {border-color:var(--turn) !important;box-shadow:0 0 0 1px var(--turn) !important}
-.skill-tile .skill-icon {grid-row:1/3;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:#12161f;background:linear-gradient(160deg,var(--el-light),var(--el) 62%);box-shadow:inset 0 -2px 0 #0003}
-.skill-tile .skill-icon svg {width:22px;height:22px;display:block}
-.skill-tile .skill-icon .hi {fill:var(--el-light);opacity:.85}
+#game #actions #actionButtons button.skill-tile:not(:disabled):hover {filter:brightness(1.12);border-color:var(--el) !important;background:linear-gradient(#ffffff17,#fff0 46%),linear-gradient(100deg,color-mix(in srgb,var(--el) 44%,#23162f) 0,color-mix(in srgb,var(--el) 17%,#2a1b39) 70%) !important}
+#game #actions #actionButtons button.skill-tile:not(:disabled):active {transform:translateY(3px);box-shadow:inset 0 2px 5px #0007,0 0 0 #000 !important}
+#game #actions #actionButtons button.skill-tile[aria-pressed=true] {border-color:var(--turn) !important;box-shadow:inset 0 1px 0 #ffffff30,0 0 0 1px var(--turn),0 0 14px color-mix(in srgb,var(--el) 60%,transparent) !important}
+.skill-tile .skill-icon {grid-row:1/3;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--el) 78%,#fff),var(--el) 45%,color-mix(in srgb,var(--el) 58%,#120a1a));box-shadow:inset 0 0 0 1px #ffffff38,inset 0 -3px 5px #0004,0 1px 2px #0007}
+.skill-tile .skill-icon svg {width:30px;height:30px;display:block;fill:#fffdf5;filter:drop-shadow(0 1px 1px #000a)}
 .skill-tile .skill-name {font-size:14px;font-weight:800;color:var(--text);line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
 .skill-tile .skill-power {font-size:19px;font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .skill-tile .skill-power.skill-power.long {font-size:14px}
@@ -177,10 +187,10 @@ body.zombie-cave-active #game .stage-scene {display:none}
 .skill-tile .cost-plus {margin:0 2px}
 .skill-tile .skill-lock {margin-left:auto;flex:none;color:#ffc46b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skill-tile .tiny {
-  grid-column:1/-1;align-self:start;font-size:11px;font-weight:500;line-height:1.4;color:#a3aec0;
+  grid-column:1/-1;align-self:start;font-size:12px;font-weight:500;line-height:1.4;color:#d0c3dc;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
-#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#12171f !important;border-color:#232b38 !important}
+#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#1a1124 !important;border-color:#35264a !important;box-shadow:none !important}
 .skill-tile:disabled :is(.skill-icon,.skill-name,.skill-power,.tiny) {opacity:.5}
 .skill-tile:disabled .skill-icon {filter:saturate(.45)}
 .skill-tile .pip.miss {background:transparent;border:1.5px dashed #6d7889}
@@ -201,8 +211,9 @@ body.zombie-cave-active #game .stage-scene {display:none}
 @media (max-width:900px) {
   .skill-tile .skill-name {font-size:13px;letter-spacing:-.05em}
   .skill-tile .skill-power {font-size:17px}
-  #game #actions #actionButtons button.skill-tile {grid-template-columns:30px minmax(0,1fr) auto;column-gap:7px}
-  .skill-tile .skill-icon {width:30px;height:30px}
+  #game #actions #actionButtons button.skill-tile {grid-template-columns:34px minmax(0,1fr) auto;column-gap:7px}
+  .skill-tile .skill-icon {width:34px;height:34px}
+  .skill-tile .skill-icon svg {width:27px;height:27px}
   #game #actions #actionButtons:has(.skill-tile) > button[data-command] {padding-inline:4px !important;white-space:nowrap}
   #game #actions #actionButtons {max-height:none !important;overflow:visible !important}
   /* 셋부터는 설명을 접는다. 전문은 캐릭터를 눌러 나오는 설명창에 있다 */
@@ -234,12 +245,32 @@ body.zombie-cave-active #game .stage-scene {display:none}
 .pip.WorB {background:linear-gradient(135deg,var(--w,#eef1f5) 50%,var(--b,#3d73ff) 50%)}
 .pip.RorB {background:linear-gradient(135deg,var(--r,#e5484d) 50%,var(--b,#3d73ff) 50%)}
 
+/* 예상 피해: 확실히 깎일 만큼은 진하게, 난수에 달린 만큼은 빗금 */
+.forecast-bar {position:absolute;top:0;bottom:0;z-index:1;pointer-events:none}
+.forecast-bar.sure {background:#fff;animation:forecast-blink .55s ease-in-out infinite alternate}
+.forecast-bar.maybe {background:repeating-linear-gradient(115deg,#fffc 0 3px,#fff3 3px 7px)}
+#game .hp-bar .unit-bar-value {z-index:2}
+@keyframes forecast-blink {from {opacity:.95} to {opacity:.5}}
+.forecast-chip {position:absolute;left:50%;top:58%;z-index:7;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;white-space:nowrap;
+  font-size:24px;font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;-webkit-text-stroke:5px #2a0f1d;paint-order:stroke fill;filter:drop-shadow(0 2px 2px #0008)}
+.forecast-chip b {margin-top:4px;font-size:13px;color:#ffd04a}
+.forecast-chip.kill {color:#ffd04a;font-size:28px}
+
+/* 기술을 고른 캐릭터는 몸을 낮추고 원소빛을 두른다 */
+#game .field-card.skill-ready .unit-actor {animation:skill-ready .62s ease-in-out infinite alternate}
+#game .side .slot .field-card.skill-ready .unit-stage::before {width:150px;height:34px;background:radial-gradient(closest-side,color-mix(in srgb,var(--el) 85%,#fff),color-mix(in srgb,var(--el) 60%,transparent) 55%,transparent) !important}
+@keyframes skill-ready {from {transform:scale(1.03,.97)} to {transform:translateY(3px) scale(1.09,.91)}}
+.energy-flight {position:fixed;z-index:9000;width:12px;height:12px;border:1px solid;border-radius:2px;rotate:45deg;pointer-events:none;filter:drop-shadow(0 0 6px #fff)}
+.skill-flash {position:fixed;z-index:8999;pointer-events:none;border-radius:10px;border:2px solid #fff;background:color-mix(in srgb,var(--el) 45%,#fff8);opacity:0}
+@media (prefers-reduced-motion:reduce) {.forecast-bar.sure,#game .field-card.skill-ready .unit-actor {animation:none}}
+
 /* 로그: 내 차례엔 마지막 한두 줄, 기다리는 동안엔 남는 자리를 채운다 */
 @media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
   #game #logPanel:not(.log-open) {max-height:none;align-items:stretch;padding:0 9px !important;border-width:0 !important}
   #game #logPanel:not(.log-open) .side-head {align-self:flex-start}
+  #game #logPanel#logPanel:not(.log-open) {border:0 !important}
   #logPanel:not(.log-open) #recentLog {display:flex;flex-direction:column;justify-content:flex-end;max-height:none;overflow:hidden;gap:2px;padding-bottom:5px;-webkit-mask:linear-gradient(transparent,#000 22px);mask:linear-gradient(transparent,#000 22px)}
-  #recentLog div {flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#8d9bb0}
+  #recentLog div {flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b3a4c4}
   #recentLog div:last-child {color:var(--text)}
 }
 #game #logPanel:not(.log-open) {background:var(--panel) !important;border:1px solid var(--line) !important;border-radius:6px !important}

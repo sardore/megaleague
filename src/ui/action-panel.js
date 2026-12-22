@@ -20,6 +20,8 @@ import { afterAction, playerGather, scheduleAI, startBattle } from "./action-cho
 import { costPipsHTML, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { state_ui_deck } from "./deck.js";
 import { actionButton, openSwitchPayment } from "./payment.js";
+import { clearForecast, showForecast } from "./damage-forecast.js";
+import { skillPressed } from "./skill-feedback.js";
 import { skillTile } from "./skill-tile.js";
 import { state_ui_results } from "./results.js";
 import { state_ui_setup } from "./setup.js";
@@ -417,12 +419,22 @@ export function renderBaseActions(viewModel = null) {
     const candidates = groups.get(sk.id),
       memory = skillDefHasTag(sk, "copy"),
       usable = memory ? !u.memoryUsed && !u.skillSeals?.[sk.id] && !status(u, "freeze") && !status(u, "skillSeal") && memoryOptions(g, t, u).length > 0 : !!candidates;
-    box.appendChild(skillTile({
+    const use = memory ? () => { if (!state_features_dragon_memory.dmPendingFlow) openDragonMemoryMenu(); } : () => chooseOrExecute(candidates, sk.target === "enemySlot"),
+      tile = skillTile({
       g, t, u, sk, usable,
       cost: skillDefHasRuntimeKind(sk, "dynamicDefenseSmash") && candidates ? candidates.map(a => a.costOverride).sort((x, y) => x.length - y.length)[0] : null,
       selected: !!pendingId && pendingId === sk.id,
-      onUse: memory ? () => { if (!state_features_dragon_memory.dmPendingFlow) openDragonMemoryMenu(); } : () => chooseOrExecute(candidates, sk.target === "enemySlot")
-    }));
+      onUse: () => {
+        skillPressed(g, u.uid, tile, tile.querySelectorAll(".cost .pip").length);
+        use();
+      }
+    });
+    if (candidates && !pendingId) {
+      // 마우스는 올리기만 해도, 손가락은 누르고 있는 동안 예상 피해를 보여 준다.
+      tile.onpointerenter = tile.onpointerdown = () => showForecast(g, t, s, candidates);
+      tile.onpointerleave = tile.onpointercancel = clearForecast;
+    }
+    box.appendChild(tile);
   }
   const moves = acts.filter(a => ["gather", "switch", "dualPass"].includes(a.type));
   box.dataset.moves = moves.length;

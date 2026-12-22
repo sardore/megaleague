@@ -14,7 +14,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat } from "./combat.js";
+import { activeIruma, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
@@ -1104,7 +1104,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
     case "randomMultiHit":
       {
         const range = state_catalog_cards.PlusStarModifierOwner.hitRange(actor, skill) || (Array.isArray(e.hitRange) ? e.hitRange : [1, 1]);
-        const hits = ctx.sim ? Math.round((range[0] + range[1]) / 2) : g.rng.int(range[0], range[1]);
+        const hits = ctx.sim ? simRoll(g, range[0], Math.round((range[0] + range[1]) / 2), range[1]) : g.rng.int(range[0], range[1]);
         if (skill?.vfxTheme === "leafBlade") {
           const actionIdentity = ctx.action?.actionId || ctx.action?.commandId || `${g.battleId || g.matchId || "battle"}:${g.turnSerial}:${actor.uid}:${skill?.id || "randomMultiHit"}:${target?.uid || "none"}`;
           queueVisual(g, {
@@ -1237,7 +1237,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
       {
         const lo = Math.max(1, Math.floor(Number(e.minMultiplier ?? 1))),
           hi = Math.max(lo, Math.floor(Number(e.maxMultiplier ?? lo))),
-          multiplier = ctx.sim ? (lo + hi) / 2 : g.rng.int(lo, hi),
+          multiplier = ctx.sim ? simRoll(g, lo, (lo + hi) / 2, hi) : g.rng.int(lo, hi),
           amount = Number(e.amount || 0) * multiplier;
         log(g, `${actor.name}: ${skill?.name || "기술"} 배수 ×${multiplier} → ${amount}D.`);
         return dealDamage(g, actor, target, {

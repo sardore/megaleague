@@ -1,0 +1,33 @@
+// 기술 문양 만들기: node tools/build-skill-icons.js <@iconify-json/game-icons/icons.json 경로>
+// 문양은 Game Icons(https://game-icons.net, CC BY 3.0). 만든이는 docs/ICON_CREDITS.md 에 적는다.
+import fs from 'node:fs/promises';
+const pick = `sandstorm=sandstorm hide=sands-of-time tackle=eel whip=electric-whip shot=broadhead-arrow pierce=supersonic-arrow ram=boulder-dash quake=earth-crack
+twin=praying-mantis bite=fangs shatter=broken-shield spark=unlit-bomb blast=mine-explosion bash=turtle-shell brace=shield-reflect bump=shield-bash spores=mushroom-gills
+needle=wasp-sting honey=honey-jar peck=triple-beak pass=feather cinder=fox-head mud=snail paint=lizard-tongue wash=paint-brush drizzle=raining drain=heavy-lightning
+mark=claw-slashes dive=eagle-head waterbarrage=water-gun earthquake=quake-stomp eruption=volcano mysticBurst=star-swirl huveEarthquake=mountains smackdown=falling-boulder
+tailwind=wind-hole leafBlade=leaf-swirl sugarswamp=wrapped-sweet shift=life-in-the-balance liferain=heart-drop iceRoar=polar-bear rampage=rhinoceros-horn shatterLance=ice-spear
+bloomingLife=lotus-flower deepTornado=whirlpool-shuriken maul=sharp-lips firstGuard=shield-echoes silverSmash=mailed-fist dragonMemory=dragon-spiral holyFlame=candle-flame
+lunaShard=moon horizonSun=sunrise horizonMoon=evil-moon flameWing=feathered-wing firestorm=fire-ring charge=shrimp lifeBurst=heart-plus firstBurst=holy-oak lightCandelabra=candlebright
+grandField=field zigzagExcavate=drill hurricaneDive=tornado cottonHeal=cotton-flower suctionPad=suckered-tentacle eternaHeal=transfuse unseal=unlocking groundZero=mushroom-cloud
+dustWave=dust-cloud abyssCannon=ion-cannon-blast abyssVortex=magic-swirl vineWhip=vine-whip summonToucan=toucan summonAnaconda=snake summonJaguar=saber-toothed-cat-head
+jetskiBoost=fast-arrow waterBite=shark-bite jetskiDive=pool-dive waterSplash=water-splash whirlpool=wave-crest waveRideAqua=big-wave aquaTornado=pentarrows-tornado toweringSplash=waterfall
+galeSlash=quick-slash galeGlide=curly-wing poisonTail=scorpion-tail axeChop=battle-axe captainSurf=wave-surfer iceWing=fluffy-wing freezeBeam=frozen-arrow bloodSuck=neck-bite shuviGlide=evil-bat
+wingCutter=wing-cloak plunderAmbush=robber-hand iceShot=ice-bolt catapult=catapult steamHeater=steam-blast boltWeb=spider-web bubbleBeam=bubbles parasiteBloom=sunflower holyLight=sunbeams
+megaGlide=liberty-wing bodyTackle=shield-impact wave=life-buoy tornadoSplash=splashy-stream shockwave=sonic-boom guard=thorny-vine triple=triple-scratches whirl=shark-fin dragonRush=dragon-head
+dig=dig-dug sandWind=wind-slap sandWall=stone-wall sandQuake=castle-ruins snowBreath=snowing frostbind=frozen-block pressDown=weight-crush parasiteBerry=berry-bush berryShield=cherry
+knightWingCutter=winged-sword reversalSword=sword-clash birdStrike=crow-dive pincerSlam=crab-claw seize=robot-grab flameMoth=torch wingDust=candle-light tongueWhip=tongue stakeDrive=stake-hammer
+roundKick=high-kick armsBlade=energy-sword voltageBurst=lightning-storm foxStrike=fireball shiningWind=windy-stripes aromaField=flowers multiArrow=striking-arrows lastGift=present
+suppressedCurse=cursed-star graveDown=tombstone slashClaw=wolverine-claws displosion=bright-explosion timeRecall=backward-time hyperClock=clockwork`;
+const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
+const out = {}, credit = {}, missing = [];
+for (const pair of pick.split(/\s+/)) {
+  const [skill, name] = pair.split('='), icon = icons[name] || icons[aliases[name]?.parent];
+  const paths = icon && [...icon.body.matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
+  if (!paths?.length) { missing.push(pair); continue; }
+  out[skill] = paths.join(''); credit[name] = true;
+}
+if (missing.length) throw new Error('없는 문양: ' + missing.join(' '));
+await fs.writeFile('assets/media/skill-icons.svg', '<svg xmlns="http://www.w3.org/2000/svg"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-skill-icons.js -->\n' + Object.entries(out).map(([id, d]) => `<symbol id="${id}" viewBox="0 0 512 512"><path d="${d}"/></symbol>`).join('\n') + '\n</svg>\n');
+await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICONS = new Set("' + Object.keys(out).join(' ') + '".split(" "));\n');
+await fs.writeFile('docs/ICON_CREDITS.md', `# 기술 문양 출처\n\n기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n`);
+console.log(Object.keys(out).length, '개', JSON.stringify(out).length, 'bytes');

@@ -7,11 +7,14 @@ export const state_ui_setup = {
 import { state_catalog_cards } from "../catalog/cards.js";
 import { isForcedRuleAction, legalActions, prepareCurrentTurn, unitAt } from "../engine/actions.js";
 import { aliveUnits, costGap, parseCost } from "../engine/energy.js";
-import { RNG, makeUnit, rebindPlusStarChoice, resolvePlusStarChoice, skillDefHasTag, state_engine_entities } from "../engine/entities.js";
+import { RNG, makeUnit, rebindPlusStarChoice, resolvePlusStarChoice, skillDefHasTag, state_engine_entities, skillOf } from "../engine/entities.js";
 import { zombieCaveSlotInfo } from "../features/zombie-cave.js";
 import { showEnd } from "../online/connection.js";
 import { playVisuals } from "../presentation/animations.js";
 import { battlefieldCardForUid } from "../presentation/coordinates.js";
+import { showForecast } from "./damage-forecast.js";
+import { markReady } from "./skill-feedback.js";
+import { skillColor } from "./skill-tile.js";
 import { systems } from "../runtime/systems.js";
 import { playerChooseTarget } from "./action-choices.js";
 import { state_ui_action_panel } from "./action-panel.js";
@@ -537,6 +540,10 @@ export function renderBattleBoard() {
         e.classList.add("targetable");
         e.onclick = () => playerChooseTarget(tar);
       }
+    }
+    if (inputProjection.canAct) {
+      showForecast(state_ui_battle_state.game, ct, cs, state_ui_battle_state.pendingSkill.actions);
+      markReady(state_ui_battle_state.game, activeEntityId, skillColor(skillOf(cu, state_ui_battle_state.pendingSkill.actions[0]?.skill)));
     }
   }
   renderLog();
