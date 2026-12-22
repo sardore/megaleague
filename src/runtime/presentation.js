@@ -16,7 +16,6 @@ import { state_online_lobby } from "../online/lobby.js";
 import { state_online_session } from "../online/session.js";
 import { state_online_sync } from "../online/sync.js";
 import { state_online_transport } from "../online/transport.js";
-import { state_presentation_animations } from "../presentation/animations.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { state_runtime_config } from "./config.js";
 import { state_runtime_entities } from "./entities.js";
@@ -380,8 +379,6 @@ export function initializeRuntimePresentation() {
     VfxCoordinateOwner: state_presentation_coordinates.VfxCoordinateOwner,
     DamagePresentationAnchorOwner: state_presentation_coordinates.DamagePresentationAnchorOwner,
     CombatStatPresentationOwner: state_ui_battle_state.CombatStatPresentationOwner,
-    HorizonStrikeSequenceOwner: state_presentation_animations.HorizonStrikeSequenceOwner,
-    DynamicSkillVfxPresentationOwner: state_presentation_animations.DynamicSkillVfxPresentationOwner,
     PlusStarInteractionOwner: state_engine_entities.PlusStarInteractionOwner,
     PlusStarBannerPresentationOwner: state_engine_entities.PlusStarBannerPresentationOwner,
     ResultContributionPresentationOwner: state_ui_results.ResultContributionPresentationOwner,

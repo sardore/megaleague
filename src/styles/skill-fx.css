@@ -1,114 +1,24 @@
-/* Keep the anchor stationary. Only the artwork travels or rotates. */
-.arena > .ml-fx {
-  position:absolute; z-index:80; left:var(--fx-x); top:var(--fx-y);
-  pointer-events:none; user-select:none; color:var(--tone);
-  width:0; height:0; overflow:visible;
+/* 이펙트 캔버스와 기술 이름. 이펙트 그림 자체는 presentation/vfx-canvas.js 가 그린다. */
+.arena > .vfx-canvas {position:absolute;left:0;top:0;z-index:80;pointer-events:none}
+.arena > .skill-title {
+  position:absolute;left:clamp(90px,var(--fx-x),calc(100% - 90px));top:var(--fx-y);z-index:90;pointer-events:none;white-space:nowrap;
+  font-size:clamp(23px,2.3vw,32px);font-weight:900;letter-spacing:-.03em;line-height:1;
+  color:#fff;paint-order:stroke fill;-webkit-text-stroke:6px var(--ink);text-shadow:0 3px 0 var(--tone),0 6px 12px #0009;
+  animation:skill-title .95s both;
 }
-.ml-fx::before,.ml-fx::after {content:"";position:absolute;box-sizing:border-box}
-.arena > .ml-caption {
-  width:max-content; max-width:min(168px,38vw); height:auto; z-index:86;
-  padding:5px 13px; text-align:center; border-left:3px solid var(--tone);
-  background:linear-gradient(100deg,#080f20fa 60%,#0a1523d9);
-  color:white; font-size:clamp(12px,1.1vw,16px); font-weight:900;
-  box-shadow:0 2px 0 var(--tone),0 6px 14px #01051188;
-  animation:ml-title .86s both;
-}
-@keyframes ml-title {
-  0% {opacity:0;transform:translate(-66%,-48px)}
-  18%,72% {opacity:1;transform:translate(-50%,-56px)}
-  100% {opacity:0;transform:translate(-43%,-64px)}
-}
-.ml-focus::before,.ml-focus::after {
-  inset:-44px; border-radius:50%; border:2px solid;
-  background:repeating-conic-gradient(currentColor 0 2deg, transparent 2deg 30deg);
-  mask:radial-gradient(transparent 57%,#000 58%);
-  animation:ml-focus .38s ease-out both;
-}
-.ml-focus::after {inset:-28px; border:3px dashed white; animation-direction:reverse}
-@keyframes ml-focus {
-  0% {opacity:0;transform:scale(1.6)}
-  36% {opacity:1}
-  100% {opacity:0;transform:scale(.2) rotate(100deg)}
-}
-.ml-bolt {animation:ml-flight calc(var(--contact) - 90ms) 90ms cubic-bezier(.4,0,.75,.62) both}
-.ml-bolt::before {
-  right:0;top:-6px;width:85px;height:12px;transform-origin:right;
-  transform:rotate(var(--angle)); background:linear-gradient(90deg,transparent,currentColor 66%,white);
-  clip-path:polygon(0 50%,86% 0,100% 50%,86% 100%);
-}
-.ml-bolt::after {
-  inset:-7px; border-radius:50%; background:white;
-  box-shadow:0 0 6px 3px #fff,0 0 14px 7px currentColor;
-}
-.ml-bolt[data-kind=magic]::after {inset:-11px;border:4px double currentColor;border-radius:25%;transform:rotate(45deg)}
-@keyframes ml-flight {
-  from {opacity:0;transform:scale(.2)}
-  15% {opacity:1}
-  99% {opacity:1}
-  to {opacity:0;transform:translate(var(--dx),var(--dy))}
-}
-.ml-burst::before,.ml-burst::after {
-  inset:-48px; border-radius:50%; border:3px solid;
-  box-shadow:inset 0 0 12px currentColor,0 0 9px currentColor;
-  animation:ml-wave .46s var(--contact) cubic-bezier(.1,.6,.2,1) both;
-}
-.ml-burst::after {
-  border:0; box-shadow:none; background:radial-gradient(white 4%,currentColor 25%,transparent 68%);
-  animation-duration:.29s;
-}
-.ml-burst[data-kind=impact]::after {
-  inset:-77px;
-  clip-path:polygon(0 40%,39% 39%,26% 1%,50% 31%,74% 0,59% 38%,100% 30%,68% 54%,95% 80%,58% 65%,47% 100%,40% 64%,0 82%,30% 53%);
-}
-.ml-burst[data-kind=shield]::before {border-radius:16%;border-style:double;border-width:6px}
-.ml-burst[data-kind=status]::before {border-style:dashed}
-@keyframes ml-wave {
-  from {opacity:1;transform:scale(.15)}
-  to {opacity:0;transform:scale(1.62)}
-}
-.ml-burst i {
-  position:absolute;left:-6px;top:-1px;width:12px;height:2px;
-  background:#fff;box-shadow:0 0 5px 1px currentColor;
-  animation:ml-shard .47s var(--contact) cubic-bezier(.15,.7,.22,1) both;
-}
-@keyframes ml-shard {
-  from {opacity:0; transform:rotate(var(--angle)) translateX(6px)}
-  16% {opacity:1}
-  to {opacity:0;transform:rotate(var(--angle)) translateX(var(--reach)) scaleX(.25)}
-}
-.ml-cut::before,.ml-cut::after {
-  inset:-9px -84px; background:linear-gradient(transparent,currentColor 28%,white 50%,currentColor 72%,transparent);
-  clip-path:polygon(0 75%,32% 15%,100% 28%,37% 78%);
-  --tilt:-34deg;animation:ml-cut .33s var(--contact) ease-out both;
-}
-.ml-cut::after {--tilt:26deg; animation-delay:calc(var(--contact) + 65ms)}
-@keyframes ml-cut {
-  from {opacity:0;transform:rotate(var(--tilt)) translateX(-32px) scaleX(.1)}
-  24% {opacity:1;transform:rotate(var(--tilt))}
-  to {opacity:0;transform:rotate(var(--tilt)) translateX(24px) scaleY(.1)}
-}
-.ml-sigil::before {
-  inset:-20px;background:white; animation:ml-rise .68s var(--contact) both;
-  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
-}
-.ml-sigil[data-kind=heal]::before {clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
-.ml-sigil[data-kind=shield]::before {clip-path:polygon(50% 0,93% 15%,88% 66%,50% 100%,12% 66%,7% 15%,50% 0,50% 16%,22% 26%,27% 60%,50% 81%,73% 60%,78% 26%,50% 16%)}
-.ml-sigil[data-kind=energy]::before {clip-path:polygon(52% 0,85% 0,58% 41%,88% 41%,23% 100%,40% 57%,10% 57%)}
-@keyframes ml-rise {
-  from {opacity:0;transform:scale(.4)}
-  28% {opacity:1;transform:scale(1.1)}
-  to {opacity:0;transform:translateY(-38px)}
+@keyframes skill-title {
+  0% {opacity:0;transform:translate(-50%,-50%) scale(1.9)}
+  13% {opacity:1;transform:translate(-50%,-50%) scale(.94)}
+  21%,74% {opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100% {opacity:0;transform:translate(-50%,-95%) scale(1)}
 }
 .damage-popup-layer > .float-num {
-  font-size:clamp(24px,2.5vw,36px); font-variant-numeric:tabular-nums;
-  color:#fff4db; paint-order:stroke fill; -webkit-text-stroke:4px #341327;
-  text-shadow:0 3px #bd2942,0 5px 9px #100719;
+  font-size:clamp(24px,2.5vw,36px);font-variant-numeric:tabular-nums;
+  color:#fff4db;paint-order:stroke fill;-webkit-text-stroke:5px #341327;text-shadow:0 3px #bd2942,0 5px 9px #100719;
 }
 @media (prefers-reduced-motion:reduce) {
-  .arena > .ml-caption {transform:translate(-50%,-52px);animation:none}
-  .ml-sigil::before,.ml-burst::before {animation:ml-fade .44s var(--contact) forwards;opacity:0}
-  .ml-burst::after {display:none}
+  .arena > .skill-title {animation:ml-fade .95s both}
   .damage-popup-layer > .float-num {transform:translate(-50%,0);animation:ml-fade .7s both}
-  .arena .card:is(.hit-flash,.heal-flash) {animation:none}
+  .arena .card.heal-flash {animation:none}
 }
 @keyframes ml-fade {from {opacity:1} to {opacity:0}}

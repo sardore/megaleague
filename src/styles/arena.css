@@ -142,7 +142,7 @@ body:has(#setup.active) {background:radial-gradient(ellipse at 66% 0,#213158,tra
 }
 @media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
   #game .side .slot .field-card .unit-stage {min-height:clamp(120px,calc(30dvh - 100px),200px)!important}
-  #game .side .slot .field-card .char-emoji {height:clamp(92px,14dvh,128px)!important;font-size:clamp(70px,21vw,100px)!important}
+  #game .side .slot .field-card .char-emoji {height:auto!important;font-size:clamp(78px,26vw,118px)!important}
   #game .side .bench .battle-unit-card.bench-card .unit-bar.hp-bar {height:12px!important}
   #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px!important}
 }

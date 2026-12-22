@@ -1,3 +1,4 @@
+import { syncStageScene } from "../presentation/stage-scene.js";
 import { state_runtime_presentation } from "../runtime/presentation.js";
 import { state_runtime_state } from "../runtime/state.js";
 import { paintChoiceTarget } from "./interactions.js";
@@ -35,6 +36,7 @@ export function render() {
   try {
     syncGrandFieldBackground(current);
     renderBattleBoard();
+    syncStageScene();
     renderSummonZones();
     renderAromaField();
     scrubUserFacingUndefined();

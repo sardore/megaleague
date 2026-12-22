@@ -15,7 +15,7 @@ import { copiedSkillAllowed, openDragonMemoryMenu } from "./elixian.js";
 import { normalizeGameNumberText } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { state_ui_battle_state } from "../ui/battle-state.js";
+import { costPipsHTML, state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_deck } from "../ui/deck.js";
 import { dispatchPlayerSkill } from "../ui/payment.js";
 import { state_ui_targeting } from "../ui/targeting.js";
@@ -195,7 +195,7 @@ export function decorateDragonMemoryActions(viewModel = null) {
   if (!!firstSkillByTag(actor, "copy") && !actor.dead && !actor.skillSeals?.[skillIdByTag(actor, "copy")] && !status(actor, "freeze") && !status(actor, "skillSeal") && dmLocalTurn(state_ui_battle_state.game, t) && memoryOptions(state_ui_battle_state.game, t, actor).length) {
     const button = document.createElement("button");
     button.className = "skillbtn dragon-memory-main-button";
-    button.innerHTML = `<b>드래곤메모리</b> <span class="cost">0</span><br><span class="tiny">후열에 있는 드래곤의 기술을 복사한다.</span>`;
+    button.innerHTML = `<span class="skill-heading"><b>드래곤메모리</b>${costPipsHTML("")}</span><br><span class="tiny">후열에 있는 드래곤의 기술을 복사한다.</span>`;
     button.onclick = () => {
       if (!state_ui_battle_state.busy && !state_features_dragon_memory.dmPendingFlow) openDragonMemoryMenu();
     };

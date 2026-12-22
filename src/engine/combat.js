@@ -481,6 +481,7 @@ export function queueSkillVisual(g, actor, target, skill, effects = []) {
   }
   if (typeof state_ui_battle_state.game === "undefined" || g !== state_ui_battle_state.game || !actor || !skill) return;
   if (["lifeRain", "horizonStrike", "lunaShard", "leafBlade", "orbVolley", "startSequence", 'suppressedCurse', 'graveDown'].some(type => skillDefHasEffect(skill, type))) return;
+  if (skill.vfxTheme === 'leafBlade') return; // 날 수가 정해진 뒤 effects.js가 따로 보낸다
   if (skill.vfxTheme) {
     state_ui_battle_state.visualEvents.push({
       type: "marineSkillFx",
@@ -488,6 +489,7 @@ export function queueSkillVisual(g, actor, target, skill, effects = []) {
       targetUid: target?.uid || null,
       theme: skill.vfxTheme,
       phase: "cast",
+      skillId: skill.id,
       skillName: skill.name
     });
     return;
@@ -507,6 +509,7 @@ export function queueSkillVisual(g, actor, target, skill, effects = []) {
     type: "skillFx",
     uid: actor.uid,
     targetUid: target?.uid || null,
+    skillId: skill.id,
     skillName: skill.name,
     kind
   });

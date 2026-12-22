@@ -40,39 +40,15 @@
   72% {transform:translate(-2px,1px)}
 }
 
-#game .card.hit-heavy {animation:ml-knock .42s cubic-bezier(.2,.8,.3,1)}
-#game .card.hit-heavy .char-emoji {animation:ml-blink .42s steps(1)}
-@keyframes ml-knock {
-  0% {transform:translate(0,0) scale(1)}
-  14% {transform:translate(-9px,3px) scale(.95,1.04)}
-  32% {transform:translate(6px,-2px) scale(1.03,.98)}
-  52% {transform:translate(-3px,0) scale(1)}
-  100% {transform:translate(0,0)}
-}
-@keyframes ml-blink {
-  0% {filter:brightness(3) saturate(0)}
-  18% {filter:brightness(.6) sepia(1) hue-rotate(-40deg) saturate(4)}
-  40%,100% {filter:none}
-}
-
-#game .card.ml-lunge {animation:ml-lunge .52s cubic-bezier(.3,.7,.2,1);z-index:5}
-@keyframes ml-lunge {
-  0% {transform:translate(0,0)}
-  22% {transform:translate(calc(var(--lunge-x,0px) * -.35),calc(var(--lunge-y,0px) * -.35)) scale(.97)}
-  44% {transform:translate(var(--lunge-x,0px),var(--lunge-y,0px)) scale(1.06)}
-  100% {transform:translate(0,0) scale(1)}
-}
-
-.unit-bar.hp-bar .hp-trail {position:absolute;left:0;top:0;bottom:0;z-index:0;border-radius:inherit;pointer-events:none;
-  width:var(--trail-to);background:linear-gradient(180deg,#fff1c9,#ffb347);
-  animation:ml-hp-trail .9s cubic-bezier(.4,0,.6,1) both}
-@keyframes ml-hp-trail {
-  0%,28% {width:var(--trail-from);opacity:1}
-  100% {width:var(--trail-to);opacity:.7}
-}
+/* HP: 타격 순간까지 원래 길이로 버티다가 빠지고, 잔상이 뒤따라 줄어든다 */
+.unit-bar.hp-bar .hp-trail {position:absolute;left:0;top:0;bottom:0;z-index:0;pointer-events:none;width:var(--trail-to);background:#fff3d0;animation:ml-hp-trail 1.15s var(--trail-age,0ms) cubic-bezier(.4,0,.6,1) both}
+.unit-bar.hp-bar.trailing .hp-fill {animation:ml-hp-fill .42s var(--trail-age,0ms) both}
+@keyframes ml-hp-fill {0%,68% {width:var(--trail-from)} 100% {width:var(--trail-to)}}
+@keyframes ml-hp-trail {0%,48% {width:var(--trail-from)} 100% {width:var(--trail-to)}}
 
 @media (prefers-reduced-motion:reduce) {
   .damage-popup-layer > .float-num:is(.dmg-t1,.dmg-t2,.dmg-t3,.dmg-ko) {transform:translate(-50%,0);animation:ml-fade .7s both}
-  .arena:is(.ml-quake-2,.ml-quake-3),#game .card:is(.hit-heavy,.ml-lunge),#game .card.hit-heavy .char-emoji {animation:none}
+  .arena:is(.ml-quake-2,.ml-quake-3) {animation:none}
   .unit-bar.hp-bar .hp-trail {display:none}
+  .unit-bar.hp-bar.trailing .hp-fill {animation:none}
 }
