@@ -168,7 +168,7 @@ export function initializeCatalogCards() {
     type: "status",
     status: "slow",
     duration: 2
-  }], ["damage", "status"])]), state_catalog_cards.C("chameleon", "색도마뱀", 120, "에너지 색 조작", "없음.", [state_catalog_cards.S("paint", "색칠혀", "W", "20D. 대상 에너지 하나를 R로 변경(위협 기술을 가장 늦추는 에너지 우선).", "enemy", [{
+  }], ["damage", "status"])]), state_catalog_cards.C("chameleon", "색도마뱀", 120, "에너지 색 조작", "없음.", [state_catalog_cards.S("paint", "색칠혀", "W", "20D. 대상 에너지 하나를 R로 변경(먼저 얻은 것부터).", "enemy", [{
     type: "damage",
     amount: 20
   }, {
@@ -230,7 +230,7 @@ export function initializeCatalogCards() {
     amount: 160
   }, {
     type: "clearFieldEnergy"
-  }], ["damage", "energy", "fieldClear"]), state_catalog_cards.S("smackdown", "스맥다운", "***", "80D 후 대상 에너지 제거, 제거량×30 피해를 양쪽에 줌(실드 우선, 초과 이월 없음).", "enemy", [{
+  }], ["damage", "energy", "fieldClear"]), state_catalog_cards.S("smackdown", "스맥다운", "***", "80D 후 대상 에너지를 원하는 만큼 제거, 제거량×30 피해를 양쪽에 줌(실드 우선, 초과 이월 없음).", "enemy", [{
     type: "mutualEnergyTrade",
     baseDamage: 80,
     perEnergyDamage: 30,
@@ -274,7 +274,7 @@ export function initializeCatalogCards() {
         }
       }
     }
-  }), state_catalog_cards.C("sweetna", "스위트나", 170, "독 연속 딜러", "독 비례 공격 +10a. 독 걸린 적이 스위트나 진영을 칠 때마다 -10a. 적이 상태이상 강제 해제 시 에너지 전부 상실.", [state_catalog_cards.S("sugarswamp", "슈가스웜프", "R**", "즉시 30D+독3. 이후 자기 차례 두 번을 소비해 지정한 적 슬롯을 자동 반복 공격한다.", "enemy", [{
+  }), state_catalog_cards.C("sweetna", "스위트나", 170, "독 연속 딜러", "독 걸린 적을 칠 때 남은 독 1턴당 피해 +10. 독 걸린 적이 스위트나 진영을 칠 때 남은 독 1턴당 피해 -10. 적의 상태이상이 강제로 풀리면 그 적은 에너지를 전부 잃는다.", [state_catalog_cards.S("sugarswamp", "슈가스웜프", "R**", "즉시 30D+독3. 이후 자기 차례 두 번을 소비해 지정한 적 슬롯을 자동 반복 공격한다.", "enemy", [{
     type: "damage",
     amount: 30,
     sweetPoisonBonus: true
@@ -308,7 +308,7 @@ export function initializeCatalogCards() {
     damageReduction: 40,
     irumaCleanse: true,
     healingSplashMissingRatio: 1 / 3
-  }), state_catalog_cards.C("iceknight", "빙마기수", 230, "복합 제어 딜러", "냉동 흡수: 냉동 적용을 무효화하고 HP20을 얻는다. 최대 HP를 초과할 수 있다.", [state_catalog_cards.S("iceRoar", "빙천포효", "WB", "자신을 포함한 빙마기수 외 필드 전원에게 냉동2. 자신은 냉동 흡수 발동.", "field", [{
+  }), state_catalog_cards.C("iceknight", "빙마기수", 230, "복합 제어 딜러", "이중 행동: 빙마와 기수가 에너지를 따로 모으고 매 차례 한 번씩 행동한다. 파쇄창은 기수, 나머지 기술과 교체는 빙마가 쓴다. 냉동 흡수: 냉동 적용을 무효화하고 HP20을 얻는다. 최대 HP를 초과할 수 있다.", [state_catalog_cards.S("iceRoar", "빙천포효", "WB", "자신을 포함한 빙마기수 외 필드 전원에게 냉동2. 자신은 냉동 흡수 발동.", "field", [{
     type: "iceRoar"
   }], ["status"]), state_catalog_cards.S("rampage", "날뛰기", "*", "기본 코스트와 양쪽 저장소에서 추가 제거한 에너지 총량×10D.", "enemy", [{
     type: "rampage"
@@ -320,7 +320,7 @@ export function initializeCatalogCards() {
     dualActor: true,
     freezeAbsorb: true,
     freezeAbsorbHeal: 20
-  }), state_catalog_cards.C("awakenedIruma", "각성이루마", 170, "예약 광역 딜러", "없음.", [state_catalog_cards.S("bloomingLife", "피어나는생명", "W*", "다음 자기 차례에 적 필드에 총 320D 분산. 대기 중 상태이상 면역. 실질 피해의 50% 회복.", "field", [{
+  }), state_catalog_cards.C("awakenedIruma", "각성이루마", 170, "예약 광역 딜러", "없음.", [state_catalog_cards.S("bloomingLife", "피어나는생명", "W*", "다음 자기 차례에 총 320D를 적 필드에 똑같이 나눠 준다(한 명이면 320D). 대기 중 에너지를 내고 기술을 쓴 적은 피해 절반. 대기 중 상태이상 면역. 실질 피해의 50%를 필드 아군이 나눠 회복.", "field", [{
     type: "bloomingLife"
   }], ["damage", "heal", "scheduled"])], {
     grade: "4.5☆",
@@ -390,7 +390,7 @@ export function initializeCatalogCards() {
     formGroup: "horizon",
     baseFormId: "flameflower",
     formFamilyOrder: ["flameflower", "lunari", "horizintal"]
-  }), state_catalog_cards.C("horizintal", "호리진탈", 250, "수평선 보호·형태 순환", "끝없는 수평선: HP가 최대 이상이면 같은 진영 최종 피해 50% 감소(같은 피해 묶음은 시작 시점 기준, 중첩 없음). 시간의 흐름: 차례 종료 시 HP 절반 이하+W·B 수 다르면 W 우세는 화락나리, B 우세는 루나리로 퇴화.", [state_catalog_cards.S("horizonSun", "호리진썬", "WR*", "40D 후 100D. 두 타격 뒤 화상 2턴.", "enemy", [{
+  }), state_catalog_cards.C("horizintal", "호리진탈", 250, "수평선 보호·형태 순환", "끝없는 수평선: HP가 최대 이상이면 같은 진영 최종 피해 50% 감소(같은 피해 묶음은 시작 시점 기준, 중첩 없음). 시간의 흐름: 차례 종료 시 HP 절반 이하면 자기 진영(후열 포함)의 W·B 수를 비교해 W 우세는 화락나리, B 우세는 루나리로 퇴화.", [state_catalog_cards.S("horizonSun", "호리진썬", "WR*", "40D 후 100D. 두 타격 뒤 화상 2턴.", "enemy", [{
     type: "horizonStrike",
     element: "sun",
     status: "burn"
@@ -428,7 +428,7 @@ export function initializeCatalogCards() {
         }
       }
     }
-  }), state_catalog_cards.C("kingprawn", "왕새우", 220, "대무효 딜러", "없음.", [state_catalog_cards.S("charge", "돌진", "WBR", "120D. 무효 계열 특성을 가진 대상에게 160D.", "enemy", [{
+  }), state_catalog_cards.C("kingprawn", "왕새우", 220, "대무효 딜러", "없음.", [state_catalog_cards.S("charge", "돌진", "WBR", "120D. 무효 특성(독·감속 면역, 냉동 흡수, 여러 상태이상 면역)을 가진 대상에게 160D.", "enemy", [{
     type: "prawnCharge"
   }], ["damage"])], {
     grade: "3.5☆",
@@ -439,7 +439,7 @@ export function initializeCatalogCards() {
         }
       }
     }
-  }), state_catalog_cards.C("yggdrasil", "이그드라실", 210, "비례 피해·에너지 지원", "생명의 문턱: HP 140 초과→이하 시 필드 전원 에너지 1개 제거, WWWW 획득(전투당 2회). 치유의 빛: 에너지를 정확히 1·3개 얻으면 아군 30 회복(대상 없으면 적 30 피해).", [state_catalog_cards.S("lifeBurst", "라이프버스트", "***", "대상 현재 HP의 33% 피해. 방어와 피해 난수를 적용하지 않는다.", "enemy", [{
+  }), state_catalog_cards.C("yggdrasil", "이그드라실", 210, "비례 피해·에너지 지원", "생명의 문턱: HP 140 초과→이하 시 필드 전원 에너지 1개 제거 후 자신의 에너지가 WWWW로 바뀜(전투당 2회). 치유의 빛: 에너지를 정확히 1·3개 얻으면 아군 30 회복(대상 없으면 적 30 피해).", [state_catalog_cards.S("lifeBurst", "라이프버스트", "***", "대상 현재 HP의 33% 피해. 방어와 피해 난수를 적용하지 않는다.", "enemy", [{
     type: "proportionalDamage",
     basis: "current",
     ratio: 0.33
@@ -449,7 +449,7 @@ export function initializeCatalogCards() {
     grade: "4☆",
     thresholdEnergy: true,
     healingLight: true
-  }), state_catalog_cards.C("angel", "천사", 180, "봉인·지속 회복", "이클립스: 첫 출전 상태에서 보유 에너지 수와 보낸 자기 차례 수가 같으면 상대 공격기술 피해를 무효화한다.", [state_catalog_cards.S("lightCandelabra", "빛의촛대", "***", "적: 100D, W 지불 수에 따라 특성/회복/기술 봉인 5턴. 아군: W 수에 따라 총 120 지속 회복.", "anyCharacter", [{
+  }), state_catalog_cards.C("angel", "천사", 180, "봉인·지속 회복", "이클립스: 첫 출전 상태에서 보유 에너지 수와 보낸 자기 차례 수가 같으면 상대 공격기술 피해를 무효화한다.", [state_catalog_cards.S("lightCandelabra", "빛의촛대", "***", "적: 100D, 지불한 W가 1개면 특성봉인, 2개면 회복봉인, 3개면 고른 기술 봉인까지 추가(각 5턴). 아군: W 0/1/2/3개에 HP 30×4회/40×3회/60×2회/120×1회 회복(매 차례 1회).", "anyCharacter", [{
     type: "lightCandelabra"
   }], ["damage", "heal", "status"])], {
     grade: "3.5☆",
@@ -531,17 +531,17 @@ export function initializeCatalogCards() {
     tags: ["deepsea-family"],
     downPressure: true,
     deepMind: true
-  }), state_catalog_cards.C("jungles", "정글즈", 270, "소환·에너지 강탈", "재생력: 특성봉인이 아니면 차례 종료 시 상태이상 지속 -2. 정글진흙: 직접 에너지 모으기는 B만 획득.", [state_catalog_cards.S("vineWhip", "덩굴휩", "*", "20D. 이후 W½ 획득. 전투 첫 사용 또는 상태이상 중이면 대상의 최근 에너지를 강탈.", "enemy", [{
+  }), state_catalog_cards.C("jungles", "정글즈", 270, "소환·에너지 강탈", "재생력: 특성봉인이 아니면 차례 종료 시 상태이상 지속 -2. 정글진흙: 직접 에너지 모으기는 B만 획득. 소환물은 최대 2마리이며 정글즈 차례 뒤에 각자 행동한다.", [state_catalog_cards.S("vineWhip", "덩굴휩", "*", "20D. 이후 W½ 획득. 전투 첫 사용 또는 상태이상 중이면 대상의 최근 에너지 하나를 강탈.", "enemy", [{
     type: "junglesVineWhip"
-  }], ["damage", "energy"]), state_catalog_cards.S("summonToucan", "왕부리새", "W*", "왕부리새 소환. HP60, 힐링윙(*)과 쪼아먹기(B*) 사용.", "self", [{
+  }], ["damage", "energy"]), state_catalog_cards.S("summonToucan", "왕부리새", "W*", "왕부리새 소환. HP60, 힐링윙(*): 아군 하나 HP20 회복, 쪼아먹기(B*): 적의 최근 에너지 1개 제거.", "self", [{
     type: "summonToucan"
   }], ["summon"], {
     nonAttack: true
-  }), state_catalog_cards.S("summonAnaconda", "아나콘다", "WW*", "아나콘다 소환. HP120, 조이기(R) 70D 후 잔여 에너지 기반 방해.", "self", [{
+  }), state_catalog_cards.S("summonAnaconda", "아나콘다", "WW*", "아나콘다 소환. HP120, 조이기(R): 70D 후 자신의 남은 에너지를 전부 버리고 그 절반만큼 대상의 최근 에너지 제거.", "self", [{
     type: "summonAnaconda"
   }], ["summon"], {
     nonAttack: true
-  }), state_catalog_cards.S("summonJaguar", "재규어", "RW**", "재규어 소환. HP160, 최근 아군 사망 수에 따라 분노발톱 강화.", "self", [{
+  }), state_catalog_cards.S("summonJaguar", "재규어", "RW**", "재규어 소환. HP160, 분노발톱(***): 80D. 지난 재규어 차례 뒤 쓰러진 아군 1명당 코스트 -1, +60D.", "self", [{
     type: "summonJaguar"
   }], ["summon"], {
     nonAttack: true
@@ -642,7 +642,7 @@ export function initializeCatalogCards() {
     speed: 1,
     releaseOrder: 17,
     tags: ["wind", "speed"]
-  }), state_catalog_cards.C("axshrimp", "도끼새우", 140, "변환 결제 처형 딜러", "기술 사용 시 W 에너지를 원하는 만큼 R 또는 B로 바꿔서 지불할 수 있다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B*", "60D. 1/2 확률로 독.", "enemy", [{
+  }), state_catalog_cards.C("axshrimp", "도끼새우", 140, "변환 결제 처형 딜러", "기술 사용 시 W 에너지를 원하는 만큼 R 또는 B로 바꿔서 지불할 수 있다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B*", "60D. 1/2 확률로 독 1턴.", "enemy", [{
     type: "damage",
     amount: 60
   }, {
@@ -888,7 +888,7 @@ export function initializeCatalogCards() {
     grade: "2☆",
     shield: 30,
     tags: ["water", "dragon"]
-  }), state_catalog_cards.C("snakeArmor", "뱀비늘갑옷", 70, "방어형 독 딜러", "기본 방어 10. 실드가 없을 때 공격이 10 오른다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B**", "70D. 50%로 독.", "enemy", [{
+  }), state_catalog_cards.C("snakeArmor", "뱀비늘갑옷", 70, "방어형 독 딜러", "기본 방어 10. 실드가 없을 때 공격이 10 오른다.", [state_catalog_cards.S("poisonTail", "포이즌테일", "B**", "70D. 50%로 독 2턴.", "enemy", [{
     type: "damage",
     amount: 70
   }, {
@@ -896,7 +896,7 @@ export function initializeCatalogCards() {
     status: "poison",
     duration: 2,
     chance: 0.5
-  }], ["damage", "status"]), state_catalog_cards.S("dig", "굴착", "WR", "80D. 자신에게 감속 및 방어력 10 상승.", "enemy", [{
+  }], ["damage", "status"]), state_catalog_cards.S("dig", "굴착", "WR", "80D. 자신에게 감속 2턴, 방어 +10.", "enemy", [{
     type: "damage",
     amount: 80
   }, {
@@ -1053,11 +1053,11 @@ export function initializeCatalogCards() {
       max: 25,
       label: "텃세"
     }
-}), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R+B 총량×10 방어, 외부 에너지 조작 차단. 전류가속: 기본 차례 시작 시 완성 W 수만큼 추가 차례. 교류충전·마비 무효.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 필드 전체 각각 30D.", "self", [{
+}), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R+B 총량×10 방어, 외부 에너지 조작 차단. 전류가속: 기본 차례 시작 시 완성 W 수만큼 추가 차례. 교류충전: 직접 모으는 에너지가 W와 R·B로 번갈아 나온다. 마비 무효.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 필드 전체 각각 30D.", "self", [{
     type: "circuitRoundKick"
   }], ["damage", "multi"]), state_catalog_cards.S("armsBlade", "암즈블레이드", "WW", "대상 최대 HP 25% 피해 후 생존 시 마비1. 이후 B와 R을 1개씩 획득.", "enemy", [{
     type: "circuitArmsBlade"
-  }], ["damage", "status", "energy"]), state_catalog_cards.S("voltageBurst", "볼티지버스트", "", "완성 W 수에 따라 연속 행동으로 준비. 성공 시 W 전부 제거 후 m²×15D, B를 m만큼 획득.", "enemy", [{
+  }], ["damage", "status", "energy"]), state_catalog_cards.S("voltageBurst", "볼티지버스트", "", "온전한 W가 1개 이상일 때 사용. W 수만큼 연속 행동해 준비하고, 끝나면 W를 전부 제거해 제거한 W 수²×15D, 같은 수의 B 획득. 준비 중 다른 캐릭터의 차례가 오면 실패.", "enemy", [{
     type: "circuitVoltageBurst"
   }], ["damage", "scheduled"])], {
     grade: "4☆",
