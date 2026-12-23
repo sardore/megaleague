@@ -10,8 +10,6 @@ export const state_engine_entities = {
   UNKNOWN_CARD: undefined,
   EXTRA_RUNTIME_SKILL_CONTAINERS: undefined,
   CARD_REGISTRY: undefined,
-  CARD_REGISTRY_SIGNATURE: undefined,
-  RUNTIME_SKILL_INDEX_SIGNATURE: undefined,
   RUNTIME_SKILL_INDEX: undefined
 };
 import { state_runtime_transactions } from "../runtime/transactions.js";
@@ -403,10 +401,7 @@ export function initializeEngineEntities() {
     role: "미공개"
   };
   state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS = [];
-  state_engine_entities.CARD_REGISTRY = new Map();
-  state_engine_entities.CARD_REGISTRY_SIGNATURE = "";
-  state_engine_entities.RUNTIME_SKILL_INDEX_SIGNATURE = "";
-  state_engine_entities.RUNTIME_SKILL_INDEX = new Map();
+  invalidateCardRegistry();
 }
 export function hashSeed(s) {
   let h = 2166136261 >>> 0;
@@ -545,29 +540,31 @@ export function clone(o) {
 export function runtimeCardDefinitions() {
   return [...state_catalog_cards.CARDS, ...state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS.flatMap(x => Array.isArray(x) ? x : Object.values(x || {}))];
 }
-export function syncCardRegistry() {
-  const defs = runtimeCardDefinitions();
-  const signature = defs.map(c => c?.id || "").join("|");
-  if (signature === state_engine_entities.CARD_REGISTRY_SIGNATURE && state_engine_entities.CARD_REGISTRY.size === defs.filter(Boolean).length) return;
-  state_engine_entities.CARD_REGISTRY.clear();
-  for (const def of defs) {
+/* 카드 조회는 AI 탐색 한 번에 수천 번 일어난다. 목록은 카드가 추가됐을 때만 다시 만든다.
+   카드를 추가하는 곳(registerCardDefinition, registerRuntimeSkillContainer)은 반드시 이것을 부른다. */
+export function invalidateCardRegistry() {
+  state_engine_entities.CARD_REGISTRY = null;
+  state_engine_entities.RUNTIME_SKILL_INDEX = null;
+}
+function cardRegistry() {
+  if (state_engine_entities.CARD_REGISTRY) return state_engine_entities.CARD_REGISTRY;
+  const registry = new Map();
+  for (const def of runtimeCardDefinitions()) {
     if (!def?.id) continue;
-    if (state_engine_entities.CARD_REGISTRY.has(def.id)) console.error(`[R41] duplicate card id: ${def.id}`);
-    state_engine_entities.CARD_REGISTRY.set(def.id, def);
+    if (registry.has(def.id)) console.error(`[R41] duplicate card id: ${def.id}`);
+    registry.set(def.id, def);
   }
-  state_engine_entities.CARD_REGISTRY_SIGNATURE = signature;
+  return state_engine_entities.CARD_REGISTRY = registry;
 }
 export function card(u) {
   const raidCard = raidCardForUnit(u);
   if (raidCard) return raidCard;
-  syncCardRegistry();
   const id = typeof u === "string" ? u : u?.card ?? u?.id;
-  return state_engine_entities.CARD_REGISTRY.get(id) || state_engine_entities.UNKNOWN_CARD;
+  return cardRegistry().get(id) || state_engine_entities.UNKNOWN_CARD;
 }
 /* 덱 풀에 올리지 않는 런타임 카드(보스·좀비)까지 포함해 id로 카드 정의를 찾는 단일 조회. */
 export function cardDefinition(id) {
-  syncCardRegistry();
-  return state_engine_entities.CARD_REGISTRY.get(id) || null;
+  return cardRegistry().get(id) || null;
 }
 export function skillsOf(ref) {
   const def = card(ref);
@@ -590,28 +587,23 @@ export function skillHasTag(ref, skillRef, tag) {
 /* Skill semantics are resolved from card data, never from hard-coded skill ids. */
 export function registerRuntimeSkillContainer(container) {
   if (container && !state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS.includes(container)) state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS.push(container);
-  state_engine_entities.CARD_REGISTRY_SIGNATURE = "";
-  state_engine_entities.RUNTIME_SKILL_INDEX_SIGNATURE = "";
+  invalidateCardRegistry();
   return container;
 }
-export function syncRuntimeSkillIndex() {
-  syncCardRegistry();
-  const containers = [...state_catalog_cards.CARDS, ...state_engine_entities.EXTRA_RUNTIME_SKILL_CONTAINERS.flatMap(x => Array.isArray(x) ? x : Object.values(x || {}))];
-  const signature = containers.map(def => `${def?.id || "?"}:${(def?.skills || []).map(sk => sk?.id || "").join(",")}`).join("|");
-  if (signature === state_engine_entities.RUNTIME_SKILL_INDEX_SIGNATURE) return;
-  state_engine_entities.RUNTIME_SKILL_INDEX.clear();
-  for (const def of containers) for (const sk of skillsafeArray(def?.skills)) {
+function runtimeSkillIndex() {
+  if (state_engine_entities.RUNTIME_SKILL_INDEX) return state_engine_entities.RUNTIME_SKILL_INDEX;
+  const index = new Map();
+  for (const def of runtimeCardDefinitions()) for (const sk of skillsafeArray(def?.skills)) {
     if (!sk?.id) continue;
-    if (!state_engine_entities.RUNTIME_SKILL_INDEX.has(sk.id)) state_engine_entities.RUNTIME_SKILL_INDEX.set(sk.id, []);
-    state_engine_entities.RUNTIME_SKILL_INDEX.get(sk.id).push(sk);
+    if (!index.has(sk.id)) index.set(sk.id, []);
+    index.get(sk.id).push(sk);
   }
-  state_engine_entities.RUNTIME_SKILL_INDEX_SIGNATURE = signature;
+  return state_engine_entities.RUNTIME_SKILL_INDEX = index;
 }
 export function runtimeSkillDefs(skillRef) {
   if (skillRef && typeof skillRef === "object" && skillRef.id) return [skillRef];
-  syncRuntimeSkillIndex();
   const id = typeof skillRef === "string" ? skillRef : skillRef?.id;
-  return id ? state_engine_entities.RUNTIME_SKILL_INDEX.get(id) || [] : [];
+  return id ? runtimeSkillIndex().get(id) || [] : [];
 }
 export function skillDefHasEffect(skill, effectType) {
   return !!skill && skillsafeArray(skill.effects).some(effect => effect?.type === effectType);
@@ -650,13 +642,11 @@ export function firstSkillByRuntimeKind(ref, kind) {
   return skillsOf(ref).find(skill => skillDefHasRuntimeKind(skill, kind)) || null;
 }
 export function firstRuntimeSkillByEffect(effectType) {
-  syncRuntimeSkillIndex();
-  for (const defs of state_engine_entities.RUNTIME_SKILL_INDEX.values()) for (const skill of defs) if (skillDefHasEffect(skill, effectType)) return skill;
+  for (const defs of runtimeSkillIndex().values()) for (const skill of defs) if (skillDefHasEffect(skill, effectType)) return skill;
   return null;
 }
 export function firstRuntimeSkillByTag(tag) {
-  syncRuntimeSkillIndex();
-  for (const defs of state_engine_entities.RUNTIME_SKILL_INDEX.values()) for (const skill of defs) if (skillDefHasTag(skill, tag)) return skill;
+  for (const defs of runtimeSkillIndex().values()) for (const skill of defs) if (skillDefHasTag(skill, tag)) return skill;
   return null;
 }
 export function skillIdByEffect(ref, effectType) {

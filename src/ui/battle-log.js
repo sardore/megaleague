@@ -14,6 +14,7 @@ function setBattleLogOpen(open) {
   logBox.classList.toggle("hidden", !open);
   state_ui_battle_state.$("#logPanel")?.classList.toggle("log-open", !!open);
   const toggle = state_ui_battle_state.$("#collapseLog");
+  if (open) logBox.scrollTop = logBox.scrollHeight;
   toggle.setAttribute("aria-expanded", String(open));
   toggle.setAttribute("aria-controls", "log");
   toggle.textContent = open ? mobile ? "닫기" : "접기" : mobile ? "로그" : "펼치기";
@@ -21,9 +22,10 @@ function setBattleLogOpen(open) {
 
 export function renderLog() {
   let box = state_ui_battle_state.$("#log");
-  const distanceFromBottom = box.scrollHeight - box.scrollTop - box.clientHeight;
+  const open = !box.classList.contains("hidden");   // 닫힌 로그의 스크롤을 재면 화면 전체 배치만 다시 계산한다
+  const distanceFromBottom = open ? box.scrollHeight - box.scrollTop - box.clientHeight : 0;
   const followLatest = state_ui_battle_state.lastLog === 0 || distanceFromBottom <= 28;
-  const previousTop = box.scrollTop;
+  const previousTop = open ? box.scrollTop : 0;
   let mobileClose = box.querySelector(".mobile-log-close");
   if (!mobileClose) {
     mobileClose = document.createElement("button");
@@ -60,5 +62,5 @@ export function renderLog() {
       preview.replaceChildren(...latest.map(n => n.cloneNode(true)));
     }
   }
-  if (followLatest) box.scrollTop = box.scrollHeight;else box.scrollTop = previousTop;
+  if (open) box.scrollTop = followLatest ? box.scrollHeight : previousTop;
 }

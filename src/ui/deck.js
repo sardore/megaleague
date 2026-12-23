@@ -17,7 +17,7 @@ export const state_ui_deck = {
   BGM_AUDIO_SRC: undefined,
 };
 import { state_catalog_cards } from "../catalog/cards.js";
-import { card, resolvePlusStarChoice, syncCardRegistry, state_engine_entities } from "../engine/entities.js";
+import { card, resolvePlusStarChoice, invalidateCardRegistry, state_engine_entities } from "../engine/entities.js";
 import { ensureGameSfx, state_presentation_audio } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "./battle-state.js";
@@ -454,8 +454,7 @@ export function registerCardDefinition(def) {
   if (!def?.id) throw new Error("card definition requires id");
   const existing = state_catalog_cards.CARDS.find(c => c.id === def.id);
   if (!existing) state_catalog_cards.CARDS.push(def);
-  state_engine_entities.CARD_REGISTRY_SIGNATURE = "";
-  syncCardRegistry();
+  invalidateCardRegistry();
   return existing || def;
 }
 export function setupFormState(group) {

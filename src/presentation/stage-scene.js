@@ -3,7 +3,7 @@ const TAU = Math.PI * 2;
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const hexOf = n => '#' + n.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => hexOf([1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t));
-let canvas, observer, painted = '';
+let canvas, observer, waiting = 0, painted = '';
 
 export function syncStageScene() {
   const arena = document.querySelector('#game .arena'), enemy = document.getElementById('aiSlots'), ally = document.getElementById('playerSlots');
@@ -19,7 +19,8 @@ export function syncStageScene() {
     new ResizeObserver(() => actions.offsetHeight && arena.parentNode.style.setProperty('--actions-h', actions.offsetHeight + 'px')).observe(actions);
   }
   if (canvas.parentNode !== arena) arena.prepend(canvas);
-  paintStage();
+  // 전장을 고치는 도중에 크기를 재면 배치 계산이 되풀이된다. 다 고친 뒤 화면에 나가기 직전에 한 번만 그린다
+  waiting ||= requestAnimationFrame(() => { waiting = 0; paintStage(); });
 }
 
 function paintStage() {
@@ -67,7 +68,7 @@ const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0'
 
 function sky(g, w, H) {
   g.fillStyle = ramp(g, 0, 0, 0, H, ...P.sky); g.fillRect(0, 0, w, H);
-  const r = random(11), sx = w * .5, sy = H * .57, R = Math.min(w * .1, H * .15);
+  const r = random(11), sx = w * .5, sy = H * .64, R = Math.min(w * .1, H * .13);
   const glow = g.createRadialGradient(sx, sy, R * .6, sx, sy, Math.max(w * .55, H));
   glow.addColorStop(0, alpha(P.sun, .75)); glow.addColorStop(.25, alpha(P.lit, .4)); glow.addColorStop(1, alpha(P.lit, 0));
   g.fillStyle = glow; g.fillRect(0, 0, w, H);

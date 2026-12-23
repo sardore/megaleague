@@ -51,7 +51,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .unit-plate > .unit-hud {grid-column:1/-1}
 #game .side .slot .field-card .unit-plate .unit-hud {padding:0 !important;margin:0 !important}
 #game .side .slot .field-card .unit-nameplate {
-  display:block !important;width:auto !important;max-width:none !important;margin:0 0 3px !important;padding:0 !important;border:0 !important;background:none !important;
+  display:block !important;width:auto !important;max-width:none !important;margin:0 !important;padding:3px 0 !important;border:0 !important;background:none !important;
   color:#fff !important;font-size:14px !important;font-weight:900 !important;line-height:1.1 !important;letter-spacing:-.01em !important;text-align:left !important;text-shadow:inherit !important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
@@ -79,7 +79,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .side .slot .field-card .unit-effect-badges {position:absolute !important;left:4px;right:4px;top:4px;z-index:3;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-start !important;margin:0 !important}
 
 /* 몸통 + 소품 */
-.figure {position:relative;display:inline-block;line-height:1;font-size:1em}
+.figure {position:relative;top:calc(var(--lift,0)*-1em);display:inline-block;line-height:1;font-size:1em}
 .figure > span {display:block;line-height:1}
 .fig-body {position:relative;z-index:1}
 .fig-prop {position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) translate(calc(var(--px) * 1em),calc(var(--py) * 1em)) rotate(var(--pr)) scale(var(--ps))}
@@ -116,6 +116,10 @@ body.zombie-cave-active #game .stage-scene {display:none}
 }
 #game .unit-energy-hud .energy-owner {font-size:10px !important;font-weight:700;color:var(--muted)}
 #game .unit-energy-hud {justify-content:flex-start !important;padding:6px 0 1px 1px !important;gap:3px !important;min-height:0 !important;overflow:visible !important}
+/* 에너지 줄은 비어 있어도 자리를 잡아 둔다. 없다가 생기면 전장이 출렁이고 배경을 다시 그려야 한다 */
+#game .field-card .unit-plate {padding-bottom:18px}
+#game .field-card .unit-hud {position:relative !important}
+#game .field-card .unit-energy-hud {position:absolute !important;left:0;right:0;top:100%;max-height:none !important}
 #game .unit-energy-hud .e {width:11px !important;height:11px !important;flex:0 0 11px !important;margin:0 2px;border-radius:2px !important;font-size:0 !important;border:1px solid #000a !important;transform:rotate(45deg)}
 
 /* 후열 */
@@ -126,6 +130,18 @@ body.zombie-cave-active #game .stage-scene {display:none}
 }
 #game .side .bench .battle-unit-card.bench-card .unit-nameplate {color:var(--text) !important;font-weight:700 !important;text-shadow:none !important}
 #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-weight:800 !important;text-shadow:0 1px 1px #000a !important}
+
+@media (max-width:900px) {
+  #game .side .bench .battle-unit-card.bench-card .hp-bar {height:12px !important}
+  #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px !important}
+  #game .side .bench .battle-unit-card.bench-card .unit-nameplate {font-size:11px !important}
+}
+/* 폰에서 로그 버튼은 늘 행동창 제목 줄 오른쪽에 있다 */
+@media (max-width:900px) {
+  #game #logPanel #collapseLog {position:fixed;z-index:241;right:8px;bottom:calc(var(--actions-h,218px) - 32px);min-width:48px;min-height:26px;padding:0 10px !important;font-size:12px !important}
+  #game #logPanel #collapseLog::after {content:"";position:absolute;inset:-8px -8px -5px}
+}
+@media (max-width:900px) and (orientation:landscape) {#game #logPanel #collapseLog {top:5px;bottom:auto}}
 
 /* 행동 패널 */
 #game #actions {
@@ -172,8 +188,8 @@ body.zombie-cave-active #game .stage-scene {display:none}
 .skill-tile .skill-meta {grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;min-height:14px;font-size:11px;font-weight:700;color:#e4dcf8}
 .skill-tile .cost {display:inline-flex;align-items:center;gap:2px;flex:none}
 .skill-tile .cost .pip {width:10px;height:10px}
-.skill-tile .cost:has(.pip:nth-child(5)) {gap:0}
-.skill-tile .cost:has(.pip:nth-child(5)) .pip {width:9px;height:9px}
+.skill-tile .cost:has(.pip:nth-child(4)) {gap:0}
+.skill-tile .cost:has(.pip:nth-child(4)) .pip {width:9px;height:9px}
 .skill-tile .cost-plus {margin:0 2px}
 .skill-tile .skill-lock {margin-left:auto;flex:none;color:#ffc46b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skill-tile .tiny {
@@ -219,8 +235,12 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game .side .bench .battle-unit-card.bench-card {display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:center !important;gap:6px !important;padding:6px 10px !important}
   #game .side .bench .battle-unit-card.bench-card > .unit-hud {flex:none !important;width:100% !important}
   #game .side .bench .battle-unit-card.bench-card > .unit-stage {flex:none !important;width:100% !important}
-  #game .side .bench .battle-unit-card.bench-card .hp-bar {height:12px !important}
-  #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px !important}
+  /* 그림과 이름을 가운데 한 덩어리로 */
+  #game .side .bench .battle-unit-card.bench-card > .unit-stage {justify-content:center !important}
+  #game .side .bench .battle-unit-card.bench-card :is(.char-emoji,.unit-nameplate) {flex:0 1 auto !important;width:auto !important}
+  #game #turnStrip .turntoken {min-height:0 !important;height:24px !important;padding:0 8px !important;line-height:24px !important}
+  /* 좁은 칸에서는 이름 뒤에서 줄을 바꾼다 */
+  #game #actions #actionButtons button[data-command=switch] > span:first-child {white-space:normal;word-break:keep-all}
 }
 @media (max-width:900px) and (max-height:729px) {
   #game #actions #actionButtons .skill-tile .tiny {display:none}
@@ -270,7 +290,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game #logPanel:not(.log-open) {max-height:none;align-items:stretch;padding:0 9px !important;border-width:0 !important}
   #game #logPanel:not(.log-open) .side-head {align-self:flex-start}
   #game #logPanel#logPanel:not(.log-open) {border:0 !important}
-  #logPanel:not(.log-open) #recentLog {display:flex;flex-direction:column;justify-content:flex-end;max-height:none;overflow:hidden;gap:2px;padding-bottom:5px;-webkit-mask:linear-gradient(transparent,#000 22px);mask:linear-gradient(transparent,#000 22px)}
+  #logPanel:not(.log-open) #recentLog {display:flex;flex-direction:column;justify-content:flex-end;max-height:none;overflow:hidden;gap:2px;padding-bottom:5px;mask:linear-gradient(transparent,#000 22px) 0 0/100% min(100%,(100% - 26px)*999) no-repeat}   /* 한 줄도 안 들어가는 높이면 통째로 숨긴다 */
   #recentLog div {flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b3a4c4}
   #recentLog div:last-child {color:var(--text)}
 }

@@ -44,6 +44,7 @@ const FIGURES = Object.freeze({
 const part = (emoji, cls, style) => `<span class="${cls}" style="${style}">${emoji}</span>`;
 export function figureHTML(cardId, emojis) {
   const [body, ...props] = FIGURES[cardId] || [emojis[0]];
-  return `<span class="figure">${props.map(([e, x, y, s, r, back]) =>
+  const lift = Math.max(0, ...props.map(([, , y, s]) => y + s / 2 - .5));   // 몸통보다 아래로 나온 소품만큼 올려 발을 땅에 맞춘다
+  return `<span class="figure" style="--lift:${lift.toFixed(2)}">${props.map(([e, x, y, s, r, back]) =>
     part(e, `fig-prop${back ? ' back' : ''}`, `--px:${x};--py:${y};--ps:${s};--pr:${r}deg`)).join('')}${part(body, 'fig-body', '')}</span>`;
 }

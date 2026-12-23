@@ -140,8 +140,6 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
 @media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
   #game .side .slot .field-card .unit-stage {min-height:clamp(128px,calc(32dvh - 100px),236px)!important}
   #game .side .slot .field-card .char-emoji {height:auto!important;font-size:clamp(62px,20vw,92px)!important}
-  #game .side .bench .battle-unit-card.bench-card .unit-bar.hp-bar {height:12px!important}
-  #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px!important}
 }
 .dev-tools {margin-top:12px;border-top:1px solid #ffffff1a;padding-top:8px}
 .dev-tools>summary {cursor:pointer;font-size:12px;color:#8ea2bf;list-style:none}
