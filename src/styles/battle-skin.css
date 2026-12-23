@@ -1,18 +1,18 @@
-/* 전투 화면 스킨: 평평한 면 + 얇은 선. 발광·타원·방사형 장식 없이 정보 위계만으로 보이게 한다.
+/* 전투 화면 스킨: 납작한 면만 쓴다. 전장 위 정보에는 상자를 깔지 않고 글자와 얇은 막대만 얹는다.
    game.css 의 옛 층들이 !important 로 쌓여 있어 같은 강도로 마지막에 덮는다. */
 #game {
   /* 노을 진 콜로세움의 그늘. 경기장 관중석과 같은 자주색 계열 */
-  --bg:#140d1c; --panel:#1f1530; --panel2:#2c1e40; --line:#3a2950; --line2:#51386b;
-  --text:#f6eff8; --muted:#ab9bbd; --ally:#4ea6ff; --enemy:#ff5d63; --turn:#ffd04a; --target:#4ddc8e;
+  --bg:#17102e; --panel:#231a45; --panel2:#3a2d68; --line:#3a2d68; --line2:#54438a;
+  --text:#fff; --muted:#b9abde; --ally:#53b4ff; --enemy:#ff6a76; --turn:#ffd04a; --target:#4ddc8e;
 }
-body:has(#game.active) {background:#140d1c !important}
+body:has(#game.active) {background:#17102e !important}
 #game .arena {gap:6px !important}
 
 /* 턴 순서 */
 #game #turnStrip {background:transparent !important;padding:0 !important;gap:4px !important}
 #game #turnStrip .turntoken {
-  flex:1 1 0;min-width:0;padding:6px 8px !important;border-radius:4px !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  background:var(--panel) !important;border:1px solid var(--line) !important;box-shadow:none !important;
+  flex:1 1 0;min-width:0;padding:7px 8px !important;border-radius:999px !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:var(--panel) !important;border:0 !important;box-shadow:none !important;
   color:var(--muted) !important;font-size:11px !important;font-weight:700 !important;text-align:center;
 }
 #game #turnStrip .turntoken.now {background:var(--turn) !important;border-color:var(--turn) !important;color:#1a1405 !important;font-weight:800 !important}
@@ -21,21 +21,20 @@ body:has(#game.active) {background:#140d1c !important}
 /* 진영 */
 #game .side {background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important}
 #game .side > .side-head {display:flex;justify-content:space-between;align-items:center;padding:3px 6px !important;margin:0 !important;background:none !important;border:0 !important;font-size:11px !important}
-#game .side > .side-head > * {padding:2px 7px;border-radius:3px;background:#17101fc4;color:#fff !important;font-size:11px !important;font-weight:700 !important}
+#game .side > .side-head > * {padding:2px 0;background:none;text-shadow:0 1px 0 #241748;color:#fff !important;font-size:11px !important;font-weight:700 !important}
 #game .side > .side-head b::before {display:none}
-#game .ai-side > .side-head b {background:#b92f3ce0}
-#game .player-side > .side-head b {background:#2166bde0}
+/* 진영 이름표: 화면 끝에서 나온 리본 */
+#game .side > .side-head b {margin-left:-6px;padding:3px 17px 3px 10px;background:var(--team);color:#17102e !important;text-shadow:none;font-weight:900 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
 #game .player-side {--team:var(--ally)}
 #game .ai-side {--team:var(--enemy)}
 #game .versus {display:none}
-#game .unknown-bench {background:#17101fc4 !important;border:0 !important;min-height:0 !important;padding:4px 8px !important;border-radius:4px !important;color:#d9d2e2 !important;box-shadow:none !important}
+#game .unknown-bench {background:none !important;border:0 !important;min-height:0 !important;padding:2px 8px !important;color:#e9defa !important;box-shadow:none !important}
 #game .unknown-bench b {color:#fff !important;font-weight:700 !important}
 
-#game .side .bench > .muted {display:inline-block;width:auto;padding:3px 8px;border-radius:3px;background:#17101fc4;color:#d9d2e2 !important;font-size:11px;justify-self:start}
+#game .side .bench > .muted {display:inline-block;width:auto;padding:3px 8px;border-radius:999px;background:#17102e80;color:#e9defa !important;font-size:11px;justify-self:start}
 
 /* 무대 위 캐릭터: 칸은 틀 없이 비우고, 위에 이름·HP 판, 아래에 땅을 딛고 선 캐릭터 */
-#game .arena > .stage-scene {position:absolute;left:0;z-index:-1;pointer-events:none;border-radius:6px}
-body.boss-raid-active #game .stage-scene {filter:hue-rotate(-32deg) saturate(1.5) brightness(.5)}
+#game .arena > .stage-scene {position:absolute;left:0;z-index:-1;pointer-events:none;border-radius:16px}
 body.zombie-cave-active #game .stage-scene {display:none}
 #game .side,#game .side .slots {overflow:visible !important}
 #game .side:has(.acting) {z-index:3}
@@ -46,14 +45,14 @@ body.zombie-cave-active #game .stage-scene {display:none}
   display:flex !important;flex-direction:column !important;overflow:visible !important;padding:0 !important;
   border:0 !important;outline:0 !important;box-shadow:none !important;background:none !important;
 }
-#game .side .slot > .card.muted {align-items:center;justify-content:center;text-align:center;border:2px dashed #fff6 !important;border-radius:8px !important;background:#1d1322a8 !important}
-#game .unit-plate {position:relative;z-index:2;margin:3px 3px 0;padding:5px 7px 6px;border-radius:5px;background:#17101fe8}
-#game .unit-grade {float:right;font:800 11px/1.3 inherit;font-size:11px;font-style:normal;color:color-mix(in srgb,var(--g-sub,#b9b3c4) 40%,#fff)}
-#game .active-turn .unit-grade {color:#4a3204}
+#game .side .slot > .card.muted {align-items:center;justify-content:center;text-align:center;border:0 !important;border-radius:16px !important;background:#17102e70 !important}
+#game .unit-plate {position:relative;z-index:2;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:5px;align-items:center;margin:3px 7px 0;text-shadow:0 1px 0 #241748,0 0 5px #241748b0}
+#game .unit-grade {grid-area:1/2;font-size:11px;font-style:normal;font-weight:800;color:#ffd97a}
+#game .unit-plate > .unit-hud {grid-column:1/-1}
 #game .side .slot .field-card .unit-plate .unit-hud {padding:0 !important;margin:0 !important}
 #game .side .slot .field-card .unit-nameplate {
-  display:block !important;width:auto !important;max-width:none !important;margin:0 0 4px !important;padding:0 !important;border:0 !important;background:none !important;
-  color:#fff !important;font-size:13px !important;font-weight:800 !important;line-height:1.1 !important;letter-spacing:-.01em !important;text-align:left !important;text-shadow:none !important;
+  display:block !important;width:auto !important;max-width:none !important;margin:0 0 3px !important;padding:0 !important;border:0 !important;background:none !important;
+  color:#fff !important;font-size:14px !important;font-weight:900 !important;line-height:1.1 !important;letter-spacing:-.01em !important;text-align:left !important;text-shadow:inherit !important;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 #game .side .slot .field-card .unit-stage,
@@ -61,14 +60,17 @@ body.zombie-cave-active #game .stage-scene {display:none}
   position:relative;flex:1 1 auto;display:flex !important;flex-direction:column !important;justify-content:flex-end !important;align-items:center !important;
   gap:0 !important;padding:0 0 10px !important;background:none !important;overflow:visible !important;
 }
-/* 발밑 그림자: 해가 뒤에 있어 앞쪽으로 길게 눕는다 */
+/* 발밑 그림자: 흐림 없는 납작한 타원 하나 */
 #game .side .slot .field-card .unit-stage::before {
-  content:"" !important;display:block !important;position:absolute;left:50%;bottom:7px;width:clamp(78px,24vw,122px);height:20px;transform:translateX(-50%);
-  background:radial-gradient(closest-side,#2a1220c8,#2a122070 55%,transparent) !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;z-index:0;
+  content:"" !important;display:block !important;position:absolute;left:50%;bottom:7px;width:clamp(84px,26vw,132px);height:17px;transform:translateX(-50%);
+  background:#2a1c5273 !important;border:0 !important;box-shadow:none !important;border-radius:50% !important;z-index:0;
 }
+/* 무적은 금빛, 상태이상 무효는 청록빛 발판 */
+#game .side .slot .field-card.cc-immune-active .unit-stage::before {background:#6fe8d6 !important;box-shadow:0 0 0 6px #6fe8d640 !important}
+#game .side .slot .field-card.invulnerable-active .unit-stage::before {background:#ffdf70 !important;box-shadow:0 0 0 6px #ffdf7040 !important}
 #game .unit-actor {position:relative;z-index:1;transform-origin:50% 88%;will-change:transform}
 #game .side .slot .field-card :is(.char-emoji,.character-sprite) {margin:0 !important;transform-origin:50% 92%;animation:unit-breathe 2.9s ease-in-out infinite !important;animation-delay:var(--breathe,0s) !important}
-#game .side .slot .field-card .char-emoji {width:auto !important;filter:drop-shadow(0 0 1px #23101c) drop-shadow(0 0 1px #23101c) drop-shadow(0 3px 2px #23101c70)}
+#game .side .slot .field-card .char-emoji {width:auto !important;filter:none}
 #game .slot[data-slotindex="1"] {--breathe:-1.3s}
 #game .player-side .slot {--breathe:-.7s}
 #game .field-card.dead :is(.char-emoji,.character-sprite) {animation:none !important}
@@ -84,8 +86,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 .fig-prop.back {z-index:0}
 
 /* 현재 차례·대상 */
-#game .field-card.active-turn .unit-plate {background:var(--turn)}
-#game .side .slot .field-card.active-turn .unit-nameplate {color:#231704 !important}
+#game .side .slot .field-card.active-turn .unit-nameplate {margin-left:-7px !important;padding:3px 16px 3px 7px !important;background:var(--turn) !important;color:#2a1a05 !important;text-shadow:none !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}
 #game .side .slot.targetable,#game .side .slot:has(> .targetable) {cursor:crosshair}
 #game .side .slot.targetable::after,#game .side .slot:has(> .targetable)::after {
   content:"";position:absolute;inset:0;z-index:5;pointer-events:none;--c:var(--target);
@@ -101,17 +102,17 @@ body.zombie-cave-active #game .stage-scene {display:none}
 @media (prefers-reduced-motion:reduce) {#game .side .slot .field-card :is(.char-emoji,.character-sprite),#game .side .slot::after {animation:none !important}}
 
 /* HP·보호막 */
-#game .unit-bar {border-radius:3px !important;border:0 !important;background:#06080c !important;box-shadow:inset 0 0 0 1px #ffffff10 !important}
-#game .field-card .unit-bar.hp-bar {height:16px !important}
+#game .unit-bar {border-radius:0 !important;border:0 !important;background:#17102e8c !important;box-shadow:none !important}
+#game .field-card .unit-bar {height:4px !important;margin-top:3px !important}
+#game .field-card .unit-bar.hp-bar {height:8px !important;margin-top:0 !important;overflow:visible !important}
 #game .unit-bar-fill.hp-fill {background:var(--team) !important;box-shadow:none !important}
 #game .unit-bar-fill.hp-fill::after {display:none}
-#game .hp-bar[data-critical=true] .hp-fill {background:#ff7a2f !important}
-#game .hp-bar[data-critical=true] {box-shadow:inset 0 0 0 1px #ff7a2f !important}
-#game .unit-bar-fill.shield-fill {background:#bfe9ff !important;box-shadow:none !important}
+#game .hp-bar[data-critical=true] .hp-fill {background:#ffb02e !important}
+#game .unit-bar-fill.shield-fill {background:#d6f3ff !important;box-shadow:none !important}
+/* 숫자는 막대 위, 이름과 같은 줄 오른쪽 */
 #game .field-card .hp-bar .unit-bar-value {
-  inset:0 6px auto auto !important;left:auto !important;right:6px !important;transform:none !important;width:auto !important;
-  height:100%;display:flex;align-items:center;font-size:11px !important;font-weight:800 !important;line-height:1 !important;
-  font-variant-numeric:tabular-nums;letter-spacing:0 !important;color:#fff !important;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000 !important;
+  inset:auto 0 100% auto !important;transform:none !important;width:auto !important;height:auto !important;padding-bottom:5px;
+  font-size:12px !important;font-weight:800 !important;line-height:1 !important;font-variant-numeric:tabular-nums;letter-spacing:-.02em !important;color:#fff !important;text-shadow:0 1px 0 #241748,0 0 5px #241748b0 !important;
 }
 #game .unit-energy-hud .energy-owner {font-size:10px !important;font-weight:700;color:var(--muted)}
 #game .unit-energy-hud {justify-content:flex-start !important;padding:6px 0 1px 1px !important;gap:3px !important;min-height:0 !important;overflow:visible !important}
@@ -120,66 +121,55 @@ body.zombie-cave-active #game .stage-scene {display:none}
 /* 후열 */
 #game .side .bench .battle-unit-card.bench-card,
 #game .side .bench .battle-unit-card.bench-card[class*="grade-t"] {
-  background:var(--panel) !important;border:1px solid var(--line2) !important;border-left:3px solid var(--g-main,var(--line2)) !important;
-  border-radius:4px !important;box-shadow:none !important;
+  background:var(--panel) !important;border:0 !important;
+  border-radius:12px !important;box-shadow:none !important;
 }
 #game .side .bench .battle-unit-card.bench-card .unit-nameplate {color:var(--text) !important;font-weight:700 !important;text-shadow:none !important}
 #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-weight:800 !important;text-shadow:0 1px 1px #000a !important}
 
 /* 행동 패널 */
 #game #actions {
-  /* 경기장 앞 담장: 크림색 갓돌, 벽돌 두 줄, 그 아래가 그늘진 벽면 */
-  background:
-    linear-gradient(#ffe2ab,#d99a62) 0 0/100% 3px no-repeat,
-    linear-gradient(#0000 0 4px,#4a2536 4px 5px) 0 3px/100% 5px no-repeat,
-    repeating-linear-gradient(90deg,#4a2536 0 1px,#0000 1px 24px) 0 3px/100% 5px no-repeat,
-    repeating-linear-gradient(90deg,#4a2536 0 1px,#0000 1px 24px) 12px 8px/100% 5px no-repeat,
-    linear-gradient(#a45c50,#7c4048) 0 3px/100% 10px no-repeat,
-    linear-gradient(#0a0512b0,#0000) 0 13px/100% 12px no-repeat,
-    linear-gradient(#33213f,#1d1229 70%) !important;
-  border:0 !important;border-radius:0 !important;padding-top:19px !important;box-shadow:0 -10px 20px #140d1c90 !important;
+  background:var(--panel) !important;border:0 !important;border-radius:22px 22px 0 0 !important;padding-top:12px !important;box-shadow:0 -4px 0 #3a2d68 !important;
 }
-#game #actionTitle {display:block;color:var(--muted) !important;font-size:12px !important;font-weight:700 !important;letter-spacing:.02em}
+#game #actionTitle {display:block;color:var(--text) !important;font-size:14px !important;font-weight:900 !important;padding-left:4px}
 #game #actionTitle::before {display:none}
 #game #actionHint:not(:empty) {padding:4px 0;color:var(--turn);font-size:12px}
 #game #actions #actionButtons {display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px !important;margin-top:6px}
 #game #actions #actionButtons button {
-  margin:0 !important;min-height:44px !important;padding:8px 10px !important;border-radius:6px !important;
-  background:var(--panel2) !important;border:1px solid var(--line2) !important;box-shadow:none !important;
+  margin:0 !important;min-height:44px !important;padding:8px 10px !important;border-radius:14px !important;
+  background:var(--panel2) !important;border:0 !important;box-shadow:none !important;
   color:var(--text) !important;font-size:13px !important;font-weight:700 !important;text-shadow:none !important;
   transition:background .12s,border-color .12s;touch-action:manipulation;
 }
-#game #actions #actionButtons button:not(:disabled):hover {background:#1e2532 !important;border-color:#45536a !important}
-#game #actions #actionButtons button:not(:disabled):active {transform:translateY(1px)}
+#game #actions #actionButtons button:not(:disabled):hover {filter:brightness(1.12)}
 #game #actions #actionButtons button:disabled {opacity:.4}
 #game #actions #actionButtons button[data-command] {display:flex;align-items:center;justify-content:center;gap:6px}
-#game #actions #actionButtons button[data-command=gather] {background:linear-gradient(#ffffff20,#fff0 50%),#1c5360 !important;border-color:#3d93a3 !important;color:#d9faff !important;box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 #0d2b35 !important}
-#game #actions #actionButtons button[data-command]:not(:disabled):active {transform:translateY(3px);box-shadow:none !important}
+/* 큰 버튼: 단색 알약에 한 톤 밝은 두꺼운 테두리 */
+#game #actions #actionButtons button[data-command=gather] {background:#3f63e8 !important;border:4px solid #6d8bff !important;border-radius:20px !important;color:#fff !important;font-size:15px !important;font-weight:900 !important;min-height:50px !important;white-space:nowrap}
+#game #actions #actionButtons[data-moves="3"] button[data-command=gather] {font-size:13px !important;letter-spacing:-.05em;gap:4px;padding-inline:2px !important}
+#game #actions #actionButtons button:not(:disabled):active {transform:scale(.97)}
 #game #actions #actionButtons button[data-command=gather]::before {
-  content:"";flex:none;width:10px;height:14px;background:#6fe3ff;clip-path:polygon(48% 0,98% 0,61% 39%,95% 39%,12% 100%,36% 55%,0 55%);
+  content:"";flex:none;width:11px;height:15px;background:#ffe066;clip-path:polygon(48% 0,98% 0,61% 39%,95% 39%,12% 100%,36% 55%,0 55%);
 }
 #game #actions #actionButtons button[data-command=switch],
-#game #actions #actionButtons button[data-command=dualPass] {background:transparent !important;color:var(--muted) !important;font-size:12px !important;font-weight:600 !important;min-height:38px !important}
+#game #actions #actionButtons button[data-command=dualPass] {background:var(--panel2) !important;color:#e4dcf8 !important;font-size:12px !important;font-weight:700 !important;min-height:42px !important}
 /* 기술 타일: 문양 · 이름 · 큰 수치 / 코스트 · 부족분 / 설명 */
 #game #actions #actionButtons button.skill-tile {
   order:-1;display:grid !important;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto 1fr;column-gap:9px;row-gap:3px;align-items:center;
   min-height:62px !important;padding:8px 10px 8px 9px !important;text-align:left !important;line-height:1.3;
-  background:linear-gradient(#ffffff17,#fff0 46%),linear-gradient(100deg,color-mix(in srgb,var(--el) 44%,#23162f) 0,color-mix(in srgb,var(--el) 17%,#2a1b39) 70%) !important;
-  border:1px solid color-mix(in srgb,var(--el) 62%,#3a2950) !important;border-radius:10px !important;
-  box-shadow:inset 0 1px 0 #ffffff30,0 3px 0 color-mix(in srgb,var(--el) 38%,#120a1a) !important;
-  transition:filter .12s,transform .07s,box-shadow .07s,border-color .12s;
+  background:color-mix(in srgb,var(--el) 52%,#33205a) !important;
+  border:0 !important;border-radius:14px !important;box-shadow:none !important;
+  transition:filter .12s,transform .07s;
 }
-#game #actions #actionButtons button.skill-tile:not(:disabled):hover {filter:brightness(1.12);border-color:var(--el) !important;background:linear-gradient(#ffffff17,#fff0 46%),linear-gradient(100deg,color-mix(in srgb,var(--el) 44%,#23162f) 0,color-mix(in srgb,var(--el) 17%,#2a1b39) 70%) !important}
-#game #actions #actionButtons button.skill-tile:not(:disabled):active {transform:translateY(3px);box-shadow:inset 0 2px 5px #0007,0 0 0 #000 !important}
-#game #actions #actionButtons button.skill-tile[aria-pressed=true] {border-color:var(--turn) !important;box-shadow:inset 0 1px 0 #ffffff30,0 0 0 1px var(--turn),0 0 14px color-mix(in srgb,var(--el) 60%,transparent) !important}
-.skill-tile .skill-icon {grid-row:1/3;width:38px;height:38px;border-radius:9px;display:grid;place-items:center;background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--el) 78%,#fff),var(--el) 45%,color-mix(in srgb,var(--el) 58%,#120a1a));box-shadow:inset 0 0 0 1px #ffffff38,inset 0 -3px 5px #0004,0 1px 2px #0007}
-.skill-tile .skill-icon svg {width:30px;height:30px;display:block;fill:#fffdf5;filter:drop-shadow(0 1px 1px #000a)}
+#game #actions #actionButtons button.skill-tile[aria-pressed=true] {box-shadow:0 0 0 3px var(--turn) !important}
+.skill-tile .skill-icon {grid-row:1/3;width:38px;height:38px;border-radius:11px 11px 11px 3px;display:grid;place-items:center;background:color-mix(in srgb,var(--el) 88%,#fff)}
+.skill-tile .skill-icon svg {width:30px;height:30px;display:block;fill:#1f1540}
 .skill-tile .skill-name {font-size:14px;font-weight:800;color:var(--text);line-height:1.2;word-break:keep-all;overflow-wrap:anywhere}
 .skill-tile .skill-power {font-size:19px;font-weight:900;line-height:1;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .skill-tile .skill-power.skill-power.long {font-size:14px}
 .skill-tile .skill-power.heal {color:#7fe6a0}
 .skill-tile .skill-power.guard {color:#a9dcff}
-.skill-tile .skill-meta {grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;min-height:14px;font-size:11px;font-weight:700;color:var(--muted)}
+.skill-tile .skill-meta {grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0;min-height:14px;font-size:11px;font-weight:700;color:#e4dcf8}
 .skill-tile .cost {display:inline-flex;align-items:center;gap:2px;flex:none}
 .skill-tile .cost .pip {width:10px;height:10px}
 .skill-tile .cost:has(.pip:nth-child(5)) {gap:0}
@@ -187,10 +177,10 @@ body.zombie-cave-active #game .stage-scene {display:none}
 .skill-tile .cost-plus {margin:0 2px}
 .skill-tile .skill-lock {margin-left:auto;flex:none;color:#ffc46b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skill-tile .tiny {
-  grid-column:1/-1;align-self:start;font-size:12px;font-weight:500;line-height:1.4;color:#d0c3dc;
+  grid-column:1/-1;align-self:start;font-size:12px;font-weight:500;line-height:1.4;color:#efe8fc;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
-#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#1a1124 !important;border-color:#35264a !important;box-shadow:none !important}
+#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#31265a !important}
 .skill-tile:disabled :is(.skill-icon,.skill-name,.skill-power,.tiny) {opacity:.5}
 .skill-tile:disabled .skill-icon {filter:saturate(.45)}
 .skill-tile .pip.miss {background:transparent;border:1.5px dashed #6d7889}
@@ -221,6 +211,17 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game #actions #actionButtons:has(.skill-tile ~ .skill-tile ~ .skill-tile) .skill-tile {min-height:52px !important;grid-template-rows:auto auto}
 }
 @media (max-width:900px) and (orientation:portrait) {#game #actions {max-height:70dvh !important}}
+/* 가로 화면은 행동창이 좁은 세로 칸이라 한 줄에 하나씩 */
+@media (max-width:900px) and (orientation:landscape) {
+  #game #actions #actionButtons#actionButtons > button.skill-tile,
+  #game #actions #actionButtons#actionButtons:has(.skill-tile) > button[data-command=gather] {grid-column:span 60 !important}
+  #game #actions #actionButtons#actionButtons:has(.skill-tile) > button[data-command=switch] {grid-column:span 30 !important}
+  #game .side .bench .battle-unit-card.bench-card {display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:center !important;gap:6px !important;padding:6px 10px !important}
+  #game .side .bench .battle-unit-card.bench-card > .unit-hud {flex:none !important;width:100% !important}
+  #game .side .bench .battle-unit-card.bench-card > .unit-stage {flex:none !important;width:100% !important}
+  #game .side .bench .battle-unit-card.bench-card .hp-bar {height:12px !important}
+  #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10px !important}
+}
 @media (max-width:900px) and (max-height:729px) {
   #game #actions #actionButtons .skill-tile .tiny {display:none}
   #game #actions #actionButtons button.skill-tile {min-height:52px !important}
@@ -258,7 +259,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 
 /* 기술을 고른 캐릭터는 몸을 낮추고 원소빛을 두른다 */
 #game .field-card.skill-ready .unit-actor {animation:skill-ready .62s ease-in-out infinite alternate}
-#game .side .slot .field-card.skill-ready .unit-stage::before {width:150px;height:34px;background:radial-gradient(closest-side,color-mix(in srgb,var(--el) 85%,#fff),color-mix(in srgb,var(--el) 60%,transparent) 55%,transparent) !important}
+#game .side .slot .field-card.skill-ready .unit-stage::before {width:150px;height:34px;background:color-mix(in srgb,var(--el) 80%,#fff) !important}
 @keyframes skill-ready {from {transform:scale(1.03,.97)} to {transform:translateY(3px) scale(1.09,.91)}}
 .energy-flight {position:fixed;z-index:9000;width:12px;height:12px;border:1px solid;border-radius:2px;rotate:45deg;pointer-events:none;filter:drop-shadow(0 0 6px #fff)}
 .skill-flash {position:fixed;z-index:8999;pointer-events:none;border-radius:10px;border:2px solid #fff;background:color-mix(in srgb,var(--el) 45%,#fff8);opacity:0}
@@ -273,34 +274,37 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #recentLog div {flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b3a4c4}
   #recentLog div:last-child {color:var(--text)}
 }
-#game #logPanel:not(.log-open) {background:var(--panel) !important;border:1px solid var(--line) !important;border-radius:6px !important}
-#game #logPanel #collapseLog {background:transparent !important;border:1px solid var(--line2) !important;border-radius:4px !important;color:var(--muted) !important;box-shadow:none !important}
+#game #logPanel:not(.log-open) {background:none !important;border:0 !important}
+#game #logPanel #collapseLog {background:var(--panel2) !important;border:0 !important;border-radius:999px !important;color:#e4dcf8 !important;box-shadow:none !important}
 @media(min-width:901px) {
-  #game .log-panel {background:var(--panel) !important;border:1px solid var(--line) !important;border-radius:8px !important}
+  #game .log-panel {background:var(--panel) !important;border:0 !important;border-radius:20px !important}
   /* 필드가 남는 높이를 다 쓰고 행동창은 늘 바닥에 붙는다 */
   #game .arena {min-height:calc(100dvh - 26px)}
   #game .arena > .side {flex:1 1 auto;grid-template-rows:auto 1fr}
   #game .side .slot > .battle-unit-card.field-card {height:100% !important}
   #game .unit-plate {width:min(100% - 6px,360px);margin-inline:auto}
-  #game #actions {border:1px solid var(--line2) !important;border-radius:8px !important;box-shadow:none !important}
+  #game #actions {border-radius:20px !important;box-shadow:none !important}
   #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   #game .side .slot .field-card .unit-nameplate {font-size:15px !important}
   #game .side .slot .field-card .char-emoji {height:auto !important;font-size:clamp(68px,13.5dvh,156px) !important;min-height:0 !important}
   #game .side .slot .field-card .character-sprite {max-height:clamp(90px,17dvh,180px) !important}
 }
-#game .unit-energy-hud .e.B,.pip.B {border-color:#8d97a8 !important}
+#game .unit-energy-hud .e.B,.pip.B {border-color:#e4dcf8 !important}
 .pip.any {border:1.5px solid #c9d2df}
-#game .unit-effect-badge {border-radius:3px !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important}
+#game .unit-effect-badge {border-radius:999px !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important}
 
 /* 전투 중 카드 설명: 필드 밖 고정 자리 */
-.card-info-tooltip.docked {width:auto;max-height:calc(100dvh - 12px);border:1px solid #39404f;border-radius:6px;background:#141922;box-shadow:none;backdrop-filter:none}
+.card-info-tooltip.docked {width:auto;max-height:calc(100dvh - 12px)}
 @media (max-width:900px) {
-  .card-info-tooltip.docked {padding:9px 11px}
-  .docked .card-info-head {padding-bottom:6px}
-  .docked .card-info-head h3 {font-size:17px}
-  .docked .card-info-section {margin-top:7px;padding-top:6px}
+  .card-info-tooltip.docked {padding:0 12px 12px}
+  .docked .card-info-head {margin:0 -12px}
+  .docked .card-info-portrait {display:none}
+  .docked .card-info-title {padding:8px 56px 8px 14px}
+  .docked .card-info-close {bottom:7px}
+  .docked .card-info-head h3 {font-size:18px}
+  .docked .card-info-section {margin-top:8px}
   .docked .card-info-section > b {margin-bottom:3px}
-  .docked .skill-line {padding-top:0;margin-top:6px}
+  .docked .skill-line {padding:6px 9px;margin-top:4px}
 }
 @media (max-width:900px) and (orientation:landscape) {
   .card-info-tooltip.docked {columns:2;column-gap:18px}

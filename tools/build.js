@@ -9,7 +9,7 @@ await fs.rm('assets/chunks',{recursive:true,force:true});
 const result=await build({
   entryPoints:{app:'src/main.js'},bundle:true,format:'esm',target:['es2022'],splitting:true,
   outdir:'assets',chunkNames:'chunks/[name]-[hash]',minify:true,metafile:true,legalComments:'none',
-  sourcemap:'external',write:true,
+  sourcemap:'external',write:true,loader:{'.svg':'dataurl'},
 });
 let shell=await fs.readFile('src/app/shell.html','utf8');
 for(const file of ['assets/app.js','assets/app.css']) {
