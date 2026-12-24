@@ -25,7 +25,7 @@ export function createLakeShow(canvas, host) {
   const home = () => { const { W, H } = stage.size; return W > H ? { x: .55, y: 1.32, z: -1.35, hy: .4, cx: .5, wide: 1, rate: 4 } : { x: 0, y: 1.5, z: -1.15, hy: .4, cx: .5, wide: 1, rate: 4 }; };
   function lay(n) {   // 돌은 너럭바위 위에 포개 놓여 있다
     const pile = n === 1 ? [[0, 1.72, 0, .17]] : [[-.42, 1.72, 0], [-.14, 1.78, 0], [.15, 1.7, 0], [.43, 1.77, 0], [-.29, 1.75, 1], [0, 1.74, 1], [.29, 1.73, 1], [-.14, 1.75, 2], [.15, 1.74, 2], [0, 1.75, 3]];
-    resting = pile.map(([x, z, h, r]) => ({ x, z, y: .335 + h * .068, r: r || SMALL + .02, spin: x * 9 + h, tone: TONES[0], glow: 0, dry: true, lean: .13 }));
+    resting = pile.map(([x, z, h, r], i) => ({ seed: n === 1 ? 10 : i, x, z, y: .335 + h * .068, r: r || SMALL + .02, spin: x * 9 + h, tone: TONES[0], glow: 0, dry: true, lean: .13 }));
     state.stones = resting.map(s => ({ ...s }));
   }
   function rest(dt) {
