@@ -18,6 +18,7 @@ import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { afterAction, playerGather, scheduleAI, startBattle } from "./action-choices.js";
 import { costPipsHTML, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
+import { pictogramHTML } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
 import { actionButton, openSwitchPayment } from "./payment.js";
 import { clearForecast, showForecast } from "./damage-forecast.js";
@@ -448,7 +449,9 @@ export function renderBaseActions(viewModel = null) {
     button.dataset.command = a.type;
     if (a.type === "switch") {
       const [name, detail = ""] = a.label.split(" · "), [, cost, count] = detail.match(/^(.*?)\s*\((.+)\)$/) || [, detail, ""];
-      button.innerHTML = `<span>${name}</span><span class="switch-cost">${costPipsHTML(cost)}${count}</span>`;
+      const next = state_ui_battle_state.game.teams[t].bench[a.bench];
+      button.innerHTML = `${next ? pictogramHTML("small", next.card) : ""}<span class="switch-name">${next?.name || name}</span><span class="switch-cost">${costPipsHTML(cost)}교체 ${count}</span>`;
+      button.setAttribute("aria-label", a.label);
     }
   }
   if (eternaLocksTeam(state_ui_battle_state.game, t) && state_ui_battle_state.game.teams[t].bench.some(x => x && !x.dead)) {

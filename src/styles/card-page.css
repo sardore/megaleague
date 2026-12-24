@@ -7,7 +7,7 @@
 .info-scene.grade-t40{--ground:#5c1b3c;--sky:#ee7468;--mote:#ffd79a;--sun:76;--ray:#ffedb8}
 .info-scene.grade-t45{--ground:#1f0f58;--sky:#3a2193;--mote:#d9f6ff;--sun:66;--ray:#ffd9ff}
 
-.card-info-tooltip.page{--top:43dvh;--fig:min(43vw,20dvh);inset:0;width:auto;max-height:none;padding:0;border-radius:0;box-shadow:none;background:none;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;animation:pageIn .2s ease-out}
+.card-info-tooltip.page{--top:43dvh;--fig:min(38vw,17.5dvh);inset:0;width:auto;max-height:none;padding:0;border-radius:0;box-shadow:none;background:none;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;animation:pageIn .2s ease-out}
 @keyframes pageIn{from{opacity:0}}
 .page .info-scene{position:fixed;inset:0;overflow:hidden;background:var(--ground)}
 .page .info-view{position:absolute;inset:0 0 auto;height:calc(var(--top)*1.42);overflow:hidden;background:linear-gradient(var(--sky) 30%,var(--ground))}
@@ -86,8 +86,8 @@
 @keyframes sheetIn{from{opacity:0;transform:translate(var(--from,0),26px)}}
 .page .card-info-head{margin:0;text-align:center;--tile-scene:none}
 .page .card-info-portrait{position:absolute;left:0;right:0;bottom:calc(100% - var(--fig)*.17);height:auto;padding:0;overflow:visible;pointer-events:none}
-.page .card-info-portrait::before{content:"";position:absolute;left:50%;bottom:calc(var(--fig)*.03);width:calc(var(--fig)*.86);height:calc(var(--fig)*.17);transform:translateX(-50%);border-radius:50%;background:#1a1236}
-.page .card-info-portrait .char-emoji{position:relative;height:1em;padding:0;letter-spacing:0;filter:drop-shadow(0 6px 0 #1a123640);font-size:var(--fig) !important;overflow:visible}
+.page .card-info-portrait::before{content:"";position:absolute;left:50%;bottom:calc(var(--fig)*-.05);width:calc(var(--fig)*.86);height:calc(var(--fig)*.17);transform:translateX(-50%);border-radius:50%;background:#1a1236}
+.page .card-info-portrait .char-emoji{position:relative;width:auto;height:1em;padding:0;letter-spacing:0;filter:drop-shadow(0 6px 0 #1a123640);font-size:var(--fig) !important;overflow:visible}
 .page .card-info-portrait .character-sprite{position:relative;height:calc(var(--fig)*1.15)}
 .page .card-info-title{padding:calc(var(--fig)*.17 + 10px) 0 0;background:none}
 .page .card-info-head h3{justify-content:center;margin:0;font-size:27px}
@@ -111,7 +111,7 @@
 
 /* 가로: 풍경의 해(가운데)가 캐릭터 뒤(왼쪽 26%)에 오도록 그림을 넓혀 민다 */
 @media (min-aspect-ratio:1/1){
-  .card-info-tooltip.page{--top:87dvh;--fig:min(26vw,46dvh)}
+  .card-info-tooltip.page{--top:87dvh;--fig:min(21vw,38dvh)}
   .card-info-tooltip.page.open{display:flex;flex-direction:column}
   .page .info-view{height:100%}
   .scenery{--w:max(148vw,150dvh);left:26%;bottom:auto;top:calc((100dvh - var(--w)/1.5)*.66)}

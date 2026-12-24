@@ -449,7 +449,7 @@ export function gradeTierClass(c, effectiveCard) {
 /* 싱글 리그는 필드가 1칸이라 남는 가로 공간에 이 캐릭터의 기술 목록을 미리 보여 준다. */
 function duelSkillListHTML(effectiveCard, bench) {
   if (bench || state_ui_battle_state.game?.league !== "duel" || !effectiveCard?.skills?.length) return "";
-  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b><span class="cost">${sk.cost || "없음"}</span></span><div class="tiny">${sk.description || ""}</div></div>`).join("")}</div>`;
+  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description || ""}</div></div>`).join("")}</div>`;
 }
 /* 죽은 유닛 카드는 사망을 일으킨 행동의 연출(기술·피해 표시)이 끝날 때까지 화면에 남겨 두고 서서히 사라지게 한다.
    연출은 카드 DOM에서 시전자·대상 위치를 찾으므로, 사망 즉시 카드를 지우면 치명타 기술 연출이 통째로 사라진다.

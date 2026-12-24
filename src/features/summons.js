@@ -18,7 +18,7 @@ import { positionFx, visualNode, state_presentation_coordinates } from "../prese
 import { systems } from "../runtime/systems.js";
 import { playerChooseTarget } from "../ui/action-choices.js";
 import { figureHTML } from "../ui/character-figures.js";
-import { combatInt, energyAmountText, energyHTML, state_ui_battle_state } from "../ui/battle-state.js";
+import { costPipsHTML, combatInt, energyAmountText, energyHTML, state_ui_battle_state } from "../ui/battle-state.js";
 import { displaySideFor } from "../ui/setup.js";
 export function initializeFeaturesSummons() {
   state_features_summons.SUMMON_DEFS = {
@@ -401,15 +401,16 @@ export function vortexEnergySlots(u, actorUnit, paymentPlan) {
 }
 export function summonPanelHTML(g, t, u) {
   const e = energyHTML(u),
-    sts = Object.entries(u.statuses || {}).map(([k, v]) => `${state_engine_entities.STATUS[k] || k}${v}`).join(" ") || "없음",
+    sts = Object.entries(u.statuses || {}).map(([k, v]) => `${state_engine_entities.STATUS[k] || k}${v}`).join(" "),
     owner = findUnit(g, u.ownerUid),
     def = card(u),
     behavior = cardCapability(u, "summonBehavior", ""),
     n = behavior === "rage" ? Math.max(0, (g.teams[t].deathSerial || 0) - (u.deathBaseline || 0)) : 0,
-    skill = behavior === "support" ? "힐링윙 / 쪼아먹기" : behavior === "constrict" ? "조이기" : behavior === "rage" ? `분노발톱 · 사망 ${n} · Cost ${"*".repeat(Math.max(0, 3 - n)) || "없음"} · ${80 + 60 * n}D` : (def.skills || []).map(x => x.name).join(" / ") || "없음",
+    skill = behavior === "support" ? "힐링윙 / 쪼아먹기" : behavior === "constrict" ? "조이기" : behavior === "rage" ? `분노발톱 ${costPipsHTML("*".repeat(Math.max(0, 3 - n)))} ${80 + 60 * n}D` : (def.skills || []).map(x => x.name).join(" / ") || "없음",
     cur = normalizePendingSummonTurns(g),
-    state = cur?.u.uid === u.uid ? "현재 행동 중" : (g.pendingSummonTurns || []).some(q => q.summonUid === u.uid) ? "행동 대기" : "정글즈 차례 후 행동";
-  return `<div class="summon-card ${u.dead ? "dead" : ""}" data-zone="field" data-team="${t}" data-slot="summon:${u.uid}" data-uid="${u.uid}"><div class="summon-head"><span class="summon-emoji">${figureHTML(def.id)}</span>${u.name}</div><div class="summon-detail"><span>HP ${combatInt(u.hp)}/${u.maxHp}</span><span>E ${e}</span><span>상태 ${sts}</span><span>${skill}</span><span class="summon-ready">${state}</span></div></div>`;
+    state = cur?.u.uid === u.uid ? "현재 행동 중" : (g.pendingSummonTurns || []).some(q => q.summonUid === u.uid) ? "행동 대기" : "";
+  const details = [skill, sts, state].filter(Boolean).map(text => `<span${text === state ? ' class="summon-ready"' : ""}>${text}</span>`).join("");
+  return `<div class="summon-card ${u.dead ? "dead" : ""}" data-zone="field" data-team="${t}" data-slot="summon:${u.uid}" data-uid="${u.uid}"><span class="summon-emoji">${figureHTML(def.id)}</span><div class="summon-head"><b>${u.name}</b>${totalEnergy(u) ? e : ""}<span class="summon-hp">${combatInt(u.hp)}/${u.maxHp}</span></div><div class="summon-bar"><i style="width:${Math.max(0, Math.min(100, u.hp / u.maxHp * 100))}%"></i></div><div class="summon-detail">${details}</div></div>`;
 }
 export function pointForUid(arena, uid) {
   return state_presentation_coordinates.VfxCoordinateOwner.point(arena, state_presentation_coordinates.battleVisualElement(uid));

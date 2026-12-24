@@ -46,7 +46,7 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
 #lineup>span {color:#6b5aa6;border:0;font-size:24px}
 #lineup>button {border:0;background:#4a3a80}
 #lineup button::after {content:"×";position:absolute;right:3px;top:0;color:#dafbff;font-size:14px}
-#lineup .char-emoji,#lineup .character-sprite {float:none;margin:0;width:100%;min-height:0!important;height:40px!important;font-size:26px!important}
+#lineup .char-emoji,#lineup .character-sprite {float:none;margin:0;width:100%;min-height:0!important;height:52px!important;font-size:52px!important}
 #lineup b {font-size:11px;max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .launch-row {display:grid;grid-template-columns:1fr 1.35fr;gap:7px;margin-top:10px}
 .launch-row button {min-height:48px;font-weight:850}
@@ -84,7 +84,7 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
   }
   #setup .roster-title {display:none}
   #lineup>* {height:47px}
-  #lineup .char-emoji,#lineup .character-sprite {height:29px!important;font-size:19px!important}
+  #lineup .char-emoji,#lineup .character-sprite {height:31px!important;font-size:31px!important}
   #lineup b {font-size:10px}
   .launch-row {margin-top:6px}
   .launch-row button {min-height:40px;padding:5px}
@@ -117,10 +117,11 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
 }
 @media(max-width:900px) and (orientation:portrait) {
   #game .arena {gap:5px!important}
-  #game .side .slot .field-card .unit-stage {height:auto!important;min-height:clamp(64px,calc(30dvh - 110px),218px)!important;justify-content:center!important}
+  /* 소환물 줄만큼 두 전장이 나눠 줄어 후열이 행동창에 가리지 않는다 */
+  #game .arena:has(.summon-zone) {--summon-row:clamp(20px,calc(10dvh - 50px),34px)}
+  #game .arena:has(.ai-side .summon-zone):has(.player-side .summon-zone) {--summon-row:clamp(36px,calc(17dvh - 85px),58px)}
+  #game .side .slot .field-card .unit-stage {height:auto!important;min-height:calc(clamp(64px,calc(30dvh - 100px),320px) - var(--summon-row,0px))!important;justify-content:center!important}
   #game .side .slot .field-card .unit-nameplate {font-size:13px!important}
-  #game .side .slot .field-card .char-emoji {min-height:0!important;height:clamp(43px,9dvh,102px)!important;font-size:clamp(42px,16vw,78px)!important}
-  #game .side .slot .field-card .character-sprite {max-height:clamp(48px,12dvh,112px)}
   #game .side .bench .battle-unit-card.bench-card {min-height:34px!important}
   #game #actions {padding:9px 9px calc(9px + env(safe-area-inset-bottom))!important;border-radius:22px 22px 0 0!important;bottom:0!important;left:0!important;right:0!important}
   #game #actionTitle {font-size:14px!important}
@@ -138,7 +139,7 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
   @keyframes trophy-rise {from {opacity:0;transform:translate(-50%,16px) scale(.85)}}
 }
 @media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
-  #game .side .slot .field-card .unit-stage {min-height:clamp(128px,calc(32dvh - 100px),236px)!important}
+  #game .side .slot .field-card .unit-stage {min-height:calc(clamp(128px,calc(32dvh - 100px),236px) - var(--summon-row,0px))!important}
   #game .side .slot .field-card .char-emoji {height:auto!important;font-size:clamp(62px,20vw,92px)!important}
 }
 .dev-tools {margin-top:12px;border-top:1px solid #ffffff1a;padding-top:8px}

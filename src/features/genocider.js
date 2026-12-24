@@ -16,7 +16,7 @@ import { pointForUid } from "./summons.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { costPipsHTML, combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { createGenoSiphonParticles } from "../ui/invaders.js";
 import { finalizeChosenPlayerAction } from "../ui/payment.js";
@@ -269,7 +269,7 @@ export function openGenoComponentPicker(title, req, excluded, done, description 
     a: e.a
   })).filter(e => !excluded.has(e.index));
   const need = genoReqNeed(req);
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${title}</h2><p>${description}</p><p>필요 코스트: <b>${req.R ? "R".repeat(req.R) : ""}${req.W ? "W".repeat(req.W) : ""}${req.B ? "B".repeat(req.B) : ""}${req.wb ? "WorB ".repeat(req.wb) : ""}${req.any ? "*".repeat(req.any) : "" || "없음"}</b></p><div class="energy geno-component-energy"></div><div id="genoComponentPreview" class="effect-box"></div><div class="choice-list"><button id="genoComponentCancel">취소</button><button id="genoComponentConfirm" class="primary" disabled>선택 확정</button></div>`;
+  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${title}</h2><p>${description}</p><p>필요 코스트: ${costPipsHTML(["R", "W", "B"].map(c => c.repeat(req[c] || 0)).join("") + "WorB".repeat(req.wb || 0) + "*".repeat(req.any || 0))}</p><div class="energy geno-component-energy"></div><div id="genoComponentPreview" class="effect-box"></div><div class="choice-list"><button id="genoComponentCancel">취소</button><button id="genoComponentConfirm" class="primary" disabled>선택 확정</button></div>`;
   const box = state_ui_battle_state.$("#modalContent .geno-component-energy"),
     preview = state_ui_battle_state.$("#genoComponentPreview"),
     confirm = state_ui_battle_state.$("#genoComponentConfirm");

@@ -707,7 +707,7 @@ export function initializeOnlineLobby() {
             legalForms = c.formGroup ? state_ui_deck.LeagueFormatOwner.eligibleForms(c.formGroup, state_ui_battle_state.selected, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam()) : [],
             nextForm = c.formGroup ? nextLeagueFormId(c.formGroup, c.id, state_ui_battle_state.selected, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam()) : null;
           const toggle = c.formGroup && legalForms.length > 1 && nextForm ? `<button type="button" class="form-toggle" data-online-form="${c.formGroup}" title="${c.name} → ${state_catalog_cards.CARDS.find(card => card.id === nextForm)?.name || c.name}">⇄</button>` : "";
-          const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button type="button" class="plusstar-toggle ${plusActive ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-online-plus-star="${c.id}" aria-pressed="${plusActive}">🎆</button>` : "";
+          const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button type="button" class="plusstar-toggle ${plusActive ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-online-plus-star="${c.id}" aria-pressed="${plusActive}">★</button>` : "";
           element.innerHTML = characterTileInner(c, effectiveCard, { slotIndex, toggles: `${toggle}${plusToggle}` });
           element.classList.add(...characterTileClass(c, effectiveCard).split(" "));
           state_catalog_cards.EffectiveCardPresentationOwner.syncElement(element, effectiveCard);

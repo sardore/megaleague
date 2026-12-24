@@ -165,10 +165,11 @@ export function energyAmountText(value) {
 }
 /** 코스트 문자열(예: "B *", "RRW")을 에너지 색 칩으로. 모르는 글자는 글자 그대로 둔다 */
 export function costPipsHTML(text) {
-  const t = String(text || "").replace(/없음/g, "").replace(/([RWB])or([RWB])/g, "$1/$2").trim();
+  const t = String(text || "").replace(/없음/g, "").trim();
   if (!t) return `<span class="cost free">무료</span>`;
-  const pip = ch => /[RWB]/.test(ch) ? `<i class="pip ${ch}" aria-hidden="true"></i>` : ch === "*" ? `<i class="pip any" aria-hidden="true"></i>` : /\s/.test(ch) ? "" : `<span>${ch}</span>`;
-  return `<span class="cost" aria-label="코스트 ${t}">${[...t].map(pip).join("")}</span>`;
+  // WorB처럼 둘 중 하나로 내는 코스트는 두 색을 반씩 칠한 한 칸이다
+  const pip = x => /^[RWB]/.test(x) ? `<i class="pip ${x}" aria-hidden="true"></i>` : x === "*" ? `<i class="pip any" aria-hidden="true"></i>` : `<span>${x}</span>`;
+  return `<span class="cost" aria-label="코스트 ${t}">${(t.match(/[RWB]or[RWB]|\S/g) || []).map(pip).join("")}</span>`;
 }
 export function storeHTML(store) {
   return store.length ? store.map(e => `<span class="e ${e.c}">${e.c}${e.a === 0.5 ? "½" : ""}</span>`).join("") : '<span class="muted">없음</span>';

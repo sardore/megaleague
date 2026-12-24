@@ -314,7 +314,7 @@ function renderDeckTiles() {
       chosen = state_ui_battle_state.selected.includes(c.id),
       slotBlocked = !chosen && !state_ui_deck.LeagueFormatOwner.admit(state_ui_battle_state.selected, c.id, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P").ok,
       toggle = c.formGroup && legalForms.length > 1 && nextForm ? `<button class="form-toggle" data-form-toggle="${c.formGroup}" title="${c.name} → ${state_catalog_cards.CARDS.find(x => x.id === nextForm)?.name || c.name}">⇄</button>` : "",
-      plus = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button class="plusstar-toggle${plusActive ? " active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-plus-star="${c.id}" aria-pressed="${plusActive}">🎆</button>` : "";
+      plus = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button class="plusstar-toggle${plusActive ? " active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-plus-star="${c.id}" aria-pressed="${plusActive}">★</button>` : "";
     return `<div class="card compact-card selectable ${characterTileClass(c, effectiveCard, effectiveCard.visualModifiers.glowClass)} ${slotBlocked ? "league-slot-blocked" : ""}"${tileKeyAttr(c)} data-info-card="setup" data-info-surface="local-composition" data-info-team="P" data-info-slot-index="${slotIndex}" data-card-id="${c.id}" data-id="${c.id}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" aria-disabled="${slotBlocked}">${characterTileInner(c, effectiveCard, { slotIndex, toggles: `${toggle}${plus}` })}</div>`;
   }).join(""));
   state_ui_battle_state.$$('[data-form-toggle]').forEach(button => {
@@ -521,7 +521,10 @@ export function renderBattleBoard() {
       [t, s] = state_ui_battle_state.game.order[oi],
       u = unitAt(state_ui_battle_state.game, t, s),
       entrance = u && !u.dead ? null : zombieCaveSlotInfo(state_ui_battle_state.game, t, s);
-    turns.push(`<span data-side="${t === localSide ? "ally" : "enemy"}" class="turntoken ${i ? "" : "now"}">${i ? "다음" : "현재"} ${t === localSide ? "내" : state_ui_battle_state.game.mode === "online" ? "상대" : "AI"}-${s + 1}: ${u && !u.dead ? u.name : entrance ? `입장 ${entrance.remaining}R` : "빈 슬롯"}</span>`);
+    const alive = u && !u.dead,
+      label = alive ? u.name : entrance ? `입장 ${entrance.remaining}R` : "빈 슬롯",
+      side = t === localSide ? "내" : state_ui_battle_state.game.mode === "online" ? "상대" : "AI";
+    turns.push(`<span data-side="${t === localSide ? "ally" : "enemy"}" class="turntoken ${i ? "" : "now"}" aria-label="${i ? "다음" : "현재"} ${side}-${s + 1}: ${label}">${alive ? pictogramHTML("small", u.card) : ""}<b>${label}</b></span>`);
   }
   state_ui_battle_state.$("#turnStrip").innerHTML = turns.join("");
   state_ui_battle_state.$$(".card").forEach(x => x.classList.remove("active-turn", "targetable"));

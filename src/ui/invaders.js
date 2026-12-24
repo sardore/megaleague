@@ -5,7 +5,7 @@ export const state_ui_invaders = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { systems } from "../runtime/systems.js";
-import { state_ui_battle_state } from "./battle-state.js";
+import { costPipsHTML, state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
 import { renderSetup, updateDeckSetup, state_ui_setup } from "./setup.js";
@@ -198,7 +198,7 @@ export function mountInvaderPortal() {
   });
 }
 export function invaderSkillSummary(c) {
-  return (c?.skills || []).map(s => `<div class="invader-skill-row"><b>${s.name}</b> <span class="cost">${s.cost || "Cost 없음"}</span><div class="tiny">${s.desc || ""}</div></div>`).join("");
+  return (c?.skills || []).map(s => `<div class="invader-skill-row"><b>${s.name}</b> ${costPipsHTML(s.cost)}<div class="tiny">${s.desc || ""}</div></div>`).join("");
 }
 export function renderInvaderPortalModal() {
   state_ui_invaders.invaderPortalIndex = state_ui_battle_state.InvaderPortalView.renderSelector({

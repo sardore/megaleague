@@ -74,7 +74,13 @@
 .zombie-cave-card { --boss: #2c6b52; }
 .zombie-cave-card .boss-select-desc { color: #e6fff0; }
 .zombie-cave-shell .boss-mode-buttons .primary { background: #35a56a; box-shadow: inset 0 0 0 3px #6fd69a; }
-.zombie-cave-icon { display: inline-grid; place-items: center; }
+.zombie-cave-card .mode-scene {
+  background:
+    radial-gradient(60% 34% at 50% 100%, #7fd08a59, transparent),
+    conic-gradient(from 160deg at 50% 100%, #0d2a22 40deg, transparent 0) 0 0/64px 46px repeat-x,
+    conic-gradient(from 165deg at 50% 100%, #153c30 30deg, transparent 0) 30px 0/98px 74px repeat-x,
+    linear-gradient(#1b4a3b 78%, #12352a 0);
+}
 
 /* 로비의 던전 전환 */
 .boss-kind-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }

@@ -1470,7 +1470,7 @@ function bossDeckCardHTML(id, selected, plusActive, surface = "boss-composition"
       slotIndex,
       surface
     });
-  const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(id) ? `<button type="button" class="plusstar-toggle ${effectiveCard.plusStar ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${id}" data-boss-plus-star="${id}" aria-pressed="${effectiveCard.plusStar}">🎆</button>` : "";
+  const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(id) ? `<button type="button" class="plusstar-toggle ${effectiveCard.plusStar ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${id}" data-boss-plus-star="${id}" aria-pressed="${effectiveCard.plusStar}">★</button>` : "";
   return `<div class="boss-deck-card ${characterTileClass(c, effectiveCard, effectiveCard.visualModifiers.glowClass)} ${selected ? "selected" : ""}"${tileKeyAttr(c)} data-info-card="setup" data-info-surface="${surface}" data-info-team="P" data-info-slot-index="${slotIndex}" data-card-id="${id}" data-boss-card="${id}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}">${characterTileInner(c, effectiveCard, { slotIndex, toggles: `${formToggle}${plusToggle}` })}</div>`;
 }
 function bossCurrentInvader() {
@@ -1951,7 +1951,7 @@ function showBossRaidMenu() {
   bossMatchUiAllowed = false;
   bossLobbyKind = "timeora";
   BossLobbyApplication.resetDraft("boss-menu-open");
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell"><h2>보스전</h2><div class="boss-select-card"><div class="boss-select-title"><span class="boss-red-hourglass">${figureHTML("red_timeora")}</span><span>붉은 시간의 군단</span></div><div class="boss-difficulty">난이도 4.5</div><div class="boss-select-desc">동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="bossSolo" class="primary">솔로 · 캐릭터 4명</button><button id="bossMulti">온라인 협동 · 각자 2명</button><button id="bossSpectate">진행 중 보스전 관전</button></div><button id="bossMenuClose">닫기</button></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell"><h2>보스전</h2><div class="boss-select-card"><div class="mode-scene" aria-hidden="true">${figureHTML("red_timeora").repeat(4)}</div><div class="boss-select-title">붉은 시간의 군단</div><div class="boss-difficulty">난이도 4.5</div><div class="boss-select-desc">동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="bossSolo" class="primary">솔로 · 캐릭터 4명</button><button id="bossMulti">온라인 협동 · 각자 2명</button><button id="bossSpectate">진행 중 보스전 관전</button></div><button id="bossMenuClose">닫기</button></div>`;
   document.getElementById("bossSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,
@@ -2010,7 +2010,7 @@ function showZombieCaveMenu() {
   bossLobbyKind = "zombie";
   BossLobbyApplication.resetDraft("zombie-menu-open");
   const best = zombieBestDepth();
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell zombie-cave-shell"><h2>좀비굴</h2><div class="boss-select-card zombie-cave-card"><div class="boss-select-title"><span class="zombie-cave-icon">${figureHTML("weller")}</span><span>끝없이 쏟아지는 지하</span></div><div class="boss-difficulty">${best ? `최고 기록 지하 ${best}층` : "아직 기록 없음"}</div><div class="boss-select-desc">다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="zombieSolo" class="primary">솔로 · 캐릭터 4명</button><button id="zombieMulti">온라인 협동 · 각자 2명</button></div><button id="zombieMenuClose">닫기</button></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell zombie-cave-shell"><h2>좀비굴</h2><div class="boss-select-card zombie-cave-card"><div class="mode-scene" aria-hidden="true">${["zc_runner", "zc_brute", "zc_walker", "zc_necro"].map(figureHTML).join("")}</div><div class="boss-select-title">끝없이 쏟아지는 지하</div><div class="boss-difficulty">${best ? `최고 기록 지하 ${best}층` : "아직 기록 없음"}</div><div class="boss-select-desc">다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="zombieSolo" class="primary">솔로 · 캐릭터 4명</button><button id="zombieMulti">온라인 협동 · 각자 2명</button></div><button id="zombieMenuClose">닫기</button></div>`;
   document.getElementById("zombieSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,

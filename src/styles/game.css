@@ -198,14 +198,17 @@
       }
       .card-info-portrait .char-emoji {
         width: auto;
+        height: 1em;
         min-height: 0;
         margin: 0;
-        font-size: 84px !important;
+        padding: 0;
+        overflow: visible;
+        font-size: 100px !important;
         line-height: 1;
       }
       .card-info-portrait .character-sprite {
         width: auto;
-        height: 122px;
+        height: 132px;
         margin: 0;
       }
       .card-info-title {
@@ -657,11 +660,8 @@
         background: #0b0f14;
         border-radius: 7px;
         padding: 8px;
-        font:
-          12px/1.55 ui-monospace,
-          SFMono-Regular,
-          Consolas,
-          monospace;
+        font-size: 13px;
+        line-height: 1.5;
       }
       .log .turn {
         color: #ffd166;
@@ -1930,11 +1930,6 @@
         animation: none !important;
       }
 
-      .char-emoji.small {
-        width: 72px;
-        height: 88px;
-        font-size: 52px;
-      }
       .battle-unit-card .char-emoji {
         float: none;
         width: 100%;
@@ -3982,8 +3977,19 @@
       position:relative; overflow:hidden; padding:18px; border-radius:18px; text-align:left;
       background:var(--boss,#8c2744);
     }
-    .boss-select-title { position:relative; display:flex; align-items:center; gap:12px; font-size:22px; font-weight:1000; color:#fff; }
-    .boss-red-hourglass { display:inline-grid; place-items:center; }
+    .boss-select-title { position:relative; font-size:24px; font-weight:1000; color:#fff; }
+    /* 닫기 버튼이 떠 있으면 아래 격자가 그 폭만큼 좁아진다. 이 창에서는 모서리에 고정한다 */
+    .modalbox:has(.boss-select-shell) { position:relative; }
+    .modalbox:has(.boss-select-shell) #closeModal { position:absolute; right:14px; top:12px; float:none; margin:0; }
+    .boss-select-shell > h2 { margin:0; padding-left:4px; line-height:40px; }
+    .mode-scene {
+      position:relative; display:flex; justify-content:center; align-items:flex-end; gap:clamp(0px,1.4vw,18px); isolation:isolate;
+      margin:-18px -18px 14px; padding:26px 12px 12px; font-size:clamp(70px,21vw,128px);
+      background:linear-gradient(#5b1230a6,#8c274466),url("./media/coliseum.svg") 50% 72%/cover #6b1c3a;
+    }
+    .mode-scene .figure { position:relative; }
+    .mode-scene .figure:nth-child(1), .mode-scene .figure:nth-child(4) { font-size:.8em; margin-bottom:.16em; z-index:-1; }
+    .mode-scene .figure::before { content:""; position:absolute; z-index:-1; left:8%; right:8%; bottom:-.03em; height:.15em; border-radius:50%; background:#1a0c2a80; }
     .boss-difficulty { position:relative; display:inline-flex; margin-top:8px; padding:5px 10px; border-radius:999px; color:#fff; background:#17102e; font-weight:900; }
     .boss-select-desc { position:relative; margin-top:11px; color:#ffe9ee; line-height:1.55; }
     .boss-mode-buttons { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
@@ -5069,8 +5075,8 @@ input,textarea,[contenteditable],.online-chat-message{-webkit-user-select:text;u
 @keyframes goldGlint{0%,100%{filter:brightness(1)}45%{filter:brightness(1.35)}}
 @media (prefers-reduced-motion:reduce){.char-tile.plus-star .tile-gold::before{animation:none}}
 /* 내용: 캐릭터는 칸 전체, 이름은 아래 테두리선에 걸쳐 놓아 캐릭터를 가리지 않는다 */
-.char-tile .tile-art{position:absolute;inset:0 0 21px;padding-top:9px;display:grid;place-items:center;z-index:1}
-.char-tile .tile-art .char-emoji{float:none !important;width:auto !important;height:auto !important;min-height:0 !important;margin:0 !important;font-size:44px !important;line-height:1;filter:none}
+.char-tile .tile-art{position:absolute;inset:0 0 21px;container-type:size;padding-top:5px;display:grid;place-items:center;z-index:1}
+.char-tile .tile-art .char-emoji{float:none !important;width:auto !important;height:auto !important;min-height:0 !important;margin:0 !important;padding:0 !important;font-size:min(78cqh,70cqw) !important;line-height:1;filter:none}
 .char-tile .tile-stars{position:absolute;left:0;top:0;padding:4px 6px 4px 6px;border-radius:12px 0 9px 0;background:#17102ed9;font-size:10px;line-height:1;letter-spacing:-.5px;color:#ffe27a;z-index:3}
 .char-tile .tile-stars:empty{display:none}
 .char-tile .tile-stars .half{font-style:normal;display:inline-block;width:.5em;overflow:hidden;vertical-align:top}
@@ -5141,13 +5147,17 @@ input,textarea,[contenteditable],.online-chat-message{-webkit-user-select:text;u
 /* ===== 소환물 칸: 전투 레이아웃(필드/후열 그리드 영역)에 정식 영역으로 참여 =====
    영역 없이 .side 끝에 붙던 때는 .side(overflow:hidden, 높이 고정)의 넘치는 행에 밀려 데스크톱·가로 화면에서 잘려 안 보였다.
    소환물이 있는 진영만 필드 아래에 "summon" 행을 두고 필드 행이 줄어들어 같이 들어가게 한다(후열은 두 행을 이어 차지). */
-.side .summon-zone{grid-area:summon;margin:0;padding:4px 6px;min-width:0}
-.side .summon-zone-title{margin-bottom:3px;font-size:10px}
+.side .summon-zone{grid-area:summon;margin:0;padding:3px;min-width:0;border:0;background:none}
+.side .summon-zone-title{display:none}
 .side .summon-list{gap:4px}
-.side .summon-card{min-height:0;padding:3px 6px}
-.side .summon-head{font-size:11px;gap:4px}
-.side .summon-emoji{font-size:16px}
-.side .summon-detail{display:flex;flex-wrap:wrap;gap:0 6px;font-size:9px;line-height:1.3}
+.side .summon-card{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 7px;align-items:center;min-height:0;padding:4px 9px 5px 6px;border:0;border-radius:12px;background:#17402f}
+.side .summon-emoji{grid-row:1/4;font-size:38px;line-height:0}
+.side .summon-head{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;line-height:1.25}
+.side .summon-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .summon-hp{margin-left:auto;font-variant-numeric:tabular-nums}
+.side .summon-bar{height:6px;border-radius:99px;background:#0b2118;overflow:hidden}
+.side .summon-bar i{display:block;height:100%;border-radius:inherit;background:#6fdc8a;transition:width .3s}
+.side .summon-detail{display:flex;flex-wrap:wrap;gap:0 7px;font-size:11px;line-height:1.3}
 @media (min-width:1100px){
   .side:has(> .summon-zone){grid-template-areas:"head head" "field bench" "summon bench";grid-template-rows:auto minmax(0,1fr) auto}
 }
