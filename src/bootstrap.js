@@ -25,7 +25,6 @@ import { initializeFeaturesWeller } from './features/weller.js';
 import { initializeFeaturesDragonMemory } from './features/dragon-memory.js';
 import { initializeFeaturesGenocider } from './features/genocider.js';
 import { initializeOnlineTransport } from './online/transport.js';
-import { initializeUiInvaders } from './ui/invaders.js';
 import { initializeOnlineLobby } from './online/lobby.js';
 import { initializeOnlineStart } from './online/start.js';
 import { initializeOnlineCommands } from './online/commands.js';
@@ -80,7 +79,6 @@ export function initializeApplication() {
   initializeFeaturesDragonMemory();
   initializeFeaturesGenocider();
   initializeOnlineTransport();
-  initializeUiInvaders();
   initializeOnlineLobby();
   initializeOnlineStart();
   initializeOnlineCommands();

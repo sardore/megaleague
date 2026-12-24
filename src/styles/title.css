@@ -1,0 +1,19 @@
+/* 시작 화면. 풍경은 src/presentation/vista.js 가 캔버스에 그린다 */
+#title{position:fixed;inset:0;z-index:100000;overflow:hidden;cursor:pointer;background:#1c2560;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;outline:0}
+#title.open{background:none}
+#title.open>:not(i){display:none}
+body:has(#title:not(.open)){overflow:hidden}
+body:has(#title:not(.open)) .app{visibility:hidden}
+#title canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}
+#title.ready canvas{opacity:1}
+#title h1{position:absolute;left:0;right:0;top:calc(max(8.5vh,12px) + env(safe-area-inset-top));margin:0;text-align:center;line-height:0;opacity:0;transform:translateY(10px)}
+#title h1 img{width:min(66vw,72vh,600px);height:auto;filter:drop-shadow(0 2px 14px #0a103c66)}
+#title p{position:absolute;left:0;right:0;bottom:calc(max(6.5vh,20px) + env(safe-area-inset-bottom));margin:0;text-align:center;font-size:clamp(15px,2vh,19px);font-weight:700;letter-spacing:.1em;text-indent:.1em;text-shadow:0 1px 10px #060b2ecc;opacity:0}
+#title.ready h1{opacity:1;transform:none;transition:opacity 1.1s .25s,transform 1.4s .25s cubic-bezier(.2,.7,.2,1)}
+#title.ready p{animation:title-press 2.6s ease-in-out 1.2s infinite both}
+#title.pressed h1{opacity:0;transform:translateY(-14px);transition:opacity .45s,transform .6s}
+#title.pressed p{animation:none;opacity:0}
+#title>i{position:absolute;inset:0;background:radial-gradient(circle at 50% 56%,#fffdf2,#ffe9bd 55%,#ffd29a);opacity:0;pointer-events:none;mix-blend-mode:screen}
+@keyframes title-press{0%{opacity:0}30%,70%{opacity:.95}100%{opacity:0}}
+@media (max-height:480px){#title h1{top:calc(4.5vh + env(safe-area-inset-top))}#title h1 img{width:62vh}}
+@media (prefers-reduced-motion:reduce){#title.ready p{animation:none;opacity:1}}

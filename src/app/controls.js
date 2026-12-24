@@ -8,6 +8,7 @@ import { RNG, card, cardHasCapability, resolvePlusStarChoice } from "../engine/e
 import { systems } from "../runtime/systems.js";
 import { processPendingTraitChoice, scheduleAI, startBattle } from "../ui/action-choices.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
+import { initializeTitle } from "../ui/title.js";
 import { hideCardTooltip, installCardTooltipInteractions } from "../ui/cards.js";
 import { setComprehensiveComposition, setLeague, state_ui_deck } from "../ui/deck.js";
 import { render } from "../ui/payment.js";
@@ -49,6 +50,7 @@ export function initializeAppControls() {
   installCardTooltipInteractions();
   setLeague("mega");
   initializeHome();
+  initializeTitle();
 }
 export function activeFieldCapability(g, t, capability, requireTrait = true) {
   return g?.teams?.[t]?.field?.find(u => u && !u.dead && cardHasCapability(u, capability) && (!requireTrait || traitsActive(u))) || null;

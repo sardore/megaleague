@@ -500,28 +500,42 @@ def mode_boss():
         for dx, dy in pts: x += dx; y += dy; top.append((x, y))
         s.poly('#ff9c4e', *top, *[(a - .6, b + 1.6 - i*.35) for i, (a, b) in reversed(list(enumerate(top)))])
     gear(s, 33, 111, 21, 10, '#8a2844', '#ffb070', .2); gear(s, 207, 112, 18, 9, '#8a2844', '#ffb070', .1); gear(s, 52, 124, 11, 8, '#6d1d3e', '#ff9a62', .3); s.poly(s.grad('#4a1434', '#1d0a26'), (0, 120), (20, 118), (54, 126), (66, 140), (0, 140)); s.poly(s.grad('#4a1434', '#1d0a26'), (240, 120), (222, 119), (190, 125), (176, 140), (240, 140))
-    # 시계판 앞에 선 모래시계. 쇠틀은 양 끝이 어둡고 가운데가 빛나 둥글게 보인다
-    s.glow(120, 66, 62, '#ff5a3c', .75); s.body.append('<ellipse cx="120" cy="121" rx="46" ry="7" fill="#17071f" opacity=".6"/>')
-    s.body.append('<g transform="translate(12 15) scale(.9)">')   # 뿔 끝까지 들어오게 바닥을 기준으로 줄인다
+    # 시계판 앞에 선 모래시계. 눈높이는 목(75)이라 아래 원판은 윗면이, 위 원판은 밑면이 보이고 멀어질수록 타원이 두꺼워진다.
+    # 받침의 가운데가 바닥 시계판의 가운데(119)와 같고 납작한 정도도 같다
+    s.glow(120, 70, 62, '#ff5a3c', .75); s.body.append(f'<ellipse cx="120" cy="120.5" rx="56" ry="{56*.24:.1f}" fill="#17071f" opacity=".55"/>')
+    sq = lambda y: .005*(y - EYE); EYE, C = 71, 120
     iron = lambda: s.across('#4a1230', '#b8433e', '#ffd693', '#e0743f', '#6b1a37', '#3b0d2b')
-    def plate(y, w, h, up): s.path(iron(), f'M{120-w} {y}h{2*w}v{h}h{-2*w}z'); s.rect_(120 - w, y, 2*w, 1, '#ffe9b0'); s.rect_(120 - w, y + h - .9, 2*w, .9, '#35092a')
-    for x in (97, 143): s.rect_(x - 1.6, 24, 3.2, 86, '#5a1734')   # 뒤 기둥
-    bulb = lambda k: 'M' + f'{120-24*k:.1f} {25 if k == 1 else 27}' + f'C{120-25*k:.1f} 48 {120-20*k:.1f} 55 {120-3.6*k:.1f} 66.5C{120-20*k:.1f} 78 {120-25*k:.1f} 85 {120-24*k:.1f} {109 if k == 1 else 107}H{120+24*k:.1f}C{120+25*k:.1f} 85 {120+20*k:.1f} 78 {120+3.6*k:.1f} 66.5C{120+20*k:.1f} 55 {120+25*k:.1f} 48 {120+24*k:.1f} {25 if k == 1 else 27}z'
-    s.path(s.grad('#6d1738', '#a3263f', '#5b1336', '#a3263f', '#d2473f'), bulb(1)); s.path(s.across('#ffd0a04d', '#ff9a7a0d', '#ff9a7a00', '#ffb08a1a', '#ffd9b066'), bulb(1))
-    s.path(s.grad('#ffd071', '#ff7a35', '#e5342f'), 'M99.6 42Q110 45.5 120 42.5Q131 39.5 140.4 43Q137 55 121.6 66.5H118.4Q103 55 99.6 42z'); s.path('#fff0b4', 'M99.6 42Q110 45.5 120 42.5Q131 39.5 140.4 43Q131 41.6 120.5 44.4Q110 47.4 99.6 42z')
-    s.rect_(119.1, 64, 1.8, 30, '#ffe79a'); s.glow(120, 97, 24, '#ffd36a', .8, 14)
-    s.path(s.grad('#ffd97c', '#ff7a35', '#d92a2e'), 'M97.6 107Q99 99 108 96Q116 93 120 87.5Q124 93 132 96Q141 99 142.4 107z'); s.path('#fff3bf', 'M108 96Q116 93 120 87.5Q124 93 132 96Q125 95 120 91.6Q115 95.4 108 96z')
-    s.path('#ffffff', 'M100.4 30Q99.6 45 106 53Q102.6 43 103.6 30z'); s.path('#ffffff', 'M100.6 104Q100 89 106.4 80.6Q103 91 103.8 104z'); s.body.append('<path fill="none" stroke="#ffe3c0" stroke-width=".9" opacity=".75" d="' + bulb(1) + '"/>')
-    s.path(iron(), 'M114.6 63.6h10.8q2 2.9 0 5.8h-10.8q-2 -2.9 0 -5.8z'); s.rect_(114.4, 63.6, 11.2, .8, '#ffe9b0')
-    for x in (88, 152):   # 앞 기둥: 가운데가 부푼 마디 셋
-        s.path(s.across('#4a1230', '#ffd08a', '#c94f3c', '#4a1230'), f'M{x-3.4} 22C{x-1.6} 32 {x-4.6} 42 {x-2.2} 54Q{x-5.6} 66.5 {x-2.2} 79C{x-4.6} 91 {x-1.6} 101 {x-3.4} 111H{x+3.4}C{x+1.6} 101 {x+4.6} 91 {x+2.2} 79Q{x+5.6} 66.5 {x+2.2} 54C{x+4.6} 42 {x+1.6} 32 {x+3.4} 22z')
-        for y in (54, 79): s.rect_(x - 4, y - 1.2, 8, 2.4, s.across('#6b1a37', '#ffe0a0', '#6b1a37'))
-    for k in (-1, 1):   # 위로 솟은 뿔
-        s.path('#3f0f2c', f'M{120+k*41} 17C{120+k*49} 13 {120+k*50} 4 {120+k*45} -5C{120+k*45} 5 {120+k*40} 9 {120+k*30} 11V17z'); s.path('#ffb566', f'M{120+k*36} 11C{120+k*43} 8.6 {120+k*46} 4 {120+k*45} -5C{120+k*43.4} 3 {120+k*40} 7 {120+k*30} 9.4V11z')
-    plate(17, 41, 6.4, 1); plate(11, 34, 6, 1); plate(109.6, 41, 5.6, 0); plate(115.2, 47, 7, 0)
-    s.poly('#35092a', (120, 8), (129, 17), (120, 26), (111, 17)); s.poly('#ff8f7a', (120, 10.4), (126.6, 17), (120, 17), (113.4, 17)); s.poly('#d31f3a', (113.4, 17), (120, 17), (126.6, 17), (120, 23.6)); s.poly('#fff0e8', (120, 10.4), (113.4, 17), (117, 17))
-    for i in range(9): x = 120 - 40 + i*10; s.poly('#ffd98f', (x - 1.6, 118.7), (x, 116.9), (x + 1.6, 118.7), (x, 120.5))
-    s.body.append('</g>')
+    arc = lambda R, y, back=False: f'A{R} {abs(R*sq(y)):.2f} 0 0 {int((y > EYE) == back)} {C + (R if not back else -R):.1f} {y}'   # 가까운 쪽(back=먼 쪽) 가장자리
+    def face(R, y, c): s.body.append(f'<ellipse cx="{C}" cy="{y}" rx="{R}" ry="{abs(R*sq(y)):.2f}" fill="{c}"/>')
+    def edge(R, y, c, w, o=1): s.body.append(f'<path fill="none" stroke="{c}" stroke-width="{w}" opacity="{o}" d="M{C-R} {y}{arc(R, y)}"/>')
+    def drum(R, y0, y1):   # 두께가 있는 원판: 옆면 + 눈 쪽으로 보이는 면
+        yb = abs(R*sq(y1)); s.path(iron(), f'M{C-R} {y0}{arc(R, y0)}V{y1}A{R} {yb:.2f} 0 0 {int(y1 > EYE)} {C-R} {y1}z')
+        if y0 > EYE: face(R, y0, s.across('#6b1a37', '#d9673f', '#ffc27d', '#c4523c', '#5a1734')); edge(R, y0, '#ffe9b0', .9); edge(R, y1 - .3, '#35092a', .8, .8)
+        else: face(R, y1, s.across('#2c0a26', '#7a2438', '#a8403c', '#6b1a37', '#240820')); edge(R, y1, '#ffcf8c', .8); edge(R, y0 + .3, '#ffe9b0', .6, .7)
+    def post(a, R, near):   # 원판 위 한 점에서 위 원판의 같은 점까지
+        x, z = C + R*math.sin(a), R*math.cos(a); y0, y1 = 32 + sq(32)*z, 107 + sq(107)*z; m = (y0 + y1)/2; w = 3.1 if near else 1.9
+        c = ('#4a1230', '#ffd08a', '#c94f3c', '#4a1230') if near else ('#3b0d2b', '#93333c', '#5a1734', '#3b0d2b')
+        q = lambda t: y0 + (y1 - y0)*t
+        s.path(s.across(*c), f'M{x-w:.1f} {y0:.1f}C{x-w*.5:.1f} {q(.1):.1f} {x-w*1.35:.1f} {q(.24):.1f} {x-w*.65:.1f} {q(.37):.1f}Q{x-w*1.6:.1f} {m:.1f} {x-w*.65:.1f} {q(.63):.1f}C{x-w*1.35:.1f} {q(.76):.1f} {x-w*.5:.1f} {q(.9):.1f} {x-w:.1f} {y1:.1f}Q{x:.1f} {y1+w*.45:.1f} {x+w:.1f} {y1:.1f}C{x+w*.5:.1f} {q(.9):.1f} {x+w*1.35:.1f} {q(.76):.1f} {x+w*.65:.1f} {q(.63):.1f}Q{x+w*1.6:.1f} {m:.1f} {x+w*.65:.1f} {q(.37):.1f}C{x+w*1.35:.1f} {q(.24):.1f} {x+w*.5:.1f} {q(.1):.1f} {x+w:.1f} {y0:.1f}Q{x:.1f} {y0-w*.45:.1f} {x-w:.1f} {y0:.1f}z')
+        if near:
+            for t in (.37, .63): y = q(t); b = 3.7*sq(y)*2.2; s.path(s.across('#6b1a37', '#ffe0a0', '#6b1a37'), f'M{x-3.7:.1f} {y-1.2:.1f}q3.7 {b:.2f} 7.4 0v2.4q-3.7 {b:.2f} -7.4 0z')
+    drum(43, 113, 119); drum(36, 107, 113); drum(29, 20.5, 26); drum(36, 26, 32)
+    for k in (-1, 1):   # 위 원판에서 솟은 뿔
+        s.path('#3f0f2c', f'M{C+k*36} 28C{C+k*46} 25 {C+k*47} 15 {C+k*41} 5C{C+k*41} 14 {C+k*37} 19 {C+k*28.4} 21.6V25z'); s.path('#ffb566', f'M{C+k*33} 21.6C{C+k*40} 19 {C+k*42.4} 13 {C+k*41} 5C{C+k*39.6} 13 {C+k*36} 17.6 {C+k*28.6} 20.2z')
+    for a in (2.35, -2.35): post(a, 31, False)
+    g, n = 21.5, 3.3   # 유리: 위아래 테두리는 원판에 닿은 타원, 가운데는 잘록한 목
+    body = f'M{C-g} 32A{g} {abs(g*sq(32)):.2f} 0 0 1 {C+g} 32C{C+g+1} 52 {C+18} 59 {C+n} 70C{C+18} 81 {C+g+1} 88 {C+g} 107A{g} {g*sq(107):.2f} 0 0 1 {C-g} 107C{C-g-1} 88 {C-18} 81 {C-n} 70C{C-18} 59 {C-g-1} 52 {C-g} 32z'
+    s.path(s.grad('#6d1738', '#a3263f', '#5b1336', '#a3263f', '#d2473f'), body); s.path(s.across('#ffd0a04d', '#ff9a7a0d', '#ff9a7a00', '#ffb08a1a', '#ffd9b066'), body)
+    ry = abs(19.6*sq(48)); s.path(s.grad('#ffd071', '#ff7a35', '#e5342f'), f'M{C-19.6} 48A19.6 {ry:.2f} 0 0 1 {C+19.6} 48C{C+16} 58 {C+5} 63.5 {C+1.6} 70H{C-1.6}C{C-5} 63.5 {C-16} 58 {C-19.6} 48z')
+    s.path('#fff0b4', f'M{C-19.6} 48A19.6 {ry:.2f} 0 0 1 {C+19.6} 48A19.6 {ry*.5:.2f} 0 0 0 {C-19.6} 48z')
+    s.rect_(C - .9, 68, 1.8, 24, '#ffe79a'); s.glow(C, 98, 23, '#ffd36a', .8, 13)
+    ry = 20*sq(106.4); s.path(s.grad('#ffd97c', '#ff7a35', '#d92a2e'), f'M{C-20} 106.4C{C-16} 99 {C-6} 94 {C} 87C{C+6} 94 {C+16} 99 {C+20} 106.4A20 {ry:.2f} 0 0 1 {C-20} 106.4z')
+    s.path('#fff3bf', f'M{C-11} 97C{C-5} 94 {C-2} 91 {C} 87C{C+3} 92 {C+8} 95 {C+12} 98Q{C+5} 97 {C} 93.4Q{C-5} 97.4 {C-11} 97z')
+    s.path('#ffffff', f'M{C-18} 34Q{C-18.6} 50 {C-12} 57.4Q{C-15.4} 48 {C-14.8} 33z'); s.path('#ffffff', f'M{C-17.8} 104Q{C-18.2} 90 {C-12} 82.4Q{C-15.4} 92 {C-14.6} 105z'); s.body.append(f'<path fill="none" stroke="#ffe3c0" stroke-width=".9" opacity=".75" d="{body}"/>')
+    s.path(iron(), f'M{C-5.2} 67.4h10.4q2 2.6 0 5.2h-10.4q-2 -2.6 0 -5.2z'); s.rect_(C - 5.4, 67.4, 10.8, .8, '#ffe9b0')
+    for a in (.86, -.86): post(a, 33, True)
+    y = 29 + 36*sq(29); s.poly('#35092a', (C, y - 7.4), (C + 7.6, y + .4), (C, y + 8.2), (C - 7.6, y + .4)); s.poly('#ff8f7a', (C, y - 5.4), (C + 5.6, y + .4), (C, y + .4), (C - 5.6, y + .4)); s.poly('#d31f3a', (C - 5.6, y + .4), (C, y + .4), (C + 5.6, y + .4), (C, y + 6.2)); s.poly('#fff0e8', (C, y - 5.4), (C - 5.6, y + .4), (C - 2.4, y + .4))
+    for i in range(9): a = (i - 4)*.3; x, y, w = C + 43*math.sin(a), 116 + 43*sq(116)*math.cos(a), 1.7*math.cos(a); s.poly('#ffd98f', (x - w, y), (x, y - 1.9), (x + w, y), (x, y + 1.9))
     s.on('front')
     s.glow(120, 142, 110, '#ff6a3a', .35, 20)
     for i in range(26): x, y = r.uniform(8, 232), r.uniform(20, 128); q = r.uniform(.5, 1.3); s.poly('#ffe08a' if i % 3 else '#fff6d0', (x, y - q*1.7), (x + q, y), (x, y + q*1.7), (x - q, y))

@@ -1,3 +1,4 @@
+import { enterGame } from '../tests/helpers/enter.js';
 import './serve.js';
 import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
@@ -8,7 +9,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + (process.env.PORT || 4173));
-  await page.locator('#startupIntro').waitFor({ state: 'detached' });
+  await enterGame(page);
   await page.tap('#leagueBtn');
   const tiles = page.locator('#deckCards .char-tile:visible');
   await tiles.first().waitFor();

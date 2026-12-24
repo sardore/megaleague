@@ -1,11 +1,10 @@
 import { ownsCard } from "../app/collection.js";
-import { TimerManager } from "../runtime/timers.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 import { state_catalog_cards } from "../catalog/cards.js";
 import { systems } from "../runtime/systems.js";
 import { costPipsHTML, state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML } from "./cards.js";
-import { renderSetup, state_ui_setup } from "./setup.js";
+import { state_ui_setup } from "./setup.js";
 import { characterTileClass, characterTileInner, morphTile, syncTileGrid, tileStarsHTML } from "./tiles.js";
 /* 포탈은 다른 선택 타일과 같은 정사각형 타일이다. 비어 있으면 포탈 문양, 침략자를 고르면 그 캐릭터가 같은 칸에 나타난다. */
 function tileElement({
@@ -101,29 +100,6 @@ function renderSelector({
   document.getElementById("invaderPortalCancel").onclick = onCancel;
   return normalized;
 }
-export function initializeUiInvaders() {
-  (function startGenociderSeasonIntro() {
-    const intro = document.getElementById("genociderSeasonIntro");
-    if (!intro) return;
-    if (systems.__genociderSeasonIntroPlayed) {
-      intro.remove();
-      return;
-    }
-    systems.__genociderSeasonIntroPlayed = true;
-    TimerManager.requestAnimationFrame(() => TimerManager.requestAnimationFrame(() => intro.classList.add("intro-running")));
-    const normalTimer = TimerManager.setTimeout(finishGenociderSeasonIntro, 5900);
-    const safetyTimer = TimerManager.setTimeout(finishGenociderSeasonIntro, 8200);
-    intro.addEventListener("transitionend", () => {
-      if (intro.dataset.finished === "1") {
-        TimerManager.clear(normalTimer);
-        TimerManager.clear(safetyTimer);
-      }
-    }, {
-      once: true
-    });
-  })();
-  if (state_ui_battle_state.$("#setup")?.classList.contains("active")) renderSetup(false);
-}
 export function isInvaderCardId(id) {
   const c = state_catalog_cards.CARDS.find(x => x.id === id);
   return !!c?.tags?.includes("transdimensional-invader");
@@ -198,11 +174,4 @@ export function createGenoSiphonParticles(host, power = 1, extraClass = "") {
   }
   host.appendChild(wrap);
   return wrap;
-}
-export function finishGenociderSeasonIntro() {
-  const intro = document.getElementById("genociderSeasonIntro");
-  if (!intro || intro.dataset.finished === "1") return;
-  intro.dataset.finished = "1";
-  intro.classList.add("intro-ending");
-  TimerManager.setTimeout(() => intro.remove(), 1020);
 }

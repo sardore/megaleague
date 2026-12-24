@@ -40,12 +40,16 @@
 <ellipse cx="120" cy="131" rx="50" ry="5" fill="#050b22" opacity=".55"/>
 <svg x="36" y="4" width="168" height="134" viewBox="0 0 250 200">
 <defs><linearGradient id="cup-metal"><stop stop-color="#b87028"/><stop offset=".23" stop-color="#ffed99"/><stop offset=".42" stop-color="#fff8d0"/><stop offset=".55" stop-color="#ffc445"/><stop offset=".8" stop-color="#db8129"/><stop offset="1" stop-color="#fff69c"/></linearGradient>
+<linearGradient id="cup-stand"><stop stop-color="#0b1330"/><stop offset=".34" stop-color="#34508f"/><stop offset=".55" stop-color="#182650"/><stop offset="1" stop-color="#0a1129"/></linearGradient>
 <g id="cup-ear"><path fill="#ffcd65" d="M80 60 14 25 30 55 71 74 16 55 36 80 79 90 32 84 61 105 94 103Z"/><path fill="#a94818" d="m30 55 48 20 4 7-50-23ZM37 80l45 9 2 5-43-10Z"/><path d="M83 44H51Q56 92 102 100" stroke="#fff29a" stroke-width="7" fill="none"/></g></defs>
 <use href="#cup-ear"/><use href="#cup-ear" transform="translate(250 0)scale(-1 1)"/>
-<path fill="url(#cup-metal)" stroke="#ffefa8" stroke-width="2" d="M69 32H181Q178 103 136 120L134 141 161 157H89L116 141 114 120Q72 104 69 32Z"/>
-<path fill="#964023" opacity=".55" d="M125 34H174Q158 97 125 120Z"/><path fill="#fff2a7" d="M65 27H185V38H65Z"/>
+<path fill="#efad44" d="M71 181A54 11 0 0 0 179 181V187A54 11 0 0 1 71 187Z"/><ellipse cx="125" cy="181" rx="54" ry="11" fill="#ffdf8c"/>
+<path fill="url(#cup-stand)" d="M83 159L76 181A49 9.8 0 0 0 174 181L167 159Z"/><ellipse cx="125" cy="159" rx="42" ry="8.4" fill="#ffca66"/><ellipse cx="125" cy="158.6" rx="38" ry="6.9" fill="#1b2a55"/>
+<path fill="url(#cup-metal)" d="M116 116C117 134 108 146 88 158A37 7.4 0 0 0 162 158C142 146 133 134 134 116Z"/><path fill="#964023" opacity=".45" d="M125 118C126 138 134 152 142 164A37 7.4 0 0 0 162 158C142 146 133 134 134 116Z"/><path fill="url(#cup-metal)" stroke="#fff2a7" stroke-width="1.6" d="M113 118A12 2.6 0 0 0 137 118V123A12 2.6 0 0 1 113 123Z"/>
+<path fill="url(#cup-metal)" d="M67 36Q71 104 113 118A12 2.6 0 0 0 137 118Q179 104 183 36Z"/><path fill="#964023" opacity=".55" d="M126 42H176Q160 98 126 120Z"/><path fill="none" stroke="#ffefa8" stroke-width="2" d="M67 36Q71 104 113 118M137 118Q179 104 183 36"/>
+<path fill="url(#cup-metal)" d="M64 29V36A61 7.6 0 0 0 186 36V29Z"/><path fill="#a35a1c" opacity=".5" d="M64 34V36A61 7.6 0 0 0 186 36V34A61 7.6 0 0 1 64 34Z"/>
+<ellipse cx="125" cy="29" rx="61" ry="7.6" fill="#fff6bd"/><ellipse cx="125" cy="29.6" rx="54.5" ry="5.6" fill="#8a3f1c"/><path fill="#d98a34" d="M72 30.8A54.5 5.6 0 0 0 178 30.8A56 3.2 0 0 1 72 30.8Z"/>
 <path fill="#142340" stroke="#ffcf56" stroke-width="4" d="M125 48 153 61 148 89 125 107 102 89 97 61Z"/>
 <path fill="#ffdc79" d="M125 58 130 71 144 72 133 81 136 94 125 86 114 94 117 81 106 72 120 71Z"/>
-<path fill="#101a36" stroke="#ffca66" stroke-width="4" d="M86 155H164L174 181H76Z"/><path fill="#efad44" d="M68 180H182V187H68Z"/>
 </svg>
 </svg>

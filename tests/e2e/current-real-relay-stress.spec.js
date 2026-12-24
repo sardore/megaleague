@@ -1,3 +1,4 @@
+import { enterGame } from '../helpers/enter.js';
 import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
@@ -173,10 +174,7 @@ test('form grade changes never reorder the family placement slot', async () => {
     await client.page.goto(APP, {
       waitUntil: 'domcontentloaded'
     });
-    await client.page.locator('#startupIntro').waitFor({
-      state: 'detached',
-      timeout: 45000
-    });
+    await enterGame(client.page);
     await client.page.locator('#leagueBtn').tap();
     await client.page.locator('#deckCards .card').first().waitFor({
       state: 'visible',

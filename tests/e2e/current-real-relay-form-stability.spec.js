@@ -1,3 +1,4 @@
+import { enterGame } from '../helpers/enter.js';
 import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 
@@ -5,7 +6,7 @@ const APP = process.env.CP32_CURRENT_APP_URL || 'http://127.0.0.1:4173/?relay=ws
 
 async function waitStartupClear(page) {
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
-  await page.locator('#startupIntro').waitFor({ state: 'detached', timeout: 30000 });
+  await enterGame(page);
   await page.locator('#leagueBtn').tap();
   await page.locator('#deckCards .card').first().waitFor({ state: 'visible', timeout: 30000 });
 }

@@ -12,15 +12,17 @@
 <link rel="stylesheet" href="./assets/app.css">
 </head>
 <body>
-<div aria-hidden="false" class="startup-intro" id="startupIntro">
-<svg aria-hidden="true" class="startup-defs" focusable="false" height="0" width="0"><defs><filter color-interpolation-filters="sRGB" height="160%" id="intro-wave" width="160%" x="-30%" y="-30%"><feTurbulence baseFrequency="0.007 0.016" numOctaves="2" result="n" seed="11" type="fractalNoise"><animate attributeName="baseFrequency" dur="2.2s" repeatCount="indefinite" values="0.007 0.016;0.012 0.026;0.007 0.016"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="n" scale="58" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
-<div class="startup-scene"><div class="intro-sky"></div><div class="intro-moon"></div><canvas class="intro-fire" aria-hidden="true"></canvas><svg class="intro-deco" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="intro-burst"></div><svg class="intro-ground" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div class="intro-grave"><div class="intro-pair"><svg class="intro-hand" viewBox="0 0 200 400" aria-hidden="true"></svg><div class="intro-tomb"><i class="intro-tomb-glow"></i><span class="rip"></span><svg class="intro-claws" viewBox="0 -14 100 66" aria-hidden="true"></svg></div></div></div><svg class="intro-mound" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"></svg><div class="intro-candles"><i class="intro-candle" style="--cx:13%;--cd:0ms"></i><i class="intro-candle" style="--cx:22%;--cd:160ms"></i><i class="intro-candle" style="--cx:78%;--cd:80ms"></i><i class="intro-candle" style="--cx:88%;--cd:240ms"></i></div><div class="intro-dirt first"><i style="--dx:-120px;--dy:-150px;--dd:0ms;--ds:9px"></i><i style="--dx:-80px;--dy:-210px;--dd:40ms;--ds:7px"></i><i style="--dx:-40px;--dy:-170px;--dd:20ms;--ds:11px"></i><i style="--dx:10px;--dy:-230px;--dd:60ms;--ds:8px"></i><i style="--dx:55px;--dy:-190px;--dd:10ms;--ds:10px"></i><i style="--dx:95px;--dy:-160px;--dd:50ms;--ds:7px"></i><i style="--dx:135px;--dy:-120px;--dd:30ms;--ds:9px"></i><i style="--dx:-150px;--dy:-90px;--dd:70ms;--ds:6px"></i><i style="--dx:160px;--dy:-80px;--dd:80ms;--ds:6px"></i><i style="--dx:-20px;--dy:-120px;--dd:90ms;--ds:12px"></i><i style="--dx:70px;--dy:-110px;--dd:100ms;--ds:8px"></i><i style="--dx:-100px;--dy:-60px;--dd:40ms;--ds:10px"></i><i style="--dx:115px;--dy:-50px;--dd:20ms;--ds:9px"></i><i style="--dx:30px;--dy:-260px;--dd:110ms;--ds:6px"></i></div><div class="intro-dirt second"><i style="--dx:-120px;--dy:-150px;--dd:0ms;--ds:9px"></i><i style="--dx:-80px;--dy:-210px;--dd:40ms;--ds:7px"></i><i style="--dx:-40px;--dy:-170px;--dd:20ms;--ds:11px"></i><i style="--dx:10px;--dy:-230px;--dd:60ms;--ds:8px"></i><i style="--dx:55px;--dy:-190px;--dd:10ms;--ds:10px"></i><i style="--dx:95px;--dy:-160px;--dd:50ms;--ds:7px"></i><i style="--dx:135px;--dy:-120px;--dd:30ms;--ds:9px"></i><i style="--dx:-150px;--dy:-90px;--dd:70ms;--ds:6px"></i><i style="--dx:160px;--dy:-80px;--dd:80ms;--ds:6px"></i><i style="--dx:-20px;--dy:-120px;--dd:90ms;--ds:12px"></i><i style="--dx:70px;--dy:-110px;--dd:100ms;--ds:8px"></i><i style="--dx:-100px;--dy:-60px;--dd:40ms;--ds:10px"></i><i style="--dx:115px;--dy:-50px;--dd:20ms;--ds:9px"></i><i style="--dx:30px;--dy:-260px;--dd:110ms;--ds:6px"></i></div></div>
+<div id="title" role="button" tabindex="0" aria-label="메가리그 시작">
+<canvas></canvas>
+<h1><img alt="메가리그" src="./assets/media/logo.svg"></h1>
+<p>화면을 눌러 시작</p>
+<i></i>
 </div>
 <div class="app">
 <section class="screen active" id="home" aria-label="홈">
 <div class="home-view" id="homeView"></div>
 <div class="home-team" id="homeTeam"></div>
-<div class="home-title">메가리그</div>
+<img class="home-title" alt="메가리그" src="./assets/media/logo.svg">
 <div class="home-modes">
 <button class="mode-card" id="leagueBtn"><span class="mode-art" data-scene="league"></span><b>리그전</b></button>
 <button class="mode-card" id="onlineBtn"><span class="mode-art" data-scene="online"></span><b>온라인 대전</b></button>

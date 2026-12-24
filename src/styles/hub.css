@@ -44,7 +44,7 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 #home.active{display:block}
 .home-view{position:absolute;inset:0;overflow:hidden;background:linear-gradient(var(--sky) 30%,var(--ground))}
 #home .scenery{--w:max(100vw,88dvh);left:50%;top:0;bottom:auto;mask:linear-gradient(#000 84%,#0000)}
-.home-title{position:absolute;left:14px;top:calc(8px + env(safe-area-inset-top));color:#fff;font-size:27px;font-weight:1000;letter-spacing:-.06em;line-height:36px;transform:skewX(-8deg);text-shadow:0 2px 0 #1b133880}
+.home-title{position:absolute;left:16px;top:calc(13px + env(safe-area-inset-top));width:auto;height:27px;filter:drop-shadow(0 1px 5px #1b133899)}
 .home-team{--fig:min(21vw,10.5dvh);position:absolute;left:0;right:0;top:0;height:54%;pointer-events:none}
 .home-team .stand{position:absolute;pointer-events:auto;transform:translate(-50%,-100%);animation:standIn .5s calc(var(--i)*70ms) cubic-bezier(.3,1.4,.5,1) backwards}
 @keyframes standIn{from{opacity:0;transform:translate(-50%,-130%) scale(.8)}}
@@ -67,7 +67,7 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 @media (hover:hover){.mode-card:hover{transform:translateY(-3px)}}
 @media (min-aspect-ratio:1/1){
   #home .scenery{mask:none;--w:max(100vw,150dvh);top:calc((100dvh - var(--w)/1.5)*.7)}
-  .home-title{font-size:clamp(26px,3.4vw,50px);left:clamp(16px,2.4vw,36px);line-height:1.2}
+  .home-title{height:clamp(27px,2.9vw,44px);left:clamp(16px,2.4vw,36px)}
   .home-team{--fig:min(12vw,25dvh);right:auto;width:55%;height:100%}
   .home-team .stand:nth-child(1){left:39%;top:86%}.home-team .stand:nth-child(2){left:66%;top:90%}
   .home-team .stand:nth-child(3){left:16%;top:79%}.home-team .stand:nth-child(4){left:89%;top:80%}

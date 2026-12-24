@@ -1,3 +1,4 @@
+import { enterGame } from '../tests/helpers/enter.js';
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -81,7 +82,7 @@ await check('curse consumes all attack decreases and preserves positive attack b
   assert.deepEqual(r,{undead:4,barrier:160,curses:1,consumed:true,dead:false,kills:0});
  });
  await check('persistent purple aura survives redraw and disappears on cure; skills render at the target',async page=>{
-  await page.waitForSelector('#startupIntro',{state:'detached'});
+  await enterGame(page);
   await page.evaluate(()=>{const{g,w,target}=wellerFixture();probe.battle.game=g;document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');probe.combat.applyStatus(g,w,'undead',4);probe.render();probe.battle.visualEvents=[{type:'wellerFx',phase:'graveDown',uid:w.uid,targetUid:target.uid,succeeds:true}];probe.playVisuals();});
   await page.waitForSelector('.weller-graveDown');assert.equal(await page.locator('.undead-aura').count(),1);assert.equal(await page.locator('.undead-aura .uw').count(),3);await page.waitForTimeout(600);await page.screenshot({path:'artifacts/weller/aura-mobile.png',clip:{x:0,y:240,width:412,height:160}});
   await page.waitForTimeout(650);await fs.mkdir('artifacts/weller',{recursive:true});await page.screenshot({path:'artifacts/weller/grave-down-mobile.png',fullPage:true});
@@ -114,7 +115,7 @@ await check('curse consumes all attack decreases and preserves positive attack b
   assert.equal(r.threw,true);assert.deepEqual(r.rolledBack,r.start);assert.equal(r.retry,true);assert.equal(r.done.atk,r.start.atk-10);
  });
  await check('운명의 시계 연출의 채도 저하는 시계 주인을 뺀 아군·적군 모두에 걸린다 (판정 영역과 같은 규칙)',async page=>{
-  const r=await page.evaluate(()=>{document.getElementById('startupIntro')?.remove();const g=Megaleague.newGame(['timeora','hermit','turtle','mole'],['turtle','mole','hermit','mushroom'],{mode:'ai',variance:false,seed:'sat'});
+  const r=await page.evaluate(()=>{document.getElementById('title')?.remove();const g=Megaleague.newGame(['timeora','hermit','turtle','mole'],['turtle','mole','hermit','mushroom'],{mode:'ai',variance:false,seed:'sat'});
    g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;probe.battle.game=g;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('game').classList.add('active');
    const t=g.teams.P.field[0];t.timeHourDeg=90;t.timeMinuteDeg=0;probe.actions.prepareCurrentTurn(g);probe.render();
    const lease=probe.sat.acquire(g,[{clocks:[{uid:t.uid,team:'P',aligned:true,blocked:false}]}]);
@@ -122,13 +123,13 @@ await check('curse consumes all attack decreases and preserves positive attack b
   assert.deepEqual(r,[['A:turtle',true],['A:mole',true],['P:timeora',false],['P:hermit',true]]);
  });
  await check('방어 변화 표기는 지금 적용 중인 기본 방어를 기준으로 한다: 특성 정지로 드래곤피시의 -20이 빠져도 +20으로 표시되지 않는다',async page=>{
-  const r=await page.evaluate(()=>{document.getElementById('startupIntro')?.remove();const g=Megaleague.newGame(['dragonfish','hermit','turtle','mole'],['turtle','mole','hermit','mushroom'],{mode:'ai',variance:false,seed:'dfish'});probe.battle.game=g;
+  const r=await page.evaluate(()=>{document.getElementById('title')?.remove();const g=Megaleague.newGame(['dragonfish','hermit','turtle','mole'],['turtle','mole','hermit','mushroom'],{mode:'ai',variance:false,seed:'dfish'});probe.battle.game=g;
    const d=g.teams.P.field[0],chips=()=>probe.battle.CombatStatPresentationOwner.project(d).map(c=>[c.key,c.value,c.effectiveValue]);
    const rows={plain:chips()};d.statuses.traitSeal=2;rows.sealed=chips();delete d.statuses.traitSeal;d.defenseMod=15;rows.boosted=chips();d.statuses.traitSeal=2;rows.sealedBoosted=chips();return rows;});
   assert.deepEqual(r.plain,[['defense',0,-20]]);assert.deepEqual(r.sealed,[]);assert.deepEqual(r.boosted,[['defense',15,-5]]);assert.deepEqual(r.sealedBoosted,[['defense',15,15]]);
  });
  await check('운명의 시계 채도 저하는 아군·적, 행동 중·타깃 가능 여부와 무관하게 같은 경로로 즉시 걸리고 재렌더에도 원색으로 돌아가지 않는다',async page=>{
-  const r=await page.evaluate(async()=>{document.getElementById('startupIntro')?.remove();const out={};
+  const r=await page.evaluate(async()=>{document.getElementById('title')?.remove();const out={};
    for(const side of ['P','A']){
     const mine=['timeora','dragonfish','turtle','mole'],other=['silvrae','mole','hermit','mushroom'];
     const g=Megaleague.newGame(side==='P'?mine:other,side==='P'?other:mine,{mode:'ai',variance:false,seed:'sat'+side});
@@ -146,7 +147,7 @@ await check('curse consumes all attack decreases and preserves positive attack b
   }
  });
  await check('운명의 시계 정렬: 특성 글이 없는 아군(톡시어스)도 시계 주인을 뺀 모두와 같이 채도가 낮아진다',async page=>{
-  const r=await page.evaluate(async()=>{document.getElementById('startupIntro')?.remove();
+  const r=await page.evaluate(async()=>{document.getElementById('title')?.remove();
    const g=Megaleague.newGame(['timeora','toxious','turtle','mole'],['timeora','abigate','hermit','mushroom'],{mode:'ai',variance:false,seed:'notrait'});
    g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;probe.battle.game=g;g.matchId='notrait';
    document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById('game').classList.add('active');

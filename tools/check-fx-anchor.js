@@ -1,3 +1,4 @@
+import { enterGame } from '../tests/helpers/enter.js';
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -16,7 +17,7 @@ const browser=await chromium.launch();
 const CASES=[['tube','wave'],['tube','tornadoSplash'],['mole','shot'],['turtle','brace'],['bkeno','eruption'],['jetski','jetskiBoost']];
 try{
   const page=await browser.newPage({viewport:{width:900,height:700}});
-  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.wellerFixture);await page.waitForTimeout(9500);
+  await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.wellerFixture);await enterGame(page);
   for(const [card,sk] of CASES){
     const r=await page.evaluate(async([card,sk])=>{
       const s=probe.card(card).skills.find(x=>x.id===sk);

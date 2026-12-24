@@ -1,6 +1,6 @@
 import './styles/game.css';
 import './styles/weller.css';
-import './styles/intro.css';
+import './styles/title.css';
 import './styles/zombie-scenes.css';
 import './styles/zombie-cave.css';
 import './styles/skill-fx.css';

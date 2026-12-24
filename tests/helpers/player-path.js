@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
+import { enterGame } from './enter.js';
 export async function tap(page, selector) {
+  await enterGame(page);
   const l = page.locator(selector).first();
   await l.waitFor({
     state: 'visible',

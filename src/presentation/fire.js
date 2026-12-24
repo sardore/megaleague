@@ -135,37 +135,3 @@ export function createFire(canvas, { emitters, resolution = 0.6, maxParticles = 
   }
   return { start, stop, get count() { return pool.length; } };
 }
-
-const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-
-/* Startup intro: a wall of fire along the horizon that only ever builds, with a surge when the stone goes under. */
-export function startIntroFire(intro, canvas) {
-  const T = 4.8;
-  const fire = createFire(canvas, {
-    resolution: 0.8,
-    alive: () => intro.isConnected,
-    emitters(clock) {
-      const vw = innerWidth, vh = innerHeight;
-      const gl = Math.min(vh * 0.22, 190);
-      const grow = smooth(clock / (T * 0.62));
-      const surge = smooth((clock - T * 0.62) / 0.35) * (1 - smooth((clock - T * 0.62 - 0.9) / 1.4)) * 0.7;
-      const power = 0.55 + 0.45 * grow + surge * 0.55;
-      const size = Math.min(Math.max(vw * 0.15, 62), 104) * (0.85 + 0.55 * grow);
-      const rise = vh * (0.34 + 0.26 * grow + surge * 0.3);
-      const y = vh - gl + 18;
-      return [{ key: canvas, x0: -vw * 0.05, x1: vw * 1.05, y, power, rise, size, rate: Math.min(420, vw * 0.7), life: 1.25 }];
-    },
-    onFrame(ctx, clock, list) {
-      const e = list[0];
-      if (!e) return;
-      const g = ctx.createLinearGradient(0, e.y, 0, e.y - e.rise * 0.9);
-      g.addColorStop(0, `rgba(130,50,230,${0.22 * Math.min(1.3, e.power)})`);
-      g.addColorStop(1, 'rgba(150,70,255,0)');
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = g;
-      ctx.fillRect(0, e.y - e.rise * 0.9, innerWidth, e.rise * 0.9 + 20);
-    }
-  });
-  fire.start();
-  return fire;
-}
