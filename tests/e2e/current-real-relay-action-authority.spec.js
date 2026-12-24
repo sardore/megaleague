@@ -89,7 +89,7 @@ test('switch, target/payment modal, damaging skill and Timeora overflow each com
 
     const switchActor=await actorClient(host,guest),switchBefore=await canonicalBattleState(switchActor.page);
     expect(switchBefore.turnSerial).toBe(4);expect(switchBefore.actorCard).toBe('dragonfish');
-    const switchStep=await touchCanonicalAction({host:host.page,guest:guest.page,actor:switchActor.page,label:/와\s*교체/});
+    const switchStep=await touchCanonicalAction({host:host.page,guest:guest.page,actor:switchActor.page,label:/교체\s*\d\/3/});
     expect(switchStep.commit.actionType).toBe('switch');
     evidence.actions.push({serial:4,kind:'switch',actor:switchActor.name,actionId:switchStep.commit.actionId});
 
