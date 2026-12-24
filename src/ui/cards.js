@@ -179,11 +179,9 @@ export function cardTooltipHTML(c, u = null) {
 /** 전투 밖에서 연 설명: 등급 풍경이 화면을 채우고 캐릭터가 정보 카드 위에 선다. */
 function cardInfoPageHTML(c, u) {
   const view = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }),
-    stars = parseFloat(view.rarity || c.grade) || parseFloat(c.grade) || 0,
-    slots = Math.ceil(stars);
-  const starHTML = Array.from({ length: slots }, (_, i) =>
-    `<i class="${stars - i < 1 ? "half" : ""}" style="--i:${i};--at:${(i - (slots - 1) / 2) * 13}deg">★</i>`).join("");
-  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc">${starHTML}</div></div><div class="info-sheet">${cardTooltipHTML(c, u)}</div>`;
+    stars = parseFloat(view.rarity || c.grade) || 0,
+    row = `<div class="info-stars" role="img" aria-label="${stars}성">${"<i>★</i>".repeat(Math.floor(stars))}${stars % 1 ? '<i class="half">★</i>' : ""}</div>`;
+  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc"></div></div><div class="info-sheet">${cardTooltipHTML(c, u).replace('<div class="card-info-sub">', `${row}$&`)}</div>`;
 }
 function renderCardTooltip(tip, anchor, c, u) {
   const page = state_ui_cards.cardTooltipState.pinned && !anchor.closest("#game");

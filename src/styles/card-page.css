@@ -13,14 +13,11 @@
 .page .info-view{position:absolute;inset:0 0 auto;height:calc(var(--top)*1.42);background:var(--view) 50% 100%/cover;animation:viewIn .7s var(--ui-ease)}
 @keyframes viewIn{from{transform:scale(1.08)}}
 
-/* 캐릭터를 감싸는 반원과 그 위의 별(등급) */
-/* 별은 늘 캐릭터 머리 위에 온다: 반원의 바닥을 캐릭터 허리 높이로 올린다 */
-.page .info-arc{--r:min(41vw,calc(var(--fig)*.98));position:absolute;left:50%;top:calc(var(--top) - var(--fig)*.3 - var(--r));width:0;height:0}
-.page .info-arc::before{content:"";position:absolute;left:calc(var(--r)*-1);top:0;width:calc(var(--r)*2);height:var(--r);box-sizing:border-box;border:2px solid #ffffffb8;border-bottom:0;border-radius:var(--r) var(--r) 0 0;
-  mask:conic-gradient(from 0deg at 50% 100%,transparent var(--gap,34deg),#000 0 calc(360deg - var(--gap,34deg)),transparent 0)}
-.page .info-arc i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;font-style:normal;font-size:25px;line-height:28px;text-align:center;color:#ffe27a;text-shadow:0 2px 0 #7a3c16,1px 0 0 #7a3c16,-1px 0 0 #7a3c16,0 -1px 0 #7a3c16;transform-origin:50% calc(14px + var(--r));transform:rotate(var(--at));animation:starIn .4s var(--ui-ease) backwards;animation-delay:calc(.12s + var(--i)*.05s)}
-.page .info-arc i.half{background:linear-gradient(90deg,#ffe27a 50%,#ffffff66 50%);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #8a4a1c)}
-@keyframes starIn{from{opacity:0;transform:rotate(var(--at)) scale(.2)}}
+/* 캐릭터를 감싸는 반원. 바닥은 카드 뒤로 이어진다 */
+.page .info-arc{--r:min(41vw,calc(var(--fig)*1.12));position:absolute;left:50%;top:calc(var(--top) - var(--r));width:calc(var(--r)*2);height:calc(var(--r) + 30px);box-sizing:border-box;transform:translateX(-50%);border:2px solid #ffffffa6;border-bottom:0;border-radius:var(--r) var(--r) 0 0}
+.page .info-stars{display:flex;justify-content:center;gap:2px;margin-top:4px;font-size:19px;line-height:1;color:#ffd45c}
+.page .info-stars i{font-style:normal}
+.page .info-stars .half{background:linear-gradient(90deg,#ffd45c 50%,#54458c 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
 
 /* 풍경마다 떠다니는 것: 꽃가루·모래·눈·불티·별빛 */
 .page .info-motes i{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:var(--s,5px);height:var(--s,5px);border-radius:50%;background:var(--mote);opacity:0;animation:moteUp var(--t,9s) linear infinite;animation-delay:calc(var(--y)*-.31s)}
@@ -48,7 +45,7 @@
 .page .skill-heading .cost{margin-left:4px}
 .page .cost .pip{width:12px;height:12px;margin:0 3px}
 .page .card-info-head h3 .tiny,.page .info-grade{display:none}
-.page .card-info-sub{margin-top:4px;font-size:14px}
+.page .card-info-sub{margin-top:7px;font-size:14px}
 .page .card-info-section{margin-top:22px}
 .page .card-info-section > b{font-size:14px;margin-bottom:7px}
 .page .card-info-head + .card-info-section{margin-top:16px}
@@ -68,7 +65,7 @@
   .card-info-tooltip.page{--top:87dvh;--fig:min(26vw,46dvh)}
   .card-info-tooltip.page.open{display:flex;flex-direction:column}
   .page .info-view{inset:0 auto 0 -48%;width:148%;height:100%;background-position:50% 66%}
-  .page .info-arc{--r:min(22vw,var(--fig));left:26%;top:calc(var(--top) - var(--fig)*.46 - var(--r))}
+  .page .info-arc{--r:min(22vw,calc(var(--fig)*1.12));left:26%;height:var(--r);mask:linear-gradient(#000 72%,transparent)}
   .page .info-sheet{flex:none;width:min(44vw,600px);min-height:0;margin:auto max(3vw,calc(26vw - 340px)) auto auto;animation-name:pageIn;padding:0 clamp(16px,2vw,30px) 26px;border-radius:26px;box-shadow:0 14px 0 #120a2e40}
   .page .info-sheet::after{display:none}
   .card-info-tooltip.page .card-info-close{left:20px;right:auto;top:20px;bottom:auto;width:46px;height:46px;transform:none}
@@ -86,6 +83,6 @@
   .page .card-info-section > b,.page .tiny{font-size:16px}
   .page .skill-line{padding:15px 18px}
   .page .skill-heading b{font-size:19px}
-  .page .info-arc i{font-size:36px}
+  .page .info-stars{margin-top:8px;font-size:25px}
 }
 @media (prefers-reduced-motion:reduce){.card-info-tooltip.page,.page *{animation:none !important}}
