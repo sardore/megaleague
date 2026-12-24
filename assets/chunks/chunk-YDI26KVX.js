@@ -1,0 +1,1 @@
+var n;function l(){return n??=fetch("./assets/media/skill-icons.svg").then(e=>{if(!e.ok)throw new Error("skill-icons "+e.status);return e.text()}).then(e=>{let t=document.createElement("div");return t.hidden=!0,t.innerHTML=e.replaceAll('<symbol id="','<symbol id="ic-'),document.body.append(t),e}).catch(()=>(n=null,addEventListener("online",l,{once:!0}),""))}export{l as a};

@@ -1,25 +1,23 @@
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_online_lobby = {
   shownOnlineCoinIds: undefined,
-  onlineInvaderPortalIndex: undefined,
   LobbyEngine: undefined
 };
 import { state_catalog_cards } from "../catalog/cards.js";
-import { resolvePlusStarChoice, state_engine_entities } from "../engine/entities.js";
+import { resolvePlusStarChoice } from "../engine/entities.js";
 import { applySharedOnlineRules, p2pSend } from "./connection.js";
 import { sendOnlineEmote } from "./emotes.js";
-import { cloneAndSanitizeOnlineDeck, resetOnlineStartTransactionState, rootOnlineRoomSelectCard, scheduleOnlineStartReplayRequest, startOnlineRoomBattleOnce, state_online_start } from "./start.js";
+import { cloneAndSanitizeOnlineDeck, resetOnlineStartTransactionState, scheduleOnlineStartReplayRequest, startOnlineRoomBattleOnce, state_online_start } from "./start.js";
 import { stableOnlinePlayerId } from "./transport.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 
-import { characterTileClass, characterTileInner, syncTileGrid, tileKey } from "../ui/tiles.js";
-import { nextLeagueFormId, setupFormState, state_ui_deck } from "../ui/deck.js";
-import { currentSelectedInvader, invaderCards, isInvaderCardId } from "../ui/invaders.js";
+import { leagueDeckRules, renderDeckPicker } from "../ui/deck-picker.js";
+import { state_ui_deck } from "../ui/deck.js";
+import { currentSelectedInvader, openInvaderPortal } from "../ui/invaders.js";
 import { state_ui_setup } from "../ui/setup.js";
 export function initializeOnlineLobby() {
   state_online_lobby.shownOnlineCoinIds = new Set();
-  state_online_lobby.onlineInvaderPortalIndex = 0;
   state_online_lobby.LobbyEngine = (() => {
     const VERSION = "mega-lobby-engine-authority-r2";
     const PROTOCOL = "mega-online-lobby-authority-r2";
@@ -216,11 +214,11 @@ export function initializeOnlineLobby() {
         root = roomRoot(),
         deck = document.getElementById("onlineRoomDeck"),
         label = document.getElementById("roomReadyState");
-      const portalButton = root?.querySelector("#onlineInvaderReplaceCancel,#invaderPortalOnlineCancel,#invaderPortalOnlineEmptyBack");
+      const portalButton = root?.querySelector("#invaderPortalCancel,#invaderPortalEmptyBack");
       const surfaceKind = deck && label ? "DECK" : portalButton ? "PORTAL" : "NONE";
       const connected = !!(modal?.isConnected && root?.isConnected && (deck?.isConnected && label?.isConnected || portalButton?.isConnected));
       const visible = !!(connected && modal.classList.contains("open") && modal.classList.contains("online-room-r22"));
-      const cards = deck ? [...deck.querySelectorAll("[role=button],.online-room-card")] : [];
+      const cards = deck ? [...deck.querySelectorAll("[role=button]")] : [];
       const enabledCards = cards.filter(node => !node.disabled && node.getAttribute("aria-disabled") !== "true" && getComputedStyle(node).pointerEvents !== "none");
       const portalEnabled = !!(portalButton && !portalButton.disabled && portalButton.getAttribute("aria-disabled") !== "true" && getComputedStyle(portalButton).pointerEvents !== "none");
       const interactionReady = visible && (surfaceKind === "PORTAL" ? portalEnabled : enabledCards.length > 0);
@@ -586,7 +584,7 @@ export function initializeOnlineLobby() {
     const isRegularActive = () => !!(isRegularProjectionContext() && state_ui_deck.p2p?.connected && state_ui_deck.p2p?.conn?.open);
     const roomModal = () => document.getElementById("modal");
     const roomRoot = () => document.getElementById("modalContent");
-    const roomPortalOpen = () => !!roomRoot()?.querySelector("#onlineInvaderReplaceCancel,#invaderPortalOnlineCancel,#invaderPortalOnlineEmptyBack");
+    const roomPortalOpen = () => !!roomRoot()?.querySelector("#invaderPortalCancel,#invaderPortalEmptyBack");
     const roomVisible = () => !!(roomModal()?.classList.contains("open") && (document.getElementById("onlineRoomDeck") || roomPortalOpen()));
     const syncChat = () => systems.__megaOnlineBattleChat?.sync?.();
     const captureRoomScroll = () => {
@@ -615,7 +613,6 @@ export function initializeOnlineLobby() {
     };
     const syncRoom = () => {
       project("sync-room");
-      state_ui_battle_state.InvaderPortalView.sync("onlineInvaderPortalButton", currentSelectedInvader(), state_ui_battle_state.selected.indexOf(currentSelectedInvader()));
       syncChat();
       return debug();
     };
@@ -623,7 +620,7 @@ export function initializeOnlineLobby() {
       const modal = roomModal();
       if (!modal) return false;
       const root = roomRoot();
-      const ownsVisibleRoom = !!(root?.querySelector("#onlineRoomDeck,#onlineInvaderReplaceCancel,#invaderPortalOnlineCancel,#invaderPortalOnlineEmptyBack") || modal.classList.contains("online-room-r22"));
+      const ownsVisibleRoom = !!(root?.querySelector("#onlineRoomDeck,#invaderPortalCancel,#invaderPortalEmptyBack") || modal.classList.contains("online-room-r22"));
       if (!ownsVisibleRoom) return false;
       modal.classList.remove("open", "online-room-r22", "online-room-closing");
       document.body.classList.remove("online-lobby-open");
@@ -667,115 +664,29 @@ export function initializeOnlineLobby() {
         composition = onlineCompositionNow();
       const changed = sanitizeOnlineRoomSelection(league, composition);
       const title = state_ui_deck.p2p.sessionMode === "matchmaking" ? "자동 매칭 대기실" : `온라인 대전 룸 · ${state_ui_deck.p2p.roomCode}`;
-      const currentInvader = currentSelectedInvader(),
-        portalAllowed = state_ui_deck.LeagueFormatOwner.invaderAllowed(league, composition);
-      root.innerHTML = `<h2>${title}</h2><p class="tiny muted">${state_ui_deck.LeagueFormatOwner.definition(league).label} · ${state_ui_deck.LeagueFormatOwner.rulesText(league, composition)}</p><p id="roomReadyState">${onlineRoomReadyText()}</p><div id="onlineRoomDeck" class="online-room-grid"></div><div class="emote-bar"><b>감정 표현</b>${["👍", "🔥", "😮", "😂", "💢", "GG"].map(e => `<button data-emote="${e}">${e}</button>`).join("")}</div><div class="choice-list"><button id="onlineRoomStart" class="primary">${state_ui_deck.p2p.role === "host" ? "전투 시작" : "상대 준비 대기"}</button><button id="onlineRoomLeave">연결 끊기</button></div><p class="tiny muted">시작 화면과 동일한 리그 구성 규칙을 사용합니다. 폼 캐릭터는 이 리그에서 합법인 폼만 전환됩니다.${portalAllowed ? " 침략자는 초차원 포탈에서 최대 한 명 선택할 수 있습니다." : ""}</p>`;
+      const portalAllowed = state_ui_deck.LeagueFormatOwner.invaderAllowed(league, composition);
+      root.innerHTML = `<h2>${title}</h2><p class="tiny muted">${state_ui_deck.LeagueFormatOwner.definition(league).label} · ${state_ui_deck.LeagueFormatOwner.rulesText(league, composition)}</p><p id="roomReadyState">${onlineRoomReadyText()}</p><div id="onlineRoomDeck" class="deck-grid"></div><div class="emote-bar"><b>감정 표현</b>${["👍", "🔥", "😮", "😂", "💢", "GG"].map(e => `<button data-emote="${e}">${e}</button>`).join("")}</div><div class="choice-list"><button id="onlineRoomStart" class="primary">${state_ui_deck.p2p.role === "host" ? "전투 시작" : "상대 준비 대기"}</button><button id="onlineRoomLeave">연결 끊기</button></div><p class="tiny muted">시작 화면과 동일한 리그 구성 규칙을 사용합니다. 폼 캐릭터는 이 리그에서 합법인 폼만 전환됩니다.${portalAllowed ? " 침략자는 초차원 포탈에서 최대 한 명 선택할 수 있습니다." : ""}</p>`;
       const box = document.getElementById("onlineRoomDeck");
       const draw = () => {
-        const tiles = [];
-        const normalPool = state_ui_deck.LeagueFormatOwner.setupPool(league, composition, state_ui_battle_state.selected, state_ui_deck.plusStarSelection, onlineLocalTeam());
-        const seen = new Set();
-        for (const rawId of normalPool) {
-          const id = rawId;
-          if (seen.has(id)) continue;
-          seen.add(id);
-          const c = state_catalog_cards.CARDS.find(card => card.id === id);
-          if (!c || isInvaderCardId(id)) continue;
-          const element = document.createElement("div");
-          element.tabIndex = 0;
-          element.setAttribute("role", "button");
-          const slotBlocked = !state_ui_battle_state.selected.includes(id) && !state_ui_deck.LeagueFormatOwner.admit(state_ui_battle_state.selected, id, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam()).ok;
-          element.className = `card compact-card selectable online-room-card ${state_ui_battle_state.selected.includes(id) ? "selected" : ""} ${slotBlocked ? "league-slot-blocked" : ""}`;
-          element.setAttribute("aria-disabled", String(slotBlocked));
-          element.dataset.infoCard = "setup";
-          element.dataset.infoSurface = state_ui_deck.p2p.role === "host" ? "host-lobby" : "guest-lobby";
-          element.dataset.infoTeam = "P";
-          element.dataset.infoSlotIndex = String(state_ui_battle_state.selected.indexOf(id));
-          element.dataset.cardId = id;
-          element.dataset.tileKey = tileKey(c);
-          element.dataset.id = rawId;
-          const slotIndex = state_ui_battle_state.selected.indexOf(c.id);
-          const effectiveCard = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, null, {
-            deck: state_ui_battle_state.selected,
-            plusStarChoice: state_ui_deck.plusStarSelection,
-            team: onlineLocalTeam(),
-            slotIndex,
-            surface: state_ui_deck.p2p.role === "host" ? "host-lobby" : "guest-lobby",
-            sourceRevision: state_ui_battle_state.game?.networkRevision || 0
-          });
-          const plusActive = effectiveCard.plusStar,
-            legalForms = c.formGroup ? state_ui_deck.LeagueFormatOwner.eligibleForms(c.formGroup, state_ui_battle_state.selected, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam()) : [],
-            nextForm = c.formGroup ? nextLeagueFormId(c.formGroup, c.id, state_ui_battle_state.selected, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam()) : null;
-          const toggle = c.formGroup && legalForms.length > 1 && nextForm ? `<button type="button" class="form-toggle" data-online-form="${c.formGroup}" title="${c.name} → ${state_catalog_cards.CARDS.find(card => card.id === nextForm)?.name || c.name}">⇄</button>` : "";
-          const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button type="button" class="plusstar-toggle ${plusActive ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-online-plus-star="${c.id}" aria-pressed="${plusActive}">★</button>` : "";
-          element.innerHTML = characterTileInner(c, effectiveCard, { slotIndex, toggles: `${toggle}${plusToggle}` });
-          element.classList.add(...characterTileClass(c, effectiveCard).split(" "));
-          state_catalog_cards.EffectiveCardPresentationOwner.syncElement(element, effectiveCard);
-          element.onclick = event => {
-            if (event.target.closest(".form-toggle,.plusstar-toggle") || slotBlocked) return;
-            rootOnlineRoomSelectCard(id);
-            draw();
-          };
-          element.onkeydown = event => {
-            if ((event.key === "Enter" || event.key === " ") && !event.target.closest("button") && !slotBlocked) {
-              event.preventDefault();
-              rootOnlineRoomSelectCard(id);
-              draw();
-            }
-          };
-          tiles.push(element);
-        }
-        syncTileGrid(box, tiles);
-        if (portalAllowed) state_ui_battle_state.InvaderPortalView.ensureTile(box, {
-          buttonId: "onlineInvaderPortalButton",
-          selectedId: currentSelectedInvader(),
-          slotIndex: state_ui_battle_state.selected.indexOf(currentSelectedInvader()),
-          onOpen: openOnlineInvaderPortal
-        });
-        box.querySelectorAll("[data-online-form]").forEach(button => button.onclick = event => {
-          event.stopPropagation();
-          const group = button.dataset.onlineForm;
-          const selectedForm = state_ui_battle_state.selected.find(value => state_catalog_cards.CARDS.find(card => card.id === value)?.formGroup === group) || null;
-          const visibleCard = button.closest("[data-card-id]")?.dataset.cardId;
-          const current = selectedForm || visibleCard || setupFormState(group);
-          const next = nextLeagueFormId(group, current, state_ui_battle_state.selected, league, composition, state_ui_deck.plusStarSelection, onlineLocalTeam());
-          if (!next || next === current) return;
-          const changed = state_ui_setup.DeckDraftApplication.changeForm(group, next, {
-            mode: league,
-            composition,
-            plusStar: state_ui_deck.plusStarSelection,
-            team: onlineLocalTeam()
-          });
-          if (!changed) return;
-          submitDeck();
-          draw();
-          requestProjection("form-selection");
-        });
-        const onlinePlusContext = {
+        const application = state_ui_setup.DeckDraftApplication, team = onlineLocalTeam(), rules = { mode: league, composition, plusStar: state_ui_deck.plusStarSelection, team };
+        renderDeckPicker(box, {
+          rules: leagueDeckRules({ mode: league, composition, team }),
           surface: "online-lobby",
           scope: String(state_ui_deck.p2p.matchId || state_ui_deck.p2p.roomCode || "online"),
-          team: onlineLocalTeam()
-        };
-        state_engine_entities.PlusStarBannerPresentationOwner.bind(box, button => {
-          const result = state_engine_entities.PlusStarInteractionOwner.apply({
-            ...onlinePlusContext,
-            deck: state_ui_battle_state.selected,
-            currentChoice: state_ui_deck.plusStarSelection,
-            cardId: button.dataset.plusstarCard,
-            capacity: state_ui_deck.LeagueFormatOwner.deckSize(onlineLeagueNow()),
-            validate: (proposal, choice) => state_ui_deck.LeagueFormatOwner.partialValid(proposal, onlineLeagueNow(), onlineCompositionNow(), choice, onlineLocalTeam()),
-            commit: (nextDeck, nextChoice) => state_ui_setup.DeckDraftApplication.commit(nextDeck, nextChoice),
-            feedback: message => {
-              const state = document.getElementById("roomReadyState");
-              if (state) state.textContent = message;
-            }
-          });
-          if (result.ok) {
+          toggle: id => application.toggleCard(id, state_ui_deck.LeagueFormatOwner.deckSize(league), rules),
+          changeForm: (group, next) => application.changeForm(group, next, rules),
+          commit: (deck, plusStar) => application.commit(deck, plusStar),
+          changed: () => {
             submitDeck();
             draw();
+          },
+          feedback: message => { document.getElementById("roomReadyState").textContent = message; },
+          portal: portalAllowed && {
+            buttonId: "onlineInvaderPortalButton",
+            selectedId: currentSelectedInvader(),
+            onOpen: openOnlineInvaderPortal
           }
         });
-        state_engine_entities.PlusStarBannerPresentationOwner.sync(box, onlinePlusContext, state_ui_battle_state.selected, state_ui_deck.plusStarSelection);
         projectControls();
       };
       draw();
@@ -999,63 +910,23 @@ export function finishOnlineInvaderEdit() {
     phase: "LOBBY"
   });
 }
-export function clearOnlineInvaderSelection() {
-  state_ui_setup.DeckDraftApplication.clearInvaders();
-  finishOnlineInvaderEdit();
-}
-export function applyOnlineInvader(id) {
-  const league = onlineLeagueNow(),
-    composition = onlineCompositionNow();
-  if (!isInvaderCardId(id) || !state_ui_deck.LeagueFormatOwner.cardAllowed(id, league, composition)) return;
-  sanitizeOnlineRoomSelection(league, composition);
-  const context = {
-    mode: league,
-    composition,
-    plusStar: state_ui_deck.plusStarSelection,
-    team: onlineLocalTeam()
-  };
-  const application = state_ui_setup.DeckDraftApplication.applyInvader(id, state_ui_deck.LeagueFormatOwner.deckSize(league), context);
-  if (application.applied) {
-    finishOnlineInvaderEdit();
-    return;
-  }
-  if (!application.needsReplacement) return;
-  const c = state_catalog_cards.CARDS.find(x => x.id === id);
-  document.getElementById("modalContent").innerHTML = `<div class="invader-selector"><h2>${c?.name || "침략자"} 적용</h2><p>덱이 가득 찼습니다. 교체할 카드를 선택하세요.</p><div class="invader-replace-list">${state_ui_battle_state.selected.map((sid, i) => {
-    const sc = state_catalog_cards.CARDS.find(x => x.id === sid);
-    return `<button type="button" data-online-invader-replace="${i}">${sc?.name || sid} 교체</button>`;
-  }).join("")}</div><div class="invader-selector-actions"><button id="onlineInvaderReplaceCancel" type="button">취소</button></div></div>`;
-  document.querySelectorAll("[data-online-invader-replace]").forEach(button => button.onclick = () => {
-    const i = Number(button.dataset.onlineInvaderReplace);
-    if (!Number.isInteger(i) || i < 0 || i >= state_ui_battle_state.selected.length) return;
-    if (!state_ui_setup.DeckDraftApplication.replaceAt(i, id, context)) return;
-    finishOnlineInvaderEdit();
-  });
-  document.getElementById("onlineInvaderReplaceCancel").onclick = renderOnlineInvaderPortal;
-}
-export function renderOnlineInvaderPortal() {
-  state_online_lobby.onlineInvaderPortalIndex = state_ui_battle_state.InvaderPortalView.renderSelector({
-    prefix: "invaderPortalOnline",
-    index: state_online_lobby.onlineInvaderPortalIndex,
-    selectedId: currentSelectedInvader(),
-    onIndex: next => {
-      state_online_lobby.onlineInvaderPortalIndex = next;
-      renderOnlineInvaderPortal();
+function openOnlineInvaderPortal() {
+  const application = state_ui_setup.DeckDraftApplication, mode = onlineLeagueNow(), composition = onlineCompositionNow();
+  const rules = () => ({ mode, composition, plusStar: state_ui_deck.plusStarSelection, team: onlineLocalTeam() });
+  openInvaderPortal({
+    members: () => state_ui_battle_state.selected,
+    apply: id => {
+      if (!state_ui_deck.LeagueFormatOwner.cardAllowed(id, mode, composition)) return null;
+      sanitizeOnlineRoomSelection(mode, composition);
+      return application.applyInvader(id, state_ui_deck.LeagueFormatOwner.deckSize(mode), rules());
     },
-    onApply: id => applyOnlineInvader(id),
-    onClear: clearOnlineInvaderSelection,
-    onCancel: () => systems.OnlineRuntime?.projection?.request?.("invader-portal-cancel", {
+    replaceAt: (i, id) => application.replaceAt(i, id, rules()),
+    clear: () => application.clearInvaders(),
+    done: finishOnlineInvaderEdit,
+    back: () => systems.OnlineRuntime?.projection?.request?.("invader-portal-cancel", {
       phase: "LOBBY",
       allowDuringRestore: true,
       surfaceIntent: "DECK"
-    }),
-    emptyButtonLabel: "대기실로 돌아가기"
+    })
   });
-}
-export function openOnlineInvaderPortal() {
-  const list = invaderCards(),
-    current = currentSelectedInvader();
-  state_online_lobby.onlineInvaderPortalIndex = Math.max(0, list.findIndex(c => c.id === current));
-  renderOnlineInvaderPortal();
-  document.getElementById("modal").classList.add("open");
 }

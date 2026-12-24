@@ -12,10 +12,10 @@ test('both players see each skill once through the real relay', async () => {
     await Promise.all([host.goto(APP),guest.goto(APP)]);
     await pairByRoomCode(host,guest);
     for(const page of [host,guest]) {
-      const wayli = page.locator('#onlineRoomDeck .online-room-card[data-card-id="wayli"]');
+      const wayli = page.locator('#onlineRoomDeck .deck-tile[data-card-id="wayli"]');
       await wayli.scrollIntoViewIfNeeded(); await wayli.tap({position:{x:30,y:25}});
       for(let i=1;i<4;i++) {
-        const card = page.locator('#onlineRoomDeck .online-room-card:not(.selected)[aria-disabled="false"]').first();
+        const card = page.locator('#onlineRoomDeck .deck-tile:not(.selected)[aria-disabled="false"]').first();
         await card.scrollIntoViewIfNeeded(); await card.tap({position:{x:30,y:25}});
       }
     }

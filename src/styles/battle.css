@@ -18,29 +18,14 @@
   content:"";display:inline-block;width:10px;height:5px;transform:rotate(-45deg);
   border:solid currentColor;border-width:0 0 2px 2px;margin:0 0 5px 10px;
 }
-#setup :is(.settings,.utility-tabs) button {min-height:40px}
+#setup .settings button {min-height:40px}
 #setup #startBtn:enabled {
   background:linear-gradient(110deg,#fff0ac,#ffbc56);border-color:#ffe398;
   color:#291705;font-weight:900;box-shadow:0 5px 18px #eeac3024;
 }
 .app :is(button,[tabindex]):focus-visible {outline:3px solid #86ecff;outline-offset:3px}
 #game .log-panel .log {line-height:1.6;font-variant-numeric:tabular-nums}
-.league-crest {
-  position:absolute;pointer-events:none;right:19%;top:50%;width:128px;
-  transform:translateY(-50%) rotate(12deg);z-index:-1;
-  color:var(--league-accent);opacity:.18;
-}
-@media (min-width:1000px) {
-  .league-crest {top:20%;right:-6%;width:50%;opacity:.26}
-  .league-banner.active .league-crest {opacity:.55}
-}
-@media (max-width:700px) {
-  .league-crest {right:0;width:100px;opacity:.08}
-}
-@media (prefers-reduced-motion:no-preference) {
-  .league-crest {transition:transform .32s ease,opacity .32s ease}
-  .league-banner:is(:hover,:focus-visible) .league-crest {transform:translateY(-50%) rotate(0) scale(1.08)}
-}
+.league-crest {flex:none;pointer-events:none;color:var(--league-accent-soft)}
 #recentLog {display:none}
 @media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
   #game .arena {padding-bottom:0 !important}

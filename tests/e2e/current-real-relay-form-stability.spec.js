@@ -1,11 +1,13 @@
+import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 
 const APP = process.env.CP32_CURRENT_APP_URL || 'http://127.0.0.1:4173/?relay=ws%3A%2F%2F127.0.0.1%3A8787%2Fonline';
 
 async function waitStartupClear(page) {
   await page.goto(APP, { waitUntil: 'domcontentloaded' });
+  await page.locator('#startupIntro').waitFor({ state: 'detached', timeout: 30000 });
+  await page.locator('#leagueBtn').tap();
   await page.locator('#deckCards .card').first().waitFor({ state: 'visible', timeout: 30000 });
-  await page.locator('.startup-intro').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
 }
 
 async function familySurface(page, group) {
@@ -59,6 +61,7 @@ test('form change keeps one stable composition placement even when rarity rises'
     isMobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36',
   });
+  await ownCards(context, ['brkeno', 'iruma', 'horizon']);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));

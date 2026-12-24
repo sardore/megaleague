@@ -1,3 +1,4 @@
+import { rememberTeam } from "./home.js";
 import { presentRaidReward, scheduleRaidTurn, commitRaidActionPresentation } from "../features/boss-raid.js";
 import { specIsHostMatch, specStartHostBroadcast } from '../features/spectators.js';
 import { aiReason, maskedStateFor } from "../ai/search.js";
@@ -687,6 +688,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
     state_online_commands.OnlineActionAdmissionOwner.resetBattle();
     state_online_commands.OnlineActionAdmissionOwner.startProbe();
   }
+  rememberTeam(isOnline && state_ui_deck.onlineSide === "A" ? aDeck : pDeck, isOnline ? null : battleLeague);
   state_ui_battle_state.lastBattleConfig = {
     pDeck: [...pDeck],
     aDeck: [...aDeck],

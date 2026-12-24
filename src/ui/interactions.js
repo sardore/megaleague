@@ -53,15 +53,14 @@ export function initializeUiInteractions() {
     }
   }, true);
   document.getElementById("closeModal")?.addEventListener("click", event => {
-    const back = onlineLobbyPortalBackButton();
+    const back = document.querySelector("#modalContent :is(#invaderPortalCancel,#invaderPortalEmptyBack)");
     if (!back) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    const snapshot = captureOnlineLobbyScroll(back.mode) || onlineLobbyMemory(back.mode);
-    back.button.click();
-    document.getElementById("modal")?.classList.add("open");
-    restoreOnlineLobbyScroll(back.mode, snapshot);
+    const mode = state_ui_deck.p2p?.sessionMode === "bossRaid" ? "boss" : "standard", snapshot = captureOnlineLobbyScroll(mode) || onlineLobbyMemory(mode);
+    back.click();   // 포탈 창의 닫기는 편성으로 돌아가는 것이다
+    restoreOnlineLobbyScroll(mode, snapshot);
   }, true);
 }
 let VERSION;
@@ -408,23 +407,6 @@ export function restoreOnlineLobbyScroll(mode, snapshot = null) {
     TimerManager.requestAnimationFrame(apply);
   });
   return true;
-}
-function onlineLobbyPortalBackButton() {
-  const root = document.getElementById("modalContent");
-  if (!root) return null;
-  const standard = root.querySelector("#onlineInvaderReplaceCancel,#invaderPortalOnlineCancel,#invaderPortalOnlineEmptyBack");
-  if (standard) return {
-    mode: "standard",
-    button: standard
-  };
-  if (state_ui_deck.p2p?.connected && state_ui_deck.p2p?.sessionMode === "bossRaid" && !state_ui_deck.p2p?.battleStarted) {
-    const boss = root.querySelector("#bossInvaderReplaceCancel,#invaderPortalBossCancel,#invaderPortalBossEmptyBack");
-    if (boss) return {
-      mode: "boss",
-      button: boss
-    };
-  }
-  return null;
 }
 export function paintChoiceTarget() {
   document.querySelectorAll(".choice-target-selected").forEach(node => node.classList.remove("choice-target-selected"));

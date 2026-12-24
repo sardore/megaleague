@@ -22,7 +22,7 @@ try{
       const s=probe.card(card).skills.find(x=>x.id===sk);
       const g=Megaleague.newGame([card,'mole','turtle','hermit'],['mole','turtle','hermit','mushroom'],{mode:'ai',variance:false,seed:'v'});
       probe.battle.game=g;g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;
-      document.querySelector('#setup')?.classList.remove('active');document.querySelector('#game').classList.add('active');probe.render();
+      document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');probe.render();
       const self=s.target==='self',goal=self?g.teams.P.field[0]:g.teams.A.field[0];
       probe.combat.queueSkillVisual(g,g.teams.P.field[0],goal,s,s.effects);probe.playVisuals();
       const arena=document.querySelector('.arena').getBoundingClientRect(),box=document.querySelector(`.field-card[data-uid="${goal.uid}"] .unit-stage`).getBoundingClientRect(),t0=performance.now();

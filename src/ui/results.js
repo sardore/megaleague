@@ -1,5 +1,6 @@
 import { TimerManager } from "../runtime/timers.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
+import { enterScreen, rewardHTML } from "./home.js";
 export const state_ui_results = {
   ResultContributionViewModelOwner: undefined,
   ResultContributionPresentationOwner: undefined,
@@ -21,7 +22,6 @@ import { startBattle } from "./action-choices.js";
 import { combatInt, state_ui_battle_state } from "./battle-state.js";
 import { hideCardTooltip } from "./cards.js";
 import { figureHTML } from "./character-figures.js";
-import { characterTileClass, characterTileInner } from "./tiles.js";
 import { poolForLeague, stopBgm, state_ui_deck } from "./deck.js";
 import { render, syncGrandFieldBackground } from "./payment.js";
 import { arrangeAIDeck, localTeamFor } from "./setup.js";
@@ -163,7 +163,7 @@ export function initializeUiResults() {
       hideCardTooltip();
       state_ui_battle_state.$$(".screen").forEach(x => x.classList.toggle("active", x.id === id));
       if (id !== "game") stopBgm();
-      if (id === "setup") {
+      if (id !== "game") {
         document.querySelectorAll(".battle-emote").forEach(node => node.remove());
         (document.scrollingElement || document.documentElement)?.scrollTo({
           top: 0,
@@ -173,10 +173,11 @@ export function initializeUiResults() {
         syncGrandFieldBackground(null);
       }
       systems.__megaSyncOnlineChatUI?.();
+      enterScreen(id);
       return true;
     };
     const request = (id, reason = "navigation") => {
-      if (id === "setup" && state_ui_battle_state.game) state_ui_battle_state.game.paused = true;
+      if (id !== "game" && state_ui_battle_state.game) state_ui_battle_state.game.paused = true;
       const committed = project(id);
       return Object.freeze({
         committed,
@@ -189,7 +190,7 @@ export function initializeUiResults() {
     const leaveToSetup = (reason = "result-to-setup") => {
       const runtimeState = String(systems.OnlineRuntime?.debug?.().state || "IDLE");
       if (!["IDLE", "CLOSED", "FAILED"].includes(runtimeState)) return systems.OnlineRuntime.returnToSetup(reason);
-      return request("setup", reason);
+      return request("home", reason);
     };
     const resumeBattle = (reason = "battle-resume", options = {}) => {
       if (state_ui_battle_state.game && !state_ui_battle_state.game.winner) state_ui_battle_state.game.paused = false;
@@ -214,7 +215,7 @@ export function showVictoryResult() {
   const won = state_ui_battle_state.game.winner === "P";
   state_ui_battle_state.$("#modalContent").innerHTML = `
           <div class="victory-window ${won ? "" : "defeat"}">
-            <div class="victory-title">${won ? "승리" : "패배"}</div>
+            <div class="victory-title">${won ? "승리" : "패배"}</div>${rewardHTML(state_ui_battle_state.game, won)}
             ${mvpResultHTML(state_ui_battle_state.game, "P")}
             ${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}
             <div class="victory-stats">
@@ -312,7 +313,7 @@ export function showPvpResult() {
     theirs = pvpTeamStats(state_ui_battle_state.game, enemy),
     won = state_ui_battle_state.game.winner === local,
     history = pvpHistoryRecord(won);
-  state_ui_battle_state.$("#modalContent").innerHTML = `<div class="victory-window ${won ? "" : "defeat"}"><div class="victory-title">${won ? "승리" : "패배"}</div>${mvpResultHTML(state_ui_battle_state.game, local)}${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}</div><p>총 ${state_ui_battle_state.game.stats.turns}행동 · 공용 판정: 피해 난수 OFF</p><div class="stats"><span>내 생존 ${mine.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)}</span><span>가한 피해 ${Math.round(mine.dealt)}</span><span>받은 피해 ${Math.round(mine.taken)}</span><span>기술 ${mine.skills}회</span><span>상태 기여 ${Math.round(mine.status)}</span><span>실드 흡수 ${Math.round(mine.shield)}</span><span>에너지 방해 ${Math.round(mine.disrupt)}</span><span>교체 ${mine.switches}</span></div><h3>상대 요약</h3><p>생존 ${theirs.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)} · 가한 피해 ${Math.round(theirs.dealt)} · 받은 피해 ${Math.round(theirs.taken)} · 기술 ${theirs.skills}회 · 교체 ${theirs.switches}</p><h3>이 기기 PvP 누적</h3><p>${history.matches}전 ${history.wins}승 ${history.losses}패 · 승률 ${history.matches ? Math.round(history.wins / history.matches * 100) : 0}%</p><div class="choice-list"><button id="pvpResultClose">전장 결과 보기</button><button id="pvpResultMenu">메인 메뉴</button></div>`;
+  state_ui_battle_state.$("#modalContent").innerHTML = `<div class="victory-window ${won ? "" : "defeat"}"><div class="victory-title">${won ? "승리" : "패배"}</div>${rewardHTML(state_ui_battle_state.game, won)}${mvpResultHTML(state_ui_battle_state.game, local)}${state_ui_results.ResultContributionPresentationOwner.html(state_ui_battle_state.game)}</div><p>총 ${state_ui_battle_state.game.stats.turns}행동 · 공용 판정: 피해 난수 OFF</p><div class="stats"><span>내 생존 ${mine.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)}</span><span>가한 피해 ${Math.round(mine.dealt)}</span><span>받은 피해 ${Math.round(mine.taken)}</span><span>기술 ${mine.skills}회</span><span>상태 기여 ${Math.round(mine.status)}</span><span>실드 흡수 ${Math.round(mine.shield)}</span><span>에너지 방해 ${Math.round(mine.disrupt)}</span><span>교체 ${mine.switches}</span></div><h3>상대 요약</h3><p>생존 ${theirs.alive}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)} · 가한 피해 ${Math.round(theirs.dealt)} · 받은 피해 ${Math.round(theirs.taken)} · 기술 ${theirs.skills}회 · 교체 ${theirs.switches}</p><h3>이 기기 PvP 누적</h3><p>${history.matches}전 ${history.wins}승 ${history.losses}패 · 승률 ${history.matches ? Math.round(history.wins / history.matches * 100) : 0}%</p><div class="choice-list"><button id="pvpResultClose">전장 결과 보기</button><button id="pvpResultMenu">메인 메뉴</button></div>`;
   state_ui_battle_state.$("#modal").classList.add("open");
   paintResultStage(state_ui_battle_state.$("#modalContent"));
   state_ui_results.ResultContributionPresentationOwner.bind(state_ui_battle_state.$("#modalContent"), state_ui_battle_state.game);
@@ -333,17 +334,13 @@ export function openChoice(html, items) {
   });
   state_ui_battle_state.$("#modal").classList.add("open");
 }
-export function showCodex() {
-  let html = `<h2>카드 도감 — 총 ${state_catalog_cards.CARDS.length}장</h2><p>카드 설명은 컴퓨터에서는 마우스를 올리거나 오른쪽 버튼을, 모바일에서는 반초간 길게 눌러 확인합니다. 브케노↔휴브, 이루마↔각성이루마, 화락나리↔루나리↔호리진탈은 하나의 폼 패밀리이며, 리그 편성에서는 해당 구성에서 사용 가능한 폼만 표시·전환됩니다.</p><div class="cards-grid">` + state_catalog_cards.CARDS.map(c => `<div class="card compact-card ${characterTileClass(c, null)}" data-info-card="codex" data-card-id="${c.id}">${characterTileInner(c, null)}</div>`).join("") + "</div>";
-  openChoice(html, []);
-}
 export function severeDeckConflict(ids) {
   return ids.includes("flameflower") && (ids.includes("kingprawn") || ids.includes("iceknight"));
 }
-export function randomBattleDeck(r, league = "mega", composition = state_ui_deck.comprehensiveComposition) {
+export function randomBattleDeck(r, league = "mega", composition = state_ui_deck.comprehensiveComposition, allow = () => true) {
   league = state_ui_deck.LeagueFormatOwner.normalizeLeague(league);
   composition = state_ui_deck.LeagueFormatOwner.normalizeComposition(composition);
-  let pool = [...poolForLeague(league, composition)],
+  let pool = poolForLeague(league, composition).filter(allow),
     d = [];
   while (d.length < state_ui_deck.LeagueFormatOwner.deckSize(league)) {
     const valid = pool.filter(id => state_ui_deck.LeagueFormatOwner.fitsPattern([...d, id], league, composition)),

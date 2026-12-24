@@ -12,15 +12,13 @@ import { showOnlineCoinToss } from "../features/foxious.js";
 import { state_features_genocider } from "../features/genocider.js";
 import { state_online_commands } from "./commands.js";
 import { onlineRulesPayload, p2pSend, registerOnlineConnectionRoute, serializeOnlineGame, updateP2PStatus } from "./connection.js";
-import { onlineCompositionNow, onlineDeckIsReady, onlineLeagueNow, onlineLocalTeam, onlineRemoteCompositionNow, refreshOnlineRoomControls, state_online_lobby } from "./lobby.js";
+import { onlineCompositionNow, onlineDeckIsReady, onlineLeagueNow, onlineRemoteCompositionNow, refreshOnlineRoomControls, state_online_lobby } from "./lobby.js";
 import { randomId } from "./transport.js";
 import { systems } from "../runtime/systems.js";
 import { scheduleAI, startBattle } from "../ui/action-choices.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { stopBgm, state_ui_deck } from "../ui/deck.js";
-import { isInvaderCardId } from "../ui/invaders.js";
-import { state_ui_setup } from "../ui/setup.js";
 export function initializeOnlineStart() {
   state_online_start.onlineCoinShownScopes = new Set();
   state_online_start.onlineStartTrace = [];
@@ -483,19 +481,6 @@ export function handleOnlineStartRequestPacket(msg) {
 }
 export function handleOnlineLobbyAuthorityRequestPacket(msg) {
   return state_online_lobby.LobbyEngine.receiveStateRequest(msg);
-}
-export function rootOnlineRoomSelectCard(id) {
-  const c = state_catalog_cards.CARDS.find(x => x.id === id);
-  if (!c || isInvaderCardId(id)) return;
-  const league = onlineLeagueNow(),
-    composition = onlineCompositionNow();
-  if (!state_ui_setup.DeckDraftApplication.toggleCard(id, state_ui_deck.LeagueFormatOwner.deckSize(league), {
-    mode: league,
-    composition,
-    plusStar: state_ui_deck.plusStarSelection,
-    team: onlineLocalTeam()
-  })) return;
-  state_online_lobby.LobbyEngine.submitDeck();
 }
 export function makeOnlineCoinResult() {
   if (state_ui_deck.p2p.coinResult?.id) return state_ui_deck.p2p.coinResult;

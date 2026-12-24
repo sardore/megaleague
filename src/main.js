@@ -14,6 +14,7 @@ import './styles/impact.css';
 import './styles/battle-skin.css';
 import './styles/card-page.css';
 import './styles/results.css';
+import './styles/hub.css';
 import { loadSkillSprite } from './presentation/skill-sprite.js';
 
 loadSkillSprite();

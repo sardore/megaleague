@@ -361,7 +361,7 @@ export function renderBaseActions(viewModel = null) {
   state_ui_battle_state.$("#actionTitle").textContent = state_ui_battle_state.game.winner ? "전투 종료" : state_ui_battle_state.busy ? state_ui_battle_state.game?.mode === "online" ? state_ui_battle_state.onlineAutoCommandActive ? "예약 행동 처리 중…" : state_online_commands.OnlineActionAdmissionOwner.hasPending() ? "행동 동기화 중…" : "온라인 처리 중…" : "AI 계산 중…" : inputProjection.ownsCurrentActor ? u && !u.dead ? `${u.name}${dual}` : `슬롯 ${s + 1} 출전` : state_ui_battle_state.game.mode === "online" ? "상대 행동 대기 중…" : "자동 진행 중";
   state_ui_battle_state.$("#actionHint").textContent = state_ui_battle_state.pendingSkill ? "유효한 대상을 선택하세요." : state_ui_battle_state.game.fieldEffect?.type === "grand" ? `그랜드필드: ${state_ui_battle_state.game.fieldEffect.team === "P" ? "플레이어" : "AI"} 진영 소유` : "";
   if (state_ui_battle_state.game.winner) {
-    box.innerHTML = '<button id="sameRestart" data-action-panel-meta="terminal">같은 조건으로 재시작</button><button data-nav="setup" data-action-panel-meta="terminal">메인 메뉴</button>';
+    box.innerHTML = '<button id="sameRestart" data-action-panel-meta="terminal">같은 조건으로 재시작</button><button data-nav="home" data-action-panel-meta="terminal">메인 메뉴</button>';
     state_ui_battle_state.$("#sameRestart").onclick = () => startBattle(state_ui_battle_state.game.seed);
     box.querySelector("[data-nav]").onclick = () => state_ui_results.NavigationApplication.leaveToSetup("action-panel-menu");
     return;

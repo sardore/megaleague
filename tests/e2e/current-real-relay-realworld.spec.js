@@ -82,12 +82,12 @@ async function fixed(page, label) {
 }
 
 async function selected(page) {
-  return page.locator('#onlineRoomDeck .online-room-card.selected').count();
+  return page.locator('#onlineRoomDeck .deck-tile.selected').count();
 }
 
 async function selectNext(page) {
   const before = await selected(page);
-  const card = page.locator('#onlineRoomDeck .online-room-card:not(.selected)').first();
+  const card = page.locator('#onlineRoomDeck .deck-tile:not(.selected)').first();
   await expect(card).toBeVisible({ timeout: 30000 });
   const b = await card.boundingBox();
   if (!b) throw new Error('CARD_DETACHED');

@@ -7,7 +7,7 @@ export const state_ui_setup = {
 import { state_catalog_cards } from "../catalog/cards.js";
 import { isForcedRuleAction, legalActions, prepareCurrentTurn, unitAt } from "../engine/actions.js";
 import { aliveUnits, costGap, parseCost } from "../engine/energy.js";
-import { RNG, makeUnit, rebindPlusStarChoice, resolvePlusStarChoice, skillDefHasTag, state_engine_entities, skillOf } from "../engine/entities.js";
+import { RNG, makeUnit, rebindPlusStarChoice, resolvePlusStarChoice, skillDefHasTag, skillOf } from "../engine/entities.js";
 import { zombieCaveSlotInfo } from "../features/zombie-cave.js";
 import { showEnd } from "../online/connection.js";
 import { playVisuals } from "../presentation/animations.js";
@@ -20,10 +20,10 @@ import { playerChooseTarget } from "./action-choices.js";
 import { state_ui_action_panel } from "./action-panel.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, refreshCardTooltip, unitHTML } from "./cards.js";
-import { nextLeagueFormId, normalizeSetupFormsForLeague, poolForLeague, setSetupFormState, setupCardId, setupFormState, syncLeagueSelectionSurface, state_ui_deck } from "./deck.js";
-import { isInvaderCardId, mountInvaderPortal, sanitizeSelectedInvaders, syncInvaderPortalState } from "./invaders.js";
+import { normalizeSetupFormsForLeague, poolForLeague, setSetupFormState, setupCardId, syncLeagueSelectionSurface, state_ui_deck } from "./deck.js";
+import { leagueDeckRules, renderDeckPicker } from "./deck-picker.js";
+import { currentSelectedInvader, isInvaderCardId, openInvaderPortal, sanitizeSelectedInvaders } from "./invaders.js";
 import { renderLog } from "./battle-log.js";
-import { characterTileClass, characterTileInner, syncTileGrid, tileKeyAttr } from "./tiles.js";
 export function initializeUiSetup() {
   state_ui_setup.DeckDraftApplication = (() => {
     const snapshot = () => Object.freeze({
@@ -293,97 +293,33 @@ export function initializeUiSetup() {
     });
   })();
 }
-/* 편성 타일을 그리는 유일한 경로. 등급 색·별·플러스스타 금테·슬롯 번호·툴팁 슬롯은 모두 여기서 한 번에 정해진다.
-   덱이 바뀌는 모든 경우(카드 선택·플러스스타·폼 전환·침략자·온라인 동기화)가 updateDeckSetup을 거쳐 이 함수로 다시 그린다. */
-function renderDeckTiles() {
-  const ids = state_ui_deck.LeagueFormatOwner.setupPool(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_battle_state.selected, state_ui_deck.plusStarSelection, "P");
-  syncTileGrid(state_ui_battle_state.$("#deckCards"), ids.map(id => {
-    const c = state_catalog_cards.CARDS.find(x => x.id === id);
-    if (!c) return "";
-    const slotIndex = state_ui_battle_state.selected.indexOf(c.id),
-      effectiveCard = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, null, {
-        deck: state_ui_battle_state.selected,
-        plusStarChoice: state_ui_deck.plusStarSelection,
-        team: "P",
-        slotIndex,
-        surface: "local-composition"
-      }),
-      plusActive = effectiveCard.plusStar,
-      legalForms = c.formGroup ? state_ui_deck.LeagueFormatOwner.eligibleForms(c.formGroup, state_ui_battle_state.selected, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P") : [],
-      nextForm = c.formGroup ? nextLeagueFormId(c.formGroup, c.id, state_ui_battle_state.selected, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P") : null,
-      chosen = state_ui_battle_state.selected.includes(c.id),
-      slotBlocked = !chosen && !state_ui_deck.LeagueFormatOwner.admit(state_ui_battle_state.selected, c.id, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P").ok,
-      toggle = c.formGroup && legalForms.length > 1 && nextForm ? `<button class="form-toggle" data-form-toggle="${c.formGroup}" title="${c.name} → ${state_catalog_cards.CARDS.find(x => x.id === nextForm)?.name || c.name}">⇄</button>` : "",
-      plus = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) ? `<button class="plusstar-toggle${plusActive ? " active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${c.id}" data-plus-star="${c.id}" aria-pressed="${plusActive}">★</button>` : "";
-    return `<div class="card compact-card selectable ${characterTileClass(c, effectiveCard, effectiveCard.visualModifiers.glowClass)} ${slotBlocked ? "league-slot-blocked" : ""}"${tileKeyAttr(c)} data-info-card="setup" data-info-surface="local-composition" data-info-team="P" data-info-slot-index="${slotIndex}" data-card-id="${c.id}" data-id="${c.id}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" aria-disabled="${slotBlocked}">${characterTileInner(c, effectiveCard, { slotIndex, toggles: `${toggle}${plus}` })}</div>`;
-  }).join(""));
-  state_ui_battle_state.$$('[data-form-toggle]').forEach(button => {
-    button.onclick = event => {
-      event.stopPropagation();
-      const group = button.dataset.formToggle,
-        current = button.closest('[data-card-id]')?.dataset.cardId || setupFormState(group),
-        next = nextLeagueFormId(group, current, state_ui_battle_state.selected);
-      if (!next || next === current || !state_ui_setup.DeckDraftApplication.changeForm(group, next)) return;
-      renderSetup(false);
-    };
-  });
-  state_ui_battle_state.$$("#deckCards .card").forEach(cardEl => {
-    cardEl.onclick = event => {
-      if (event?.target?.closest?.(".form-toggle,.plusstar-toggle")) return;
-      if (cardEl.classList.contains("league-slot-blocked")) return;
-      if (!state_ui_setup.DeckDraftApplication.toggleCard(cardEl.dataset.id)) return;
-      updateDeckSetup();
-    };
-  });
-}
 export function updateDeckSetup() {
   sanitizeSelectedInvaders();
   state_ui_setup.DeckDraftApplication.reconcileAndPublish();
-  renderDeckTiles();
-  const localDeckRoot = document.getElementById("deckCards");
-  const localPlusContext = {
+  const application = state_ui_setup.DeckDraftApplication, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition;
+  const closePortal = () => document.getElementById("modal").classList.remove("open");
+  renderDeckPicker(document.getElementById("deckCards"), {
+    rules: leagueDeckRules({ mode, composition }),
     surface: "local-composition",
     scope: "setup",
-    team: "P"
-  };
-  state_engine_entities.PlusStarBannerPresentationOwner.bind(localDeckRoot, button => {
-    const result = state_engine_entities.PlusStarInteractionOwner.apply({
-      ...localPlusContext,
-      deck: state_ui_battle_state.selected,
-      currentChoice: state_ui_deck.plusStarSelection,
-      cardId: button.dataset.plusstarCard,
-      capacity: state_ui_deck.LeagueFormatOwner.deckSize(state_ui_deck.leagueSelection),
-      validate: (proposal, choice) => state_ui_deck.LeagueFormatOwner.partialValid(proposal, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, choice, "P"),
-      commit: (nextDeck, nextChoice) => state_ui_setup.DeckDraftApplication.commit(nextDeck, nextChoice),
-      feedback: message => {
-        const help = document.getElementById("deckHelp");
-        if (help) help.textContent = message;
-      }
-    });
-    if (result.ok) renderSetup(false);
-  });
-  state_ui_battle_state.$$("#deckCards .card").forEach(x => {
-    x.classList.remove("selected", "active", "chosen", "green-border");
-    x.removeAttribute("aria-selected");
-    x.removeAttribute("aria-pressed");
-    delete x.dataset.selected;
-  });
-  state_ui_battle_state.$$("#deckCards .card").forEach(x => {
-    let id = x.dataset.id,
-      actual = setupCardId(id),
-      group = state_catalog_cards.CARDS.find(c => c.id === actual)?.formGroup,
-      chosen = state_ui_battle_state.selected.includes(actual),
-      blocked = !chosen && group && state_ui_battle_state.selected.some(v => v !== actual && state_catalog_cards.CARDS.find(c => c.id === v)?.formGroup === group);
-    const slotBlocked = !chosen && !state_ui_deck.LeagueFormatOwner.admit(state_ui_battle_state.selected, actual, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P").ok;
-    x.classList.toggle("selected", chosen);
-    x.classList.toggle("form-blocked", !!blocked);
-    x.classList.toggle("league-slot-blocked", !!slotBlocked);
-    x.setAttribute("aria-disabled", String(!!slotBlocked));
-    x.setAttribute("aria-selected", String(chosen));
-    x.setAttribute("aria-pressed", String(chosen));
-    x.dataset.selected = String(chosen);
-    const order = x.querySelector(".tile-order");
-    if (order) order.textContent = chosen ? String(state_ui_battle_state.selected.indexOf(actual) + 1) : "";
+    toggle: id => application.toggleCard(id),
+    changeForm: (group, next) => application.changeForm(group, next),
+    commit: (deck, plusStar) => application.commit(deck, plusStar),
+    changed: () => renderSetup(false),
+    feedback: message => { document.getElementById("deckHelp").textContent = message; },
+    portal: state_ui_deck.LeagueFormatOwner.invaderAllowed(mode, composition) && {
+      buttonId: "invaderPortalButton",
+      selectedId: currentSelectedInvader(),
+      onOpen: () => openInvaderPortal({
+        members: () => state_ui_battle_state.selected,
+        apply: id => application.applyInvader(id),
+        replaceAt: (i, id) => application.replaceAt(i, id),
+        clear: () => application.clearInvaders(),
+        done: () => { updateDeckSetup(); closePortal(); },
+        back: closePortal,
+        backLabel: "닫기"
+      })
+    }
   });
   const complete = state_ui_deck.LeagueFormatOwner.completeValid(state_ui_battle_state.selected, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, state_ui_deck.plusStarSelection, "P");
   state_ui_battle_state.$("#deckCount").textContent = `${state_ui_battle_state.selected.length} / ${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_deck.leagueSelection)}`;
@@ -391,8 +327,6 @@ export function updateDeckSetup() {
   state_ui_battle_state.$("#deckCount").classList.toggle("invalid", state_ui_battle_state.selected.length > 0 && !complete);
   state_ui_battle_state.$("#startBtn").disabled = !complete;
   syncLeagueSelectionSurface();
-  state_engine_entities.PlusStarBannerPresentationOwner.sync(localDeckRoot, localPlusContext, state_ui_battle_state.selected, state_ui_deck.plusStarSelection);
-  syncInvaderPortalState();
   renderRoster({cards:state_catalog_cards.CARDS,selected:state_ui_battle_state.selected,
     capacity:state_ui_deck.LeagueFormatOwner.deckSize(state_ui_deck.leagueSelection),
     mode:state_ui_deck.leagueSelection,
@@ -402,8 +336,6 @@ export function updateDeckSetup() {
 export function renderSetup(reset = true) {
   if (reset) state_ui_setup.DeckDraftApplication.reset();
   normalizeSetupFormsForLeague();
-  updateDeckSetup();
-  mountInvaderPortal();
   updateDeckSetup();
 }
 

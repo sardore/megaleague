@@ -39,7 +39,7 @@ try {
       const g = Megaleague.newGame([cardId, 'turtle', skillId === 'dragonMemory' ? 'dragonfish' : 'mole', 'boar'], ['boar', 'turtle', 'mole', 'mushroom'], { mode: 'ai', variance: false, seed: `vfx-${cardId}-${skillId}` });
       g.order = [['P', 0], ['A', 0], ['P', 1], ['A', 1]]; g.turn = 0; g.turnSerial = 0; g.preparedKey = null;
       battle.game = g; battle.visualEvents = [];
-      document.querySelector('#setup')?.classList.remove('active');
+      document.querySelector('.screen.active')?.classList.remove('active');
       document.querySelector('#game')?.classList.add('active');
       const units = () => ['P', 'A'].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench]).filter(Boolean);
       for (const u of units()) { u.hp = u.maxHp = 600; }

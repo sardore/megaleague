@@ -1,3 +1,4 @@
+import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,6 +26,7 @@ async function launchClient(name) {
     isMobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36'
   });
+  await ownCards(context, ['brkeno', 'iruma', 'horizon', 'hermit', 'mole', 'boar', 'turtle', 'frog', 'bee', 'snail', 'tail']);
   const page = context.pages()[0] || (await context.newPage());
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -122,12 +124,12 @@ async function actWithoutShorteningBattle(page) {
 }
 async function selectAvailableFour(page) {
   await selectFour(page);
-  const ids = await page.locator('#onlineRoomDeck .online-room-card.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || card.closest('[data-card-id]')?.dataset.cardId || null).filter(Boolean));
+  const ids = await page.locator('#onlineRoomDeck .deck-tile.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || card.closest('[data-card-id]')?.dataset.cardId || null).filter(Boolean));
   expect(ids, 'selected online deck must expose four concrete card identities').toHaveLength(4);
   return ids;
 }
 async function formSlot(page, surface, group) {
-  const selector = surface === 'online' ? `#onlineRoomDeck [data-online-form="${group}"]` : `#deckCards [data-form-toggle="${group}"]`;
+  const selector = surface === 'online' ? `#onlineRoomDeck [data-form-toggle="${group}"]` : `#deckCards [data-form-toggle="${group}"]`;
   const button = page.locator(selector).first();
   await expect(button).toBeVisible({
     timeout: 30000
@@ -147,7 +149,7 @@ async function formSlot(page, surface, group) {
 }
 async function toggleFormAndAssertStable(page, surface, group) {
   const before = await formSlot(page, surface, group);
-  const selector = surface === 'online' ? `#onlineRoomDeck [data-online-form="${group}"]` : `#deckCards [data-form-toggle="${group}"]`;
+  const selector = surface === 'online' ? `#onlineRoomDeck [data-form-toggle="${group}"]` : `#deckCards [data-form-toggle="${group}"]`;
   const button = page.locator(selector).first();
   await expect(button).toBeVisible({
     timeout: 30000
@@ -171,6 +173,11 @@ test('form grade changes never reorder the family placement slot', async () => {
     await client.page.goto(APP, {
       waitUntil: 'domcontentloaded'
     });
+    await client.page.locator('#startupIntro').waitFor({
+      state: 'detached',
+      timeout: 45000
+    });
+    await client.page.locator('#leagueBtn').tap();
     await client.page.locator('#deckCards .card').first().waitFor({
       state: 'visible',
       timeout: 45000

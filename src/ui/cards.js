@@ -275,7 +275,7 @@ export function refreshCardTooltip() {
 export function installCardTooltipInteractions() {
   document.addEventListener("pointerover", e => {
     if (e.pointerType && e.pointerType !== "mouse") return;
-    let cardEl = e.target.closest?.("[data-info-card]");
+    let cardEl = e.target.closest?.("[data-info-card]:not(.stand)");
     if (!cardEl || cardEl.contains(e.relatedTarget) || state_ui_cards.cardTooltipState.pinned) return;
     showCardTooltip(cardEl, false);
   });

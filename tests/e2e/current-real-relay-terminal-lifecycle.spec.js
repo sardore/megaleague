@@ -1,3 +1,4 @@
+import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,6 +28,7 @@ async function launchClient(name) {
     isMobile: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36'
   });
+  await ownCards(context, TERMINAL_DECK);
   const page = context.pages()[0] || (await context.newPage());
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -65,20 +67,20 @@ async function waitBattleReady(page, timeout = 60000) {
 }
 async function selectAvailableFour(page) {
   await selectFour(page);
-  const ids = await page.locator('#onlineRoomDeck .online-room-card.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || null).filter(Boolean));
+  const ids = await page.locator('#onlineRoomDeck .deck-tile.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || null).filter(Boolean));
   expect(ids, 'four concrete online deck identities are required').toHaveLength(4);
   return ids;
 }
 async function selectExactFour(page, ids = TERMINAL_DECK) {
   const wanted = new Set(ids);
-  const selectedIds = async () => page.locator('#onlineRoomDeck .online-room-card.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || null).filter(Boolean));
+  const selectedIds = async () => page.locator('#onlineRoomDeck .deck-tile.selected').evaluateAll(cards => cards.map(card => card.dataset.cardId || null).filter(Boolean));
   for (const id of await selectedIds()) {
     if (wanted.has(id)) continue;
-    await page.locator(`#onlineRoomDeck .online-room-card[data-card-id="${id}"]`).tap();
+    await page.locator(`#onlineRoomDeck .deck-tile[data-card-id="${id}"]`).tap();
   }
   for (const id of ids) {
     if ((await selectedIds()).includes(id)) continue;
-    const card = page.locator(`#onlineRoomDeck .online-room-card[data-card-id="${id}"]`);
+    const card = page.locator(`#onlineRoomDeck .deck-tile[data-card-id="${id}"]`);
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await card.tap();

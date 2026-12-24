@@ -1,3 +1,4 @@
+import { ownsCard } from "../app/collection.js";
 import { leagueCrest } from "./league-crests.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_ui_deck = {
@@ -325,7 +326,8 @@ export function initializeUiDeck() {
           pushEntry(shown, legal[0]);
         } else if (this.cardAllowed(c, mode, composition)) pushEntry(c.id);
       }
-      return entries.sort((left, right) => right.orderGrade - left.orderGrade || left.sourceIndex - right.sourceIndex).map(entry => entry.id);
+      const owned = Object.fromEntries(entries.map(({ id }) => [id, +ownsCard(state_catalog_cards.CARDS.find(card => card.id === id))]));
+      return entries.sort((left, right) => owned[right.id] - owned[left.id] || right.orderGrade - left.orderGrade || left.sourceIndex - right.sourceIndex).map(entry => entry.id);
     },
     allPool(mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition) {
       return state_catalog_cards.CARDS.filter(c => this.gradeAllowed(c, mode, composition)).map(c => c.id);
@@ -492,7 +494,7 @@ export function leagueBannerMarkup(mode, className = "leagueTab") {
   mode = state_ui_deck.LeagueFormatOwner.normalizeLeague(mode);
   const def = state_ui_deck.LeagueFormatOwner.definition(mode),
     active = mode === state_ui_deck.leagueSelection;
-  return `<button class="${className} league-banner ${mode}${active ? " active" : ""}" data-league="${mode}" aria-pressed="${active}">${className === "leagueTab" ? leagueCrest(mode) : ""}<span class="league-banner-top"><span class="league-mark">${def.mark}</span><span class="league-banner-name">${def.label}</span></span><span class="league-banner-rule">${def.rule}</span><span class="league-banner-slots">${def.slots.map(slot => `<span class="league-slot">${slot}</span>`).join("")}</span></button>`;
+  return `<button class="${className} league-banner ${mode}${active ? " active" : ""}" data-league="${mode}" aria-pressed="${active}">${leagueCrest(mode)}<span class="league-banner-top"><span class="league-banner-name">${def.label}</span></span><span class="league-banner-rule">${def.rule}</span><span class="league-banner-slots">${def.slots.map(slot => `<span class="league-slot">${slot}</span>`).join("")}</span></button>`;
 }
 /* 설정 화면의 리그 배너와 숨김 select 옵션도 같은 정의에서 만든다(HTML에 리그를 따로 적지 않는다). */
 export function renderLeagueChooser() {
@@ -559,11 +561,6 @@ export function syncLeagueSelectionSurface() {
   const deckTitle = state_ui_battle_state.$("#deckTitle"), deckHelp = state_ui_battle_state.$("#deckHelp");
   if (deckTitle) deckTitle.childNodes[0].textContent = `${def.label} 덱 편성 `;
   if (deckHelp) deckHelp.textContent = `${state_ui_deck.LeagueFormatOwner.rulesText(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition)}`;
-  const onlineButton = state_ui_battle_state.$("#onlineBtn");
-  if (onlineButton) {
-    const short = def.short || def.label;
-    onlineButton.textContent = `온라인 · ${short}`;
-  }
 }
 export function setComprehensiveComposition(value, reset = true) {
   state_ui_deck.comprehensiveComposition = state_ui_deck.LeagueFormatOwner.normalizeComposition(value);

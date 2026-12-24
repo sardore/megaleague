@@ -373,3 +373,212 @@ def wide_crystal():
     for i, (a, b, c, d, tip, e) in enumerate(s.shine): s.on(f'gleam{i % 3}', (0, 40, 360, 150)); s.poly('#ffffffcc', a, b, c, d); s.poly('#ffffffcc', e, a, tip)
     s.save('wide-crystal')
 for draw in (wide_meadow, wide_dunes, wide_glacier, wide_canyon, wide_crystal): draw()
+
+# ── 홈의 모드 카드와 그 창에 쓰는 그림. 뒤(back)는 멈춰 있고 앞(front)만 화면에서 살짝 움직인다 ──
+W, H = 240, 140
+MODES = OUT.parents[2] / 'assets/media/modes'
+class Stage(Scene):
+    def glow(s, x, y, r, c, o=1, ry=None):
+        k = f'g{len(s.defs)}'
+        s.defs.append(f'<radialGradient id="{k}">' + ''.join(f'<stop offset="{a}" stop-color="{c}" stop-opacity="{o*b:.2f}"/>' for a, b in ((0, 1), (.3, .62), (.6, .24), (1, 0))) + '</radialGradient>')
+        s.body.append(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{ry or r}" fill="url(#{k})"/>')
+    def across(s, *stops):
+        """왼쪽에서 오른쪽으로 가는 빛깔. 기둥처럼 둥근 것에 쓴다."""
+        g = s.grad(*stops); s.defs[-1] = s.defs[-1].replace('x2="0" y2="1"', 'x2="1" y2="0"'); return g
+    def ring(s, x, y, r, w, c, o=1, squash=1): s.body.append(f'<ellipse cx="{x}" cy="{y}" rx="{r}" ry="{r*squash:.1f}" fill="none" stroke="{c}" stroke-width="{w}"' + (f' opacity="{o}"' if o < 1 else '') + '/>')
+    def save(s, name):
+        MODES.mkdir(exist_ok=True)
+        for k, (box, body) in s.layers.items():
+            if k != 'sky': (MODES / f'{name}-{k}.svg').write_text(s.svg(box, (s.layers['sky'][1] if k == 'back' else []) + body) + '\n')
+def puffs(s, r, y, size, lit, body, low, x0=-10, x1=250):
+    """구름 바다 한 줄. 윗면이 빛을 받고 아래로 갈수록 잠긴다."""
+    c, x = [], x0
+    while x < x1: R = size * r.uniform(.7, 1.25); c.append((x, y + r.uniform(-.16, .16)*size, R)); x += R * 1.25
+    d = lambda dx, dy, k: ''.join(f'M{x+dx-R*k:.1f} {yy+dy:.1f}a{R*k:.1f} {R*k:.1f} 0 1 1 {2*R*k:.1f} 0a{R*k:.1f} {R*k:.1f} 0 1 1 {-2*R*k:.1f} 0z' for x, yy, R in c)
+    s.path(lit, d(0, 0, 1)); s.path(body, d(size*.1, size*.17, .97))
+    s.rect(y + size*.55, H, s.grad(low + '00', low, low))
+def isle(s, x, y, w, h, rock, grass, k):
+    """떠 있는 섬: 거꾸로 선 바위산 몇 개 위에 풀밭을 얹는다. k = 빛이 오는 쪽."""
+    lit, mid, dark = rock
+    for dx, ww, hh in ((-.27, .52, .6), (.29, .5, .52), (0, .74, 1)): peak(s, x + dx*w, y, w*ww, -h*hh, lit, mid, dark, None, k)
+    n = 14; edge = [(x - w/2 + w*i/n, y + (2.6 + 2.4*((i*7) % 3)/2) * math.sin(math.pi*min(1, max(0, i/n)))**.5) for i in range(n + 1)]
+    top = [(x - w/2 + w*i/n, y - 2.6*math.sin(math.pi*i/n)) for i in range(n + 1)]
+    s.poly(mix(grass[1], dark, .45), *[(a, b + 1.5) for a, b in edge], *reversed(top)); s.poly(s.grad(*grass), *edge, *reversed(top))
+    s.poly(mix(grass[0], '#ffffff', .45), *top, *[(a, b + 1.1) for a, b in reversed(top)])
+def tower(s, x, y, w, h, wall, roof, flag, k):
+    a = [mix(wall[0], wall[1], t) for t in ((0, .5, 1) if k < 0 else (1, .5, 0))]
+    s.rect_(x - w/2, y - h, w, h, s.across(*a)); s.rect_(x - w*.62, y - h, w*1.24, h*.1, s.across(*[mix(c, '#ffffff', .15) for c in a])); s.rect_(x - w*.62, y - h*.9, w*1.24, .9, mix(wall[1], '#101030', .35))
+    for i in range(4): s.rect_(x - w*.62 + i*w*.36, y - h - w*.18, w*.17, w*.2, a[1 if i % 2 else (0 if k < 0 else 2)])
+    s.poly(roof[1], (x - w*.52, y - h - w*.02), (x, y - h - w*1.35), (x + w*.52, y - h - w*.02)); s.poly(roof[0], (x + k*w*.05, y - h - w*.02), (x, y - h - w*1.35), (x + k*w*.52, y - h - w*.02))
+    for yy in (.68, .38): s.path(mix(wall[1], '#101030', .6), f'M{x-w*.12:.1f} {y-h*yy:.1f}v{-h*.1:.1f}a{w*.12:.1f} {w*.14:.1f} 0 0 1 {w*.24:.1f} 0v{h*.1:.1f}z')
+    p = y - h - w*1.35; s.rect_(x - .35, p - w*.62, .7, w*.7, '#2a2350'); s.path(flag, f'M{x:.1f} {p-w*.6:.1f}q{k*w*.35:.1f} {-w*.12:.1f} {k*w*.68:.1f} {w*.04:.1f}l{-k*w*.2:.1f} {w*.14:.1f}l{k*w*.22:.1f} {w*.15:.1f}q{-k*w*.35:.1f} {-w*.12:.1f} {-k*w*.7:.1f} 0z')
+Stage.rect_ = lambda s, x, y, w, h, c: s.body.append(f'<path fill="{c}" d="M{x:.1f} {y:.1f}h{w:.1f}v{h:.1f}h{-w:.1f}z"/>')
+def smooth(P, close=True):
+    """점들을 지나는 부드러운 곡선(캣멀롬)."""
+    n = len(P); at = (lambda i: P[i % n]) if close else (lambda i: P[min(n - 1, max(0, i))]); d = f'M{P[0][0]:.1f} {P[0][1]:.1f}'
+    for i in range(n if close else n - 1):
+        a, b, c, e = at(i - 1), at(i), at(i + 1), at(i + 2)
+        d += f'C{b[0]+(c[0]-a[0])/6:.1f} {b[1]+(c[1]-a[1])/6:.1f} {c[0]-(e[0]-b[0])/6:.1f} {c[1]-(e[1]-b[1])/6:.1f} {c[0]:.1f} {c[1]:.1f}'
+    return d + ('z' if close else '')
+def rays(s, r, x, y, n, R, c, o):
+    for i in range(n): a = 2*math.pi*i/n + r.uniform(-.08, .08); b = r.uniform(.04, .1); s.body.append(f'<path fill="{c}" opacity="{o*r.uniform(.5, 1):.2f}" d="M{x} {y}L{x+R*math.cos(a-b):.1f} {y+R*math.sin(a-b):.1f}L{x+R*math.cos(a+b):.1f} {y+R*math.sin(a+b):.1f}z"/>')
+def mode_online():
+    r = random.Random(8); s = Stage('#3450c8', '#5f86ec', '#9cc4fb', '#ffe6cd', '#ffc39c', '#ff9f92'); s.on('back')
+    s.glow(120, 66, 92, '#fff3d0', .95); rays(s, r, 120, 66, 18, 170, '#fff8e0', .17); s.disc(120, 66, 17, '#fffdf0')
+    for x, y, w in ((22, 24, 60), (212, 18, 66), (150, 12, 34), (74, 36, 30)): cloud(s, x, y, w, '#ffffff', '#c9d8fb', 120)
+    for x, y, w, k in ((66, 58, 20, 1), (182, 50, 24, -1), (152, 38, 11, -1)):
+        isle(s, x, y, w, w*.62, ('#c9c4f0', '#a9a9e4', '#8d92d8'), ('#c4ecd2', '#a2d4d0'), k)
+        for i, h in ((-.2, 7), (.06, 9), (.26, 6)): pine(s, x + i*w, lambda _: y - 2, h*w/24, '#8fb0d0', '#b7dcd6', 120)
+    for x, y, w in ((104, 98, 46), (150, 103, 40), (70, 104, 38)): cloud(s, x, y, w, '#fffaf4', '#ffd9d2', 120, .9)
+    puffs(s, r, 112, 7, '#fffdf8', '#ffdcd4', '#f7b9c6'); puffs(s, r, 121, 9, '#ffffff', '#ffd3d3', '#eda6c4')
+    # 돌다리: 홍예돌을 하나씩 물려 쌓는다
+    base = lambda x: 107 - 6*math.sin(math.pi*(x - 52)/136)
+    arch = [(62 + 116*i/24, 137 - 28*math.sin(math.pi*i/24)**.7) for i in range(25)]
+    s.poly(s.grad('#e9c8c4', '#a886bd', '#7566b4'), *[(x, base(x)) for x in range(46, 195, 4)], (194, 137), *reversed(arch), (46, 137))
+    s.poly('#5d4f9e', *arch, *[(x, y + 2.6*(1 if 0 < i < 24 else 0)) for i, (x, y) in reversed(list(enumerate(arch)))])
+    for i in range(1, 24):
+        (x, y), t = arch[i], math.pi*i/24; nx, ny = -math.cos(t)*5.4, -5.4*math.sin(t)**.4
+        s.body.append(f'<path stroke="#7c68b0" stroke-width=".7" d="M{x:.1f} {y:.1f}L{x+nx:.1f} {y+ny:.1f}"/>')
+    for x in range(50, 192, 5):
+        y = base(x); s.rect_(x, y - 5.6, 3.6, 5.8, mix('#fff0e0', '#d2a9c8', abs(x - 120)/90)); s.rect_(x, y - 5.6, 3.6, 1, '#fffaf0'); s.rect_(x + (2.8 if x < 120 else 0), y - 4.6, .8, 4.6, '#9c80b8')
+    s.poly('#fff3e6', *[(x, base(x) - .4) for x in range(46, 195, 4)], *[(x, base(x) + 1.3) for x in range(194, 45, -4)])
+    rock = ('#e8b9b4', '#a986c0', '#6759a8')
+    isle(s, 28, 108, 78, 44, rock, ('#8fe39a', '#35a58a'), 1); isle(s, 213, 106, 78, 46, rock, ('#8fe39a', '#35a58a'), -1)
+    tower(s, 13, 106, 15, 42, ('#fff1e2', '#a48cc4'), ('#6f9cff', '#3757c8'), '#4f86ff', 1); tower(s, 37, 107, 19, 55, ('#fff6ea', '#a890c8'), ('#7fb0ff', '#3f63d4'), '#5b95ff', 1)
+    tower(s, 228, 104, 15, 40, ('#ffe9dc', '#a07fbc'), ('#ff9a86', '#c8405e'), '#ff6a5c', -1); tower(s, 204, 105, 19, 50, ('#fff0e4', '#a585c2'), ('#ffa892', '#d44a62'), '#ff7763', -1)
+    for x, h in ((3, 14), (25, 10), (52, 11), (57, 8)): pine(s, x, lambda _: 106.5, h, '#2f8f86', '#8fe0a0', 120)
+    for x, h in ((184, 8), (189, 11), (217, 10), (238, 14)): pine(s, x, lambda _: 104.5, h, '#2f8f86', '#8fe0a0', 120)
+    def sword(turn, flip, steel, hilt, gem):
+        """날 끝이 (0,-74), 손잡이 끝이 (0,33). 날은 등줄기를 따라 두 면으로 갈린다."""
+        s.body.append(f'<g transform="translate(120 60) rotate({turn}) scale({1.22*flip} 1.22) translate(0 33)">')
+        s.poly('#241a4a', (-7.4, 0), (-6.6, -62.4), (0, -78.6), (6.6, -62.4), (7.4, 0)); s.poly(steel[2], (-6.4, 0), (-5.6, -62), (0, -76), (5.6, -62), (6.4, 0)); s.poly(steel[0], (-5.2, 0), (-4.5, -61), (0, -73), (0, 0)); s.poly(steel[1], (5.2, 0), (4.5, -61), (0, -73), (0, 0))
+        s.poly('#ffffff', (-5.2, 0), (-4.5, -61), (0, -73), (-3.2, -60), (-3.8, 0)); s.poly(steel[2], (-1.3, 0), (-1, -48), (0, -52), (1, -48), (1.3, 0)); s.poly(mix(steel[0], '#ffffff', .5), (-1.3, 0), (-1, -48), (0, -52), (-.5, -47), (-.6, 0))
+        g = s.across(*hilt); s.rect_(-2.9, 3, 5.8, 23, '#3a2450')
+        for i in range(6): s.poly('#7d5a94', (-2.9, 5.6 + i*3.7), (2.9, 4 + i*3.7), (2.9, 5.6 + i*3.7), (-2.9, 7.2 + i*3.7))
+        s.path(g, 'M-3.6 -3.4L-18 -8.6Q-23.6 -10 -23 -4.6Q-21.6 1.6 -15 2L-4 5.4H4L15 2Q21.6 1.6 23 -4.6Q23.6 -10 18 -8.6L3.6 -3.4z'); s.path('#fff6cf', 'M-3.6 -3.4L-18 -8.6Q-22.8 -9.8 -23 -5.6Q-21 -8 -17.4 -6.6L-3.2 -1.4H3.2L17.4 -6.6Q21 -8 23 -5.6Q22.8 -9.8 18 -8.6L3.6 -3.4z')
+        s.poly(hilt[2], (0, -7), (6, 0), (0, 7), (-6, 0)); s.poly(gem[0], (0, -5.2), (4.4, 0), (0, 0), (-4.4, 0)); s.poly(gem[1], (-4.4, 0), (0, 0), (4.4, 0), (0, 5.2)); s.poly('#ffffff', (0, -5.2), (-4.4, 0), (-1.8, 0))
+        s.disc(0, 29, 5, hilt[2]); s.disc(0, 28.6, 4.2, g); s.disc(0, 28.6, 2.3, gem[1]); s.disc(-.6, 28, 1, '#ffffff', .85); s.body.append('</g>')
+    gold = ('#fff0ad', '#f2b04a', '#a8562f'); s.glow(120, 62, 46, '#fff4c4', 1)
+    sword(-44, 1, ('#bfe0ff', '#4f8df2', '#1f3f9e'), gold, ('#8fd0ff', '#2f6df0')); sword(44, -1, ('#ffc9c0', '#ee5b62', '#8f1f4c'), gold, ('#ffa99a', '#e33c50'))
+    star = lambda R, q, n, t=0: [(120 + (R if i % 2 == 0 else q)*math.sin(t + math.pi*i/n), 60 - (R if i % 2 == 0 else q)*math.cos(t + math.pi*i/n)) for i in range(2*n)]
+    s.glow(120, 60, 26, '#ffffff', 1); s.poly('#ffc24a', *star(17, 5, 8, .2)); s.poly('#fff3b8', *star(14, 4.6, 8, .2)); s.poly('#ffffff', *star(21, 2.6, 4))
+    for i in range(14): t, q = r.uniform(0, 6.28), r.uniform(20, 38); x, y, z = 120 + q*math.cos(t), 60 + q*.8*math.sin(t), r.uniform(.6, 1.5); s.poly('#fff6cf', (x, y - z*1.8), (x + z*.8, y), (x, y + z*1.8), (x - z*.8, y))
+    s.on('front'); puffs(s, r, 134, 10, '#ffffff', '#ffd5dc', '#e08fc0')
+    s.save('online')
+def gear(s, x, y, R, teeth, c, lit, turn=0, hole=.42):
+    p = []
+    for i in range(teeth*4): a = turn + 2*math.pi*(i + .5)/(teeth*4); q = R if i % 4 in (0, 1) else R*.82; p.append((x + q*math.cos(a), y + q*math.sin(a)))
+    ring = lambda P: 'M' + 'L'.join(f'{a:.1f} {b:.1f}' for a, b in P) + 'z'
+    h = [(x + R*hole*math.cos(a/12*math.pi), y + R*hole*math.sin(a/12*math.pi)) for a in range(24)]
+    s.body.append(f'<path fill="{lit}" fill-rule="evenodd" d="{ring([(a, b - R*.06) for a, b in p])}{ring(h)}"/><path fill="{c}" fill-rule="evenodd" d="{ring(p)}{ring(h)}"/>')
+    s.ring(x, y, R*.62, R*.05, lit, .7)
+    for i in range(5): a = turn + 2*math.pi*i/5; s.disc(f'{x+R*.62*math.cos(a):.1f}', f'{y+R*.62*math.sin(a):.1f}', f'{R*.07:.1f}', lit)
+def spire(s, x, y, w, h, c, lit, glow, k):
+    s.poly(c, (x - w/2, y), (x - w/2, y - h*.62), (x - w*.62, y - h*.64), (x - w*.62, y - h*.69), (x - w*.3, y - h*.72), (x, y - h), (x + w*.3, y - h*.72), (x + w*.62, y - h*.69), (x + w*.62, y - h*.64), (x + w/2, y - h*.62), (x + w/2, y))
+    s.poly(lit, (x + k*w/2, y), (x + k*w/2, y - h*.62), (x + k*w*.62, y - h*.64), (x + k*w*.62, y - h*.69), (x + k*w*.3, y - h*.72), (x, y - h), (x + k*w*.14, y - h*.71), (x + k*w*.34, y - h*.62), (x + k*w*.34, y))
+    for t in (.5, .3): s.path(glow, f'M{x-w*.1:.1f} {y-h*t:.1f}v{-h*.07:.1f}q{w*.1:.1f} {-h*.05:.1f} {w*.2:.1f} 0v{h*.07:.1f}z')
+def mode_boss():
+    r = random.Random(5); s = Stage('#1d0a2c', '#5b1140', '#b82a48', '#f9683f', '#ffb35c'); s.on('back'); X, Y = 120, 60
+    s.glow(X, Y, 100, '#ffce7a', .9); rays(s, r, X, Y, 24, 180, '#ffdf9a', .16)
+    # 하늘에 걸린 시계판
+    s.ring(X, Y, 57, 7, '#7c1a3e', .55); s.ring(X, Y, 60.5, 1.2, '#ffe2a0', .95); s.ring(X, Y, 53, .9, '#ffe2a0', .8); s.ring(X, Y, 38, .8, '#ffe2a0', .5)
+    for i in range(60):
+        a = math.pi*i/30; big = i % 5 == 0; r0, r1, b = (43, 52, .042 if i % 15 else .07) if big else (50, 52.4, .012)
+        s.poly('#ffedb8' if big else '#ffcf86', *[(X + q*math.sin(a + t), Y - q*math.cos(a + t)) for q, t in ((r0, -b*.7), (r1, -b), (r1, b), (r0, b*.7))])
+    for i, (x, y, w) in enumerate(((26, 30, 74), (214, 22, 80), (66, 12, 40), (170, 44, 34))): cloud(s, x, y, w, '#ff8f63', '#a42a4c', 120, .92)
+    s.haze(74, 34, '#ff9a5e')
+    for x, w, h in ((74, 9, 40), (168, 10, 46), (90, 7, 26), (152, 7, 30)): spire(s, x, 108, w, h, '#a82e4c', '#e8604c', '#ffd98a', side(x, 120))
+    for x, w, h in ((14, 17, 88), (36, 13, 62), (54, 10, 44), (226, 18, 94), (203, 13, 66), (186, 10, 46)): spire(s, x, 112, w, h, '#4a1238', '#c03a48', '#ffc566', side(x, 120))
+    s.poly(s.grad('#7d1f3f', '#3a0f33', '#1d0a26'), (0, 104), (40, 101), (120, 99.5), (200, 101), (240, 104), (240, 140), (0, 140))
+    s.poly('#ff8a52', (0, 104), (40, 101), (120, 99.5), (200, 101), (240, 104), (240, 105.2), (200, 102), (120, 100.4), (40, 102), (0, 105.2))
+    # 바닥에도 같은 시계판이 누워 있고, 금마다 불빛이 샌다
+    s.glow(120, 119, 74, '#ff7a3c', .85, 19)
+    for q, w, o in ((66, 1.6, 1), (58, .7, .8), (34, .8, .7)): s.ring(120, 119, q, w, '#ffc06a', o, .24)
+    for i in range(12): a = math.pi*i/6; s.poly('#ffd98c', *[(120 + q*math.sin(a + t), 119 - .24*q*math.cos(a + t)) for q, t in ((46, -.05), (56, -.06), (56, .06), (46, .05))])
+    for x0, y0, pts in ((56, 117, ((-14, 3), (-9, 5), (-18, 2))), (182, 116, ((13, 4), (8, 4), (20, 3))), (88, 131, ((-9, 4), (-14, 5))), (156, 131, ((8, 4), (16, 5)))):
+        top, x, y = [(x0, y0)], x0, y0
+        for dx, dy in pts: x += dx; y += dy; top.append((x, y))
+        s.poly('#ff9c4e', *top, *[(a - .6, b + 1.6 - i*.35) for i, (a, b) in reversed(list(enumerate(top)))])
+    gear(s, 33, 111, 21, 10, '#8a2844', '#ffb070', .2); gear(s, 207, 112, 18, 9, '#8a2844', '#ffb070', .1); gear(s, 52, 124, 11, 8, '#6d1d3e', '#ff9a62', .3); s.poly(s.grad('#4a1434', '#1d0a26'), (0, 120), (20, 118), (54, 126), (66, 140), (0, 140)); s.poly(s.grad('#4a1434', '#1d0a26'), (240, 120), (222, 119), (190, 125), (176, 140), (240, 140))
+    # 시계판 앞에 선 모래시계. 쇠틀은 양 끝이 어둡고 가운데가 빛나 둥글게 보인다
+    s.glow(120, 66, 62, '#ff5a3c', .75); s.body.append('<ellipse cx="120" cy="121" rx="46" ry="7" fill="#17071f" opacity=".6"/>')
+    s.body.append('<g transform="translate(12 15) scale(.9)">')   # 뿔 끝까지 들어오게 바닥을 기준으로 줄인다
+    iron = lambda: s.across('#4a1230', '#b8433e', '#ffd693', '#e0743f', '#6b1a37', '#3b0d2b')
+    def plate(y, w, h, up): s.path(iron(), f'M{120-w} {y}h{2*w}v{h}h{-2*w}z'); s.rect_(120 - w, y, 2*w, 1, '#ffe9b0'); s.rect_(120 - w, y + h - .9, 2*w, .9, '#35092a')
+    for x in (97, 143): s.rect_(x - 1.6, 24, 3.2, 86, '#5a1734')   # 뒤 기둥
+    bulb = lambda k: 'M' + f'{120-24*k:.1f} {25 if k == 1 else 27}' + f'C{120-25*k:.1f} 48 {120-20*k:.1f} 55 {120-3.6*k:.1f} 66.5C{120-20*k:.1f} 78 {120-25*k:.1f} 85 {120-24*k:.1f} {109 if k == 1 else 107}H{120+24*k:.1f}C{120+25*k:.1f} 85 {120+20*k:.1f} 78 {120+3.6*k:.1f} 66.5C{120+20*k:.1f} 55 {120+25*k:.1f} 48 {120+24*k:.1f} {25 if k == 1 else 27}z'
+    s.path(s.grad('#6d1738', '#a3263f', '#5b1336', '#a3263f', '#d2473f'), bulb(1)); s.path(s.across('#ffd0a04d', '#ff9a7a0d', '#ff9a7a00', '#ffb08a1a', '#ffd9b066'), bulb(1))
+    s.path(s.grad('#ffd071', '#ff7a35', '#e5342f'), 'M99.6 42Q110 45.5 120 42.5Q131 39.5 140.4 43Q137 55 121.6 66.5H118.4Q103 55 99.6 42z'); s.path('#fff0b4', 'M99.6 42Q110 45.5 120 42.5Q131 39.5 140.4 43Q131 41.6 120.5 44.4Q110 47.4 99.6 42z')
+    s.rect_(119.1, 64, 1.8, 30, '#ffe79a'); s.glow(120, 97, 24, '#ffd36a', .8, 14)
+    s.path(s.grad('#ffd97c', '#ff7a35', '#d92a2e'), 'M97.6 107Q99 99 108 96Q116 93 120 87.5Q124 93 132 96Q141 99 142.4 107z'); s.path('#fff3bf', 'M108 96Q116 93 120 87.5Q124 93 132 96Q125 95 120 91.6Q115 95.4 108 96z')
+    s.path('#ffffff', 'M100.4 30Q99.6 45 106 53Q102.6 43 103.6 30z'); s.path('#ffffff', 'M100.6 104Q100 89 106.4 80.6Q103 91 103.8 104z'); s.body.append('<path fill="none" stroke="#ffe3c0" stroke-width=".9" opacity=".75" d="' + bulb(1) + '"/>')
+    s.path(iron(), 'M114.6 63.6h10.8q2 2.9 0 5.8h-10.8q-2 -2.9 0 -5.8z'); s.rect_(114.4, 63.6, 11.2, .8, '#ffe9b0')
+    for x in (88, 152):   # 앞 기둥: 가운데가 부푼 마디 셋
+        s.path(s.across('#4a1230', '#ffd08a', '#c94f3c', '#4a1230'), f'M{x-3.4} 22C{x-1.6} 32 {x-4.6} 42 {x-2.2} 54Q{x-5.6} 66.5 {x-2.2} 79C{x-4.6} 91 {x-1.6} 101 {x-3.4} 111H{x+3.4}C{x+1.6} 101 {x+4.6} 91 {x+2.2} 79Q{x+5.6} 66.5 {x+2.2} 54C{x+4.6} 42 {x+1.6} 32 {x+3.4} 22z')
+        for y in (54, 79): s.rect_(x - 4, y - 1.2, 8, 2.4, s.across('#6b1a37', '#ffe0a0', '#6b1a37'))
+    for k in (-1, 1):   # 위로 솟은 뿔
+        s.path('#3f0f2c', f'M{120+k*41} 17C{120+k*49} 13 {120+k*50} 4 {120+k*45} -5C{120+k*45} 5 {120+k*40} 9 {120+k*30} 11V17z'); s.path('#ffb566', f'M{120+k*36} 11C{120+k*43} 8.6 {120+k*46} 4 {120+k*45} -5C{120+k*43.4} 3 {120+k*40} 7 {120+k*30} 9.4V11z')
+    plate(17, 41, 6.4, 1); plate(11, 34, 6, 1); plate(109.6, 41, 5.6, 0); plate(115.2, 47, 7, 0)
+    s.poly('#35092a', (120, 8), (129, 17), (120, 26), (111, 17)); s.poly('#ff8f7a', (120, 10.4), (126.6, 17), (120, 17), (113.4, 17)); s.poly('#d31f3a', (113.4, 17), (120, 17), (126.6, 17), (120, 23.6)); s.poly('#fff0e8', (120, 10.4), (113.4, 17), (117, 17))
+    for i in range(9): x = 120 - 40 + i*10; s.poly('#ffd98f', (x - 1.6, 118.7), (x, 116.9), (x + 1.6, 118.7), (x, 120.5))
+    s.body.append('</g>')
+    s.on('front')
+    s.glow(120, 142, 110, '#ff6a3a', .35, 20)
+    for i in range(26): x, y = r.uniform(8, 232), r.uniform(20, 128); q = r.uniform(.5, 1.3); s.poly('#ffe08a' if i % 3 else '#fff6d0', (x, y - q*1.7), (x + q, y), (x, y + q*1.7), (x - q, y))
+    s.save('boss')
+def mode_cave():
+    r = random.Random(12); s = Stage('#071d2b', '#0f3f47', '#23775f', '#7fd07f', '#d6f59a'); s.on('back'); X = 120
+    s.glow(120, 52, 96, '#c9ffb0', .55); s.disc(120, 50, 50, '#dfffc0', .13); s.disc(120, 50, 41, '#eaffcf', .2)
+    for i in range(26): s.disc(f'{r.uniform(0, 240):.1f}', f'{r.uniform(2, 56):.1f}', f'{r.uniform(.3, .8):.1f}', '#e8ffe0', .7)
+    for x, y, w in ((30, 40, 70), (208, 34, 76), (150, 18, 40)): cloud(s, x, y, w, '#4d9f86', '#1f5a5c', 120, .75)
+    for x, w, h, k in ((16, 90, 52, 1), (62, 70, 36, 1), (226, 96, 58, -1), (176, 74, 38, -1)): peak(s, x, 112, w, h, '#4fae84', '#246b62', '#144a4e', None, k)
+    s.haze(84, 30, '#9be38c')
+    def tree(x, y, h, k, c, lit):
+        """잎 없는 나무. 줄기가 갈라질 때마다 가늘어진다."""
+        def limb(x, y, a, L, w, d):
+            x1, y1 = x + L*math.cos(a), y - L*math.sin(a); nx, ny = math.sin(a)*w/2, math.cos(a)*w/2
+            s.poly(c, (x - nx, y - ny), (x + nx, y + ny), (x1 + nx*.62, y1 + ny*.62), (x1 - nx*.62, y1 - ny*.62))
+            if w > 1.2: s.poly(lit, (x + k*nx, y + k*ny), (x + k*nx*.4, y + k*ny*.4), (x1 + k*nx*.25, y1 + k*ny*.25), (x1 + k*nx*.62, y1 + k*ny*.62))
+            if d:
+                for t in ((.5, -.42) if d > 1 else (.6, -.5, .05)): limb(x1, y1, a + t + r.uniform(-.18, .18), L*r.uniform(.58, .76), w*.62, d - 1)
+        limb(x, y, math.pi/2 + k*.12, h*.42, h*.11, 4)
+    tree(33, 112, 74, 1, '#0b2c34', '#3f9a78'); tree(210, 112, 82, -1, '#0b2c34', '#3f9a78')
+    s.poly(s.grad('#2f8766', '#12494a', '#082a33'), *[(x, 109 + 2*math.sin(x*.05) + abs(x - 120)*-.03) for x in range(0, 241, 8)], (240, 140), (0, 140))
+    s.poly('#9beb8f', *[(x, 109 + 2*math.sin(x*.05) + abs(x - 120)*-.03) for x in range(0, 241, 8)], *[(x, 110 + 2*math.sin(x*.05) + abs(x - 120)*-.03) for x in range(240, -1, -8)])
+    # 해골 바위. 반쪽 윤곽을 거울에 비춰 만들고, 달을 등져 테두리가 빛난다
+    half = [(0, 9), (20, 11), (39, 20), (52, 37), (55, 55), (50, 69), (53, 78), (47, 88), (39, 93), (40, 106), (44, 124)]
+    whole = [(X + x, y) for x, y in half] + [(X - x, y) for x, y in reversed(half[1:])]
+    s.path('#f1ffc4', smooth([(X + (x - X)*1.025, y - 1.6) for x, y in whole])); s.path(s.across('#6fb79a', '#a9dcae', '#8fcaa6', '#4d8f86', '#255a62'), smooth(whole)); s.path(s.grad('#ffffff00', '#ffffff00', '#0a2f3a99', '#0a2f3ae6'), smooth(whole))
+    for c, o, P in (('#e6ffd0', .75, ((88, 22), (106, 13), (122, 12), (112, 22), (94, 32), (80, 44))), ('#e6ffd0', .3, ((80, 46), (94, 34), (110, 26), (104, 40), (84, 52))), ('#164a52', .5, ((152, 22), (168, 38), (173, 56), (168, 68), (160, 58), (161, 40))), ('#164a52', .32, ((134, 14), (152, 22), (160, 40), (146, 36))),
+                    ('#d8ffc8', .5, ((68, 74), (86, 82), (100, 84), (92, 90), (76, 90), (68, 80))), ('#123f49', .5, ((172, 76), (156, 83), (140, 85), (150, 92), (166, 88)))): s.body.append(f'<path fill="{c}" opacity="{o}" d="M' + 'L'.join(f'{x} {y}' for x, y in P) + 'z"/>')
+    for P, w in (([(134, 10), (131, 19), (137, 25), (133, 34)], 1.5), ([(137, 25), (144, 28)], 1), ([(86, 26), (91, 33), (88, 38)], 1.2), ([(166, 60), (160, 66), (163, 73)], 1.2)): s.body.append(f'<path fill="none" stroke="#123f49" stroke-width="{w}" stroke-linejoin="round" d="M' + 'L'.join(f'{x} {y}' for x, y in P) + '"/>')
+    for k in (-1, 1):   # 눈구멍: 안쪽으로 기운 눈매, 안에서 불빛이 탄다
+        e = [(X + k*x, y) for x, y in ((9, 58), (15, 50), (29, 44), (41, 46), (43, 58), (36, 69), (22, 71), (11, 67))]
+        s.path('#eaffcb' if k < 0 else '#8ac9a4', smooth([(x, y + 1.7) for x, y in e])); s.path('#05161f', smooth(e)); s.glow(X + k*26, 59, 19, '#9dff5a', 1); s.path('#c8ff6a', smooth([(X + k*x, y) for x, y in ((17, 60), (25, 54), (34, 54), (33, 62), (24, 65))])); s.path('#fbffe0', smooth([(X + k*x, y) for x, y in ((23, 60), (27, 57), (31, 58), (29, 61.6))]))
+        s.path('#dcffbf' if k < 0 else '#7fbf9e', smooth([(X + k*x, y) for x, y in ((7, 55), (15, 47), (29, 41), (43, 43), (29, 44.4), (15, 51))]))
+    s.path('#05161f', 'M120 69C117 73 112 78 113 82C115 84.6 118.6 83 120 80C121.4 83 125 84.6 127 82C128 78 123 73 120 69z')
+    # 입은 갱도: 안쪽 빛과 버팀목, 밖으로 나오는 선로
+    s.path('#041219', 'M88 140V104C88 95 97 91 120 91C143 91 152 95 152 104V140z'); s.glow(120, 113, 34, '#b8ff72', 1, 22); s.path(s.grad('#f4ffc0', '#a8f070', '#2f8a5c'), 'M107 116V108C107 102 111 100 120 100C129 100 133 102 133 108V116z')
+    for x, k in ((97, 1), (143, -1)): s.poly('#4a3142', (x - 2.6, 99), (x + 2.6, 99), (x + 2.6 - k*3, 126), (x - 2.6 - k*3, 126)); s.poly('#d9a368', (x + k*.6, 99), (x + k*2.6, 99), (x + k*2.6 - k*3, 126), (x + k*.6 - k*3, 126))
+    s.poly('#4a3142', (92, 97), (148, 97), (148, 102), (92, 102)); s.poly('#e3b073', (92, 97), (148, 97), (148, 98.4), (92, 98.4))
+    for i, h in enumerate((9, 12, 10, 13, 13, 10, 12, 9)):
+        x = 91 + i*7.25; w = 7.4; y = 91.6 + abs(i - 3.5)**2*.32
+        s.path('#0e3a43', f'M{x-.4:.1f} {y-2:.1f}h{w+.8:.1f}l-.8 {h:.1f}q{-w/2+.4:.1f} 3 {-w+.8:.1f} 0z'); s.path(s.grad('#f4ffdc', '#a5d8a4', '#5fa58c') if i < 4 else s.grad('#d3f2c0', '#7dba98', '#3f8280'), f'M{x+.3:.1f} {y-2.4:.1f}h{w-.6:.1f}l-.7 {h-.4:.1f}q{-w/2+.9:.1f} 2.6 {-w+2:.1f} 0z')
+    s.poly(s.grad('#8fd57e', '#2a7560', '#0c3339'), (109, 116), (131, 116), (182, 140), (58, 140))
+    for i in range(6): t = (i/5)**1.5; y = 117 + 21*t; w = 9.5 + 26*t; h = .9 + 2.6*t; s.poly('#3f2a3c', (120 - w, y), (120 + w, y), (120 + w*1.05, y + h), (120 - w*1.05, y + h)); s.poly('#c1915f', (120 - w, y), (120 + w, y), (120 + w, y + h*.36), (120 - w, y + h*.36))
+    for k in (-1, 1): s.poly('#203142', (120 + k*5.6, 115), (120 + k*7, 115), (120 + k*27, 140), (120 + k*22.5, 140)); s.poly('#eafff0', (120 + k*5.6, 115), (120 + k*6.2, 115), (120 + k*24, 140), (120 + k*22.5, 140))
+    def grave(x, y, w, h, tilt, kind):
+        s.body.append(f'<g transform="rotate({tilt} {x} {y})">'); g = s.across('#a8dcb4', '#5d9d8c', '#1d525a')
+        if kind: s.path('#0b2c34', f'M{x-w*.2} {y+1}V{y-h*.5}H{x-w*.6}V{y-h*.78}H{x-w*.2}V{y-h}H{x+w*.24}V{y-h*.78}H{x+w*.64}V{y-h*.5}H{x+w*.24}V{y+1}z'); s.path(g, f'M{x-w*.24} {y}V{y-h*.52}H{x-w*.64}V{y-h*.76}H{x-w*.24}V{y-h}H{x+w*.14}V{y-h*.76}H{x+w*.54}V{y-h*.52}H{x+w*.14}V{y}z')
+        else:
+            s.path('#0b2c34', f'M{x-w/2+1} {y+1}V{y-h*.62}q0 {-h*.38} {w/2} {-h*.38}t{w/2} {h*.38}V{y+1}z'); s.path(g, f'M{x-w/2} {y}V{y-h*.62}q0 {-h*.38} {w/2-.6} {-h*.38}t{w/2-.6} {h*.38}V{y}z')
+            for q in (.6, .44): s.rect_(x - w*.26, y - h*q, w*.46, 1, '#1d525a')
+        s.body.append('</g>')
+    grave(60, 126, 13, 18, -8, 0); grave(41, 119, 10, 14, 5, 1); grave(182, 126, 13, 19, 7, 0); grave(200, 119, 10, 14, -6, 1)
+    s.rect_(163.4, 100, 1.6, 26, '#2f2036'); s.rect_(163.4, 100, 8, 1.4, '#2f2036'); s.glow(170.6, 107, 17, '#ffb648', .95); s.poly('#2f2036', (167.4, 103), (173.8, 103), (172.8, 101.4), (168.4, 101.4)); s.rect_(168, 103, 5.2, 7, '#ffd98a'); s.rect_(169.4, 104, 2.4, 5, '#fffbe0'); s.poly('#2f2036', (167.4, 110), (173.8, 110), (173.2, 111.6), (168, 111.6))
+    for x in (52, 70, 78, 160, 174, 192, 28, 214): tuft(s, x, lambda _: 127 + abs(x - 120)*-.04, r.uniform(5, 8), '#8fe08c', '#23705c', 120)
+    s.on('front')
+    for x, y, w, o in ((40, 134, 120, .5), (196, 131, 130, .5), (120, 141, 200, .45)): s.glow(x, y, w*.6, '#c8ffb4', o, 9)
+    for i in range(14): s.glow(f'{r.uniform(24, 216):.1f}', f'{r.uniform(40, 128):.1f}', 2.6, '#e6ff9a', 1)
+    s.save('cave')
+for draw in (mode_online, mode_boss, mode_cave): draw()

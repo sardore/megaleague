@@ -1,3 +1,4 @@
+import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -9,21 +10,21 @@ const OUT=process.env.CP32_REAL_RELAY_ARTIFACTS||'artifacts/real-relay';
 const LEGAL='#actionButtons button:not([disabled]):visible, #actionButtons .skillbtn:not([disabled]):visible';
 
 function write(name,value){fs.mkdirSync(OUT,{recursive:true});fs.writeFileSync(path.join(OUT,name),JSON.stringify(value,null,2));}
-async function launch(name){const dir=fs.mkdtempSync(path.join(os.tmpdir(),`cp32-authority-${name}-`));const context=await chromium.launchPersistentContext(dir,{headless:true,viewport:{width:412,height:915},deviceScaleFactor:2.625,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36'});const page=context.pages()[0]||await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(String(error)));page.on('console',message=>{if(message.type()==='error')errors.push(`console:${message.text()}`)});return{name,context,page,errors,async close(){await context.close();}};}
+async function launch(name){const dir=fs.mkdtempSync(path.join(os.tmpdir(),`cp32-authority-${name}-`));const context=await chromium.launchPersistentContext(dir,{headless:true,viewport:{width:412,height:915},deviceScaleFactor:2.625,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/126 Mobile Safari/537.36'});await ownCards(context,['dragonfish','timeora','hermit','mole','boar','turtle','frog','bee']);const page=context.pages()[0]||await context.newPage(),errors=[];page.on('pageerror',error=>errors.push(String(error)));page.on('console',message=>{if(message.type()==='error')errors.push(`console:${message.text()}`)});return{name,context,page,errors,async close(){await context.close();}};}
 async function waitReady(page){await expect.poll(async()=>{const d=await page.evaluate(()=>window.OnlineRuntime?.debug?.()||null);return d?.state==='IN_BATTLE'&&d?.committed===true&&d?.transport?.ready===true&&!d?.transport?.candidateBindingId;},{timeout:60000}).toBe(true);}
 async function actorClient(host,guest){await expect.poll(async()=>Number((await host.page.locator(LEGAL).count())>0)+Number((await guest.page.locator(LEGAL).count())>0),{timeout:60000,message:'exactly one client must own the canonical action panel'}).toBe(1);return(await host.page.locator(LEGAL).count())>0?host:guest;}
 async function selectDeck(page,preferred){
   for(const id of preferred){
-    const card=page.locator(`#onlineRoomDeck .online-room-card[data-card-id="${id}"]`);
+    const card=page.locator(`#onlineRoomDeck .deck-tile[data-card-id="${id}"]`);
     await expect(card,`preferred card ${id}`).toHaveCount(1);
     await expect(card).toHaveAttribute('aria-disabled','false');
     await card.tap();
   }
-  while(await page.locator('#onlineRoomDeck .online-room-card.selected').count()<4){
-    const card=page.locator('#onlineRoomDeck .online-room-card:not(.selected):not(.league-slot-blocked)[aria-disabled="false"]').first();
+  while(await page.locator('#onlineRoomDeck .deck-tile.selected').count()<4){
+    const card=page.locator('#onlineRoomDeck .deck-tile:not(.selected):not(.league-slot-blocked)[aria-disabled="false"]').first();
     await expect(card).toBeVisible();await card.tap();
   }
-  await expect(page.locator('#onlineRoomDeck .online-room-card.selected')).toHaveCount(4);
+  await expect(page.locator('#onlineRoomDeck .deck-tile.selected')).toHaveCount(4);
 }
 async function expectUnchangedBattle(before,page){
   const after=await canonicalBattleState(page);

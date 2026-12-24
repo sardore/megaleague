@@ -786,7 +786,7 @@ function specLeaveWatching() {
   state_ui_battle_state.game = null;
   state_ui_battle_state.pendingSkill = null;
   state_ui_battle_state.busy = false;
-  state_ui_results.NavigationApplication.request("setup");
+  state_ui_results.NavigationApplication.request("home");
   specChatApi()?.sync?.();
   specReturnToSourceLobby();
 }

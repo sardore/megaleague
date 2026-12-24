@@ -1,4 +1,6 @@
 import { bindBattleLog } from "../ui/battle-log.js";
+import { ownsCard } from "./collection.js";
+import { fillSavedDeck, initializeHome } from "../ui/home.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other } from "../engine/actions.js";
 import { traitsActive } from "../engine/combat.js";
@@ -9,12 +11,12 @@ import { state_ui_battle_state } from "../ui/battle-state.js";
 import { hideCardTooltip, installCardTooltipInteractions } from "../ui/cards.js";
 import { setComprehensiveComposition, setLeague, state_ui_deck } from "../ui/deck.js";
 import { render } from "../ui/payment.js";
-import { randomBattleDeck, runSimulation, showCodex, state_ui_results } from "../ui/results.js";
+import { randomBattleDeck, runSimulation, state_ui_results } from "../ui/results.js";
 import { renderSetup } from "../ui/setup.js";
 export function initializeAppControls() {
   state_ui_battle_state.$("#randomDeck").onclick = () => {
     let r = new RNG(Date.now());
-    state_ui_battle_state.selected = randomBattleDeck(r, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition);
+    state_ui_battle_state.selected = randomBattleDeck(r, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, id => ownsCard(state_catalog_cards.CARDS.find(c => c.id === id)));
     state_ui_deck.irumaForm = state_ui_battle_state.selected.includes("awakenedIruma") ? "awakenedIruma" : "iruma";
     state_ui_deck.bkenoForm = state_ui_battle_state.selected.includes("huve") ? "huve" : "bkeno";
     state_ui_deck.horizonForm = state_ui_battle_state.selected.includes("horizintal") ? "horizintal" : state_ui_battle_state.selected.includes("lunari") ? "lunari" : "flameflower";
@@ -22,7 +24,6 @@ export function initializeAppControls() {
     renderSetup(false);
   };
   state_ui_battle_state.$("#startBtn").onclick = () => startBattle();
-  state_ui_battle_state.$("#menuCodexBtn").onclick = showCodex;
   state_ui_battle_state.$("#closeModal").onclick = () => {
     hideCardTooltip();
     if (systems.OnlineRuntime?.ui?.closeOwnedModal?.("global-modal-close")) {
@@ -39,17 +40,15 @@ export function initializeAppControls() {
   bindBattleLog();
   state_ui_battle_state.$("#simBtn").onclick = runSimulation;
   state_ui_battle_state.$("#leagueMode").onchange = e => setLeague(e.target.value);
-  state_ui_battle_state.$$(".leagueTab").forEach(x => x.onclick = () => setLeague(x.dataset.league));
+  state_ui_battle_state.$$(".leagueTab").forEach(x => x.onclick = () => {
+    setLeague(x.dataset.league);
+    fillSavedDeck();
+  });
   state_ui_battle_state.$$(".composition-choice").forEach(x => x.onclick = () => setComprehensiveComposition(x.dataset.composition));
-  state_ui_battle_state.$("#aiModeBtn").onclick = () => {
-    state_ui_battle_state.$("#mode").value = "aivai";
-    state_ui_battle_state.$("#mode").scrollIntoView?.({
-      behavior: "smooth"
-    });
-  };
   state_ui_battle_state.$$('[data-nav]').forEach(x => x.onclick = () => state_ui_results.NavigationApplication.request(x.dataset.nav));
   installCardTooltipInteractions();
   setLeague("mega");
+  initializeHome();
 }
 export function activeFieldCapability(g, t, capability, requireTrait = true) {
   return g?.teams?.[t]?.field?.find(u => u && !u.dead && cardHasCapability(u, capability) && (!requireTrait || traitsActive(u))) || null;

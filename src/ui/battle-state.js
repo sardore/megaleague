@@ -3,7 +3,6 @@ import { TimerManager } from "../runtime/timers.js";
 export const state_ui_battle_state = {
   $: undefined,
   $$: undefined,
-  InvaderPortalView: undefined,
   selected: undefined,
   game: undefined,
   busy: undefined,
@@ -38,7 +37,6 @@ import { render } from "./payment.js";
 export function initializeUiBattleState() {
   state_ui_battle_state.$ = s => document.querySelector(s);
   state_ui_battle_state.$$ = s => [...document.querySelectorAll(s)];
-  state_ui_battle_state.InvaderPortalView = null;
   state_ui_battle_state.selected = [];
   state_ui_battle_state.game = null;
   state_ui_battle_state.busy = false;

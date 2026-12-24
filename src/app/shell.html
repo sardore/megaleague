@@ -17,21 +17,21 @@
 <div class="startup-scene"><div class="intro-sky"></div><div class="intro-moon"></div><canvas class="intro-fire" aria-hidden="true"></canvas><svg class="intro-deco" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class="intro-burst"></div><svg class="intro-ground" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg><div class="intro-grave"><div class="intro-pair"><svg class="intro-hand" viewBox="0 0 200 400" aria-hidden="true"></svg><div class="intro-tomb"><i class="intro-tomb-glow"></i><span class="rip"></span><svg class="intro-claws" viewBox="0 -14 100 66" aria-hidden="true"></svg></div></div></div><svg class="intro-mound" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true"></svg><div class="intro-candles"><i class="intro-candle" style="--cx:13%;--cd:0ms"></i><i class="intro-candle" style="--cx:22%;--cd:160ms"></i><i class="intro-candle" style="--cx:78%;--cd:80ms"></i><i class="intro-candle" style="--cx:88%;--cd:240ms"></i></div><div class="intro-dirt first"><i style="--dx:-120px;--dy:-150px;--dd:0ms;--ds:9px"></i><i style="--dx:-80px;--dy:-210px;--dd:40ms;--ds:7px"></i><i style="--dx:-40px;--dy:-170px;--dd:20ms;--ds:11px"></i><i style="--dx:10px;--dy:-230px;--dd:60ms;--ds:8px"></i><i style="--dx:55px;--dy:-190px;--dd:10ms;--ds:10px"></i><i style="--dx:95px;--dy:-160px;--dd:50ms;--ds:7px"></i><i style="--dx:135px;--dy:-120px;--dd:30ms;--ds:9px"></i><i style="--dx:-150px;--dy:-90px;--dd:70ms;--ds:6px"></i><i style="--dx:160px;--dy:-80px;--dd:80ms;--ds:6px"></i><i style="--dx:-20px;--dy:-120px;--dd:90ms;--ds:12px"></i><i style="--dx:70px;--dy:-110px;--dd:100ms;--ds:8px"></i><i style="--dx:-100px;--dy:-60px;--dd:40ms;--ds:10px"></i><i style="--dx:115px;--dy:-50px;--dd:20ms;--ds:9px"></i><i style="--dx:30px;--dy:-260px;--dd:110ms;--ds:6px"></i></div><div class="intro-dirt second"><i style="--dx:-120px;--dy:-150px;--dd:0ms;--ds:9px"></i><i style="--dx:-80px;--dy:-210px;--dd:40ms;--ds:7px"></i><i style="--dx:-40px;--dy:-170px;--dd:20ms;--ds:11px"></i><i style="--dx:10px;--dy:-230px;--dd:60ms;--ds:8px"></i><i style="--dx:55px;--dy:-190px;--dd:10ms;--ds:10px"></i><i style="--dx:95px;--dy:-160px;--dd:50ms;--ds:7px"></i><i style="--dx:135px;--dy:-120px;--dd:30ms;--ds:9px"></i><i style="--dx:-150px;--dy:-90px;--dd:70ms;--ds:6px"></i><i style="--dx:160px;--dy:-80px;--dd:80ms;--ds:6px"></i><i style="--dx:-20px;--dy:-120px;--dd:90ms;--ds:12px"></i><i style="--dx:70px;--dy:-110px;--dd:100ms;--ds:8px"></i><i style="--dx:-100px;--dy:-60px;--dd:40ms;--ds:10px"></i><i style="--dx:115px;--dy:-50px;--dd:20ms;--ds:9px"></i><i style="--dx:30px;--dy:-260px;--dd:110ms;--ds:6px"></i></div></div>
 </div>
 <div class="app">
-<section class="screen active" id="setup">
-<header class="league-hero">
-<img src="./assets/media/coliseum.svg" alt=""/>
-<div class="league-wordmark"><span>MEGA LEAGUE</span><h1>메가리그</h1></div>
-<svg class="league-cup" viewBox="0 0 250 200" aria-hidden="true">
-<defs><linearGradient id="cup-metal"><stop stop-color="#b87028"/><stop offset=".23" stop-color="#ffed99"/><stop offset=".42" stop-color="#fff8d0"/><stop offset=".55" stop-color="#ffc445"/><stop offset=".8" stop-color="#db8129"/><stop offset="1" stop-color="#fff69c"/></linearGradient>
-<g id="cup-ear"><path fill="#ffcd65" d="M80 60 14 25 30 55 71 74 16 55 36 80 79 90 32 84 61 105 94 103Z"/><path fill="#a94818" d="m30 55 48 20 4 7-50-23ZM37 80l45 9 2 5-43-10Z"/><path d="M83 44H51Q56 92 102 100" stroke="#fff29a" stroke-width="7" fill="none"/></g></defs>
-<use href="#cup-ear"/><use href="#cup-ear" transform="translate(250 0)scale(-1 1)"/>
-<path fill="url(#cup-metal)" stroke="#ffefa8" stroke-width="2" d="M69 32H181Q178 103 136 120L134 141 161 157H89L116 141 114 120Q72 104 69 32Z"/>
-<path fill="#964023" opacity=".55" d="M125 34H174Q158 97 125 120Z"/><path fill="#fff2a7" d="M65 27H185V38H65Z"/>
-<path fill="#142340" stroke="#ffcf56" stroke-width="4" d="M125 48 153 61 148 89 125 107 102 89 97 61Z"/>
-<path fill="#ffdc79" d="M125 58 130 71 144 72 133 81 136 94 125 86 114 94 117 81 106 72 120 71Z"/>
-<path fill="#101a36" stroke="#ffca66" stroke-width="4" d="M86 155H164L174 181H76Z"/><path fill="#efad44" d="M68 180H182V187H68Z"/>
-<path fill="#fff" d="M73 8 77 24 95 27 77 30 73 48 69 30 53 27 69 24Z"/>
-</svg></header>
+<section class="screen active" id="home" aria-label="홈">
+<div class="home-view" id="homeView"></div>
+<div class="home-team" id="homeTeam"></div>
+<div class="home-title">메가리그</div>
+<div class="home-modes">
+<button class="mode-card" id="leagueBtn"><span class="mode-art" data-scene="league"></span><b>리그전</b></button>
+<button class="mode-card" id="onlineBtn"><span class="mode-art" data-scene="online"></span><b>온라인 대전</b></button>
+<button class="mode-card" id="bossRaidBtn"><span class="mode-art" data-scene="boss"></span><b>보스전</b></button>
+<button class="mode-card" id="zombieCaveBtn"><span class="mode-art" data-scene="cave"></span><b>좀비굴</b></button>
+</div>
+</section>
+<section class="screen" id="collect" aria-label="모음"></section>
+<section class="screen" id="draw" aria-label="뽑기"></section>
+<section class="screen" id="setup">
+<header class="page-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><h1>리그전</h1></header>
 <div class="league-select-shell">
 <div class="league-chooser" id="leagueChooser"></div>
 <div class="comprehensive-pattern-picker" hidden="" id="comprehensivePatternPicker">
@@ -39,7 +39,6 @@
 <button class="composition-choice" data-composition="2335"><span><strong>구성 B · 2☆ + 3☆ + 3.5☆ ×2</strong><span>중간 등급 중심의 균형 조합</span></span><span class="composition-pips"><i>2☆</i><i>3☆</i><i>3.5☆ ×2</i></span></button>
 </div>
 </div>
-<div class="mode-tabs utility-tabs"><button id="aiModeBtn">AI 시뮬레이션</button><button id="onlineBtn">온라인 대전</button><button id="menuCodexBtn">카드 도감</button></div>
 <div class="setup-grid">
 <div class="panel">
 <h2 id="deckTitle">
@@ -50,7 +49,7 @@
 <div class="pool-tools"><input type="search" id="findCard" autocomplete="off" placeholder="캐릭터 검색" aria-label="캐릭터 검색"/>
 <select id="filterGrade" aria-label="등급 필터"><option value="">전체 등급</option></select></div>
 <p hidden id="noCards">조건에 맞는 카드가 없습니다.</p>
-<div class="cards-grid" id="deckCards"></div>
+<div class="deck-grid" id="deckCards"></div>
 </div>
 <div class="panel settings">
 <section class="roster"><div class="roster-title">출전 명단 <span id="rosterCount"></span></div>
@@ -121,6 +120,12 @@
 </div>
 </section>
 </div>
+<div class="wallet" id="wallet"><button class="ticket" aria-label="뽑기로"><i></i><b id="ticketCount"></b></button><span class="shard"><i></i><b id="shardCount"></b></span></div>
+<nav class="tabs" id="tabs" aria-label="메뉴">
+<button data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M4 11v9q0 1.4 1.4 1.4h13.2Q20 21.400 20 20v-9L12 4z"/><path class="b" d="M12 1.700 1.300 10.900q-.7 1.200.700 1.900h1.500L12 5.500l8.500 7.300H22q1.400-.7.700-1.900zM9.500 21.400v-5.200a2.500 2.500 0 0 1 5 0v5.200z"/></svg><b>홈</b></button>
+<button data-nav="collect"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="a" x="2" y="2" width="9.200" height="9.200" rx="2.600"/><rect class="b" x="12.800" y="2" width="9.200" height="9.200" rx="2.600"/><rect class="b" x="2" y="12.800" width="9.200" height="9.200" rx="2.600"/><rect class="a" x="12.800" y="12.800" width="9.200" height="9.200" rx="2.600"/></svg><b>모음</b></button>
+<button data-nav="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M12 1.500l3.100 6.900 7.500.8-5.600 5 1.600 7.400L12 17.800l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z"/><path class="b" d="M12 1.500v16.300l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z"/></svg><b>뽑기</b></button>
+</nav>
 <div class="modal" id="modal">
 <div class="modalbox">
 <button id="closeModal" style="float: right">닫기</button>

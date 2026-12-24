@@ -1,3 +1,4 @@
+import { ownsCard } from "../app/collection.js";
 import { gradeTierClass, pictogramHTML } from "./cards.js";
 import { TimerManager } from "../runtime/timers.js";
 
@@ -17,7 +18,7 @@ export function tileStarsHTML(grade) {
 }
 /* 등급 색 클래스는 전투 카드와 같은 gradeTierClass(3☆ 이상만, 2☆는 색 없음)를 그대로 쓴다. 플러스스타는 금테 클래스. */
 export function characterTileClass(c, effectiveCard, ...extra) {
-  return ["char-tile", gradeTierClass(c, effectiveCard), effectiveCard?.plusStar ? "plus-star" : "", ...extra].filter(Boolean).join(" ");
+  return ["char-tile", gradeTierClass(c, effectiveCard), effectiveCard?.plusStar ? "plus-star" : "", ownsCard(c) ? "" : "unowned", ...extra].filter(Boolean).join(" ");
 }
 /* 폼 전환으로 카드 id가 바뀌어도 같은 칸으로 이어지게 하는 키(폼 패밀리가 있으면 패밀리, 없으면 카드 id). */
 export function tileKey(c) {

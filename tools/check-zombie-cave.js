@@ -182,7 +182,7 @@ try{
  await check('a player-side reserved action (Sweetna sequence) runs automatically in the cave instead of freezing the turn',async page=>{
   const r=await page.evaluate(async()=>{
     const g=zombieFixture('sw',['sweetna','mole','boar','mantis']);probe.battle.game=g;g.matchId='sw';
-    document.querySelector('#setup').classList.remove('active');document.querySelector('#game').classList.add('active');
+    document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');
     const u=g.teams.P.field[0];u.energy=[{c:'R',a:1,energyId:'a'},{c:'W',a:1,energyId:'b'},{c:'B',a:1,energyId:'c'}];
     const cast=Megaleague.legalActions(g,'P',0).find(a=>a.type==='skill'&&a.skill==='sugarswamp');
     const ok=Megaleague.execute(g,'P',0,cast);
@@ -199,7 +199,7 @@ try{
  await check('the countdown renders inside the empty enemy card and ticks without a separate overlay',async page=>{
   const r=await page.evaluate(()=>{
     const g=zombieFixture('ui');probe.battle.game=g;g.matchId='zc-ui';
-    document.querySelector('#setup').classList.remove('active');document.querySelector('#game').classList.add('active');
+    document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');
     probe.combatRules.nonAttackDamage(g,g.teams.A.field[0],9999,'t');probe.render();
     const first=document.querySelector('.zc-entrance');const n1=first?.querySelector('.zc-count span')?.textContent;
     const inSlot=!!first?.closest('.slot, .side');
@@ -284,7 +284,7 @@ try{
    for(const i of [0,1])probe.combatRules.nonAttackDamage(g,g.teams.A.field[i],9999,'t');
    g.pendingTraitChoices.shift();
    const rev=R.revive(R.serialize(g));rev.mode='spectator';rev.spectatorBossRaid=true;rev.matchId='spec1';
-   probe.battle.game=rev;document.querySelector('#setup').classList.remove('active');document.querySelector('#game').classList.add('active');probe.render();
+   probe.battle.game=rev;document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');probe.render();
    const portals=document.querySelectorAll('.zc-portal'),disabled=[...portals].every(b=>b.disabled);
    const before=JSON.stringify([rev.bossRaid.cave.depth,rev.pendingTraitChoices.length]);portals[0]?.click();
    await new Promise(r=>setTimeout(r,600));

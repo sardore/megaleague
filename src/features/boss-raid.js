@@ -1,3 +1,4 @@
+import { rewardHTML } from "../ui/home.js";
 import { TimerManager } from "../runtime/timers.js";
 import { bossSearchChooseR32 } from '../ai/boss-planner.js';
 import { bossResolveSuppressionR36, bossRotateClocksR36, bossChooseAIController } from '../ai/boss-tactics.js';
@@ -9,7 +10,7 @@ import { enemyTargets, forcedRuleAction, legalActions, prepareCurrentTurn, unitA
 import { createShield, heal, removeEnergy, teamOf } from "../engine/combat.js";
 import { setAttack, state_engine_effects } from "../engine/effects.js";
 import { canPayAction, status, totalEnergy, transformedSkillReq } from "../engine/energy.js";
-import { RNG, actionSkillHasEffect, card, cardHasCapability, clone, isPlusStarChoiceForCard, makeUnit, rebindPlusStarChoice, newGame, registerRuntimeSkillContainer, resolvePlusStarChoice, skillIdByEffect, skillIdByEffectGlobal, skillRefHasEffect, state_engine_entities } from "../engine/entities.js";
+import { RNG, actionSkillHasEffect, card, cardHasCapability, clone, makeUnit, rebindPlusStarChoice, newGame, registerRuntimeSkillContainer, resolvePlusStarChoice, skillIdByEffect, skillIdByEffectGlobal, skillRefHasEffect } from "../engine/entities.js";
 import { endTurn, execute } from "../engine/execution.js";
 import { timeClockMiniHTML, timeNormDeg, timePaidAmountFromAction, timeRecallValue, timeSetInputLock, timeSyncSuppressionVisuals, state_features_timeora } from "./timeora.js";
 import { onlineCurrentMatchId, onlineSafeSend, state_online_commands } from "../online/commands.js";
@@ -23,9 +24,10 @@ import { afterAction, processPendingTraitChoice, scheduleAI } from "../ui/action
 import { renderBaseActions, state_ui_action_panel } from "../ui/action-panel.js";
 import { scheduleLocalAutoTurnTimer, state_ui_battle_state } from "../ui/battle-state.js";
 import { figureHTML } from "../ui/character-figures.js";
-import { characterTileClass, characterTileInner, syncTileGrid, tileKeyAttr } from "../ui/tiles.js";
-import { otherFormId, setSetupFormState, setupFormState, startBgm, state_ui_deck } from "../ui/deck.js";
-import { invaderCards, isInvaderCardId } from "../ui/invaders.js";
+import { modeSceneHTML } from "../ui/mode-scenes.js";
+import { renderDeckPicker } from "../ui/deck-picker.js";
+import { otherFormId, setSetupFormState, startBgm, state_ui_deck } from "../ui/deck.js";
+import { invaderCards, isInvaderCardId, openInvaderPortal } from "../ui/invaders.js";
 import { render } from "../ui/payment.js";
 import { state_ui_results } from "../ui/results.js";
 import { validFormDeck } from "../ui/setup.js";
@@ -354,8 +356,8 @@ export function initializeFeaturesBossRaid() {
     basicChoose: bossChooseBasic,
     serialize: bossSerialize,
     revive: bossRevive,
-    openMenu: showBossRaidMenu,
-    open: showBossRaidMenu,
+    openMenu: () => showRaidMenu(),
+    open: () => showRaidMenu(),
     showOnlineLobby: showBossOnlineLobby,
     startOnline: bossStartMatchmaking,
     peerFallbackProtocol: null,
@@ -465,6 +467,10 @@ const RAID_KINDS = Object.freeze({
     title: "붉은 시간의 군단",
     lobby: "붉은 레이드",
     menuLabel: "보스전",
+    headline: "붉은 시간의 군단",
+    scene: "boss",
+    badge: () => "난이도 4.5",
+    rules: "동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.",
     art: "red_timeora",
     solo: "솔로 레이드 덱 편성",
     start: "보스전 시작",
@@ -478,6 +484,10 @@ const RAID_KINDS = Object.freeze({
     title: "좀비굴",
     lobby: "좀비굴",
     menuLabel: "좀비굴",
+    headline: "끝없이 쏟아지는 지하",
+    scene: "cave",
+    badge: () => zombieBestDepth() ? `최고 기록 지하 ${zombieBestDepth()}층` : "아직 기록 없음",
+    rules: "다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.",
     art: "weller",
     solo: "좀비굴 덱 편성",
     start: "탐험 시작",
@@ -564,7 +574,7 @@ function bossLobbyActive() {
 }
 function bossLobbySubviewOpen() {
   const root = document.getElementById("modalContent");
-  return !!(root?.dataset?.bossLobbySubview || root?.querySelector?.(".invader-selector"));
+  return !!(root?.querySelector?.(".invader-selector"));
 }
 let BossLobbyApplication;
 function bossStartLobbyHeartbeat() {
@@ -1334,8 +1344,8 @@ function renderBossActions(ctx = null) {
   if (state_ui_battle_state.game.winner) {
     const box = document.getElementById("actionButtons");
     const kindInfo = raidKindInfo(raidKindOf(state_ui_battle_state.game));
-    box.innerHTML = `<button id="bossRaidAgain" data-action-panel-meta="terminal">${kindInfo.menuLabel} 메뉴</button><button data-nav="setup" data-action-panel-meta="terminal">메인 메뉴</button>`;
-    document.getElementById("bossRaidAgain").onclick = kindInfo.id === "zombie" ? showZombieCaveMenu : showBossRaidMenu;
+    box.innerHTML = `<button id="bossRaidAgain" data-action-panel-meta="terminal">${kindInfo.menuLabel} 메뉴</button><button data-nav="home" data-action-panel-meta="terminal">메인 메뉴</button>`;
+    document.getElementById("bossRaidAgain").onclick = () => showRaidMenu(kindInfo.id);
     box.querySelector('[data-nav]').onclick = () => state_ui_results.NavigationApplication.leaveToSetup("boss-raid-menu");
   }
   return r;
@@ -1458,66 +1468,29 @@ function bossVisibleNormalPool() {
   /* 일반 편성·온라인 대기실과 같은 목록·정렬(등급 높은 순)을 쓴다. 보스 전용 정렬을 따로 두지 않는다. */
   return state_ui_deck.LeagueFormatOwner.setupPool("mega", state_ui_deck.comprehensiveComposition, bossRaidSelection, bossPlusStarSelection, "P").filter(id => id !== "timeora" && id !== "red_timeora");
 }
-function bossDeckCardHTML(id, selected, plusActive, surface = "boss-composition") {
-  const c = state_catalog_cards.CARDS.find(x => x.id === id),
-    next = c?.formGroup ? otherFormId(c.id) : null;
-  const formToggle = next ? `<button type="button" class="form-toggle" data-boss-form="${c.formGroup}" title="${c.name} → ${state_catalog_cards.CARDS.find(x => x.id === next)?.name || c.name}">⇄</button>` : "";
-  const slotIndex = bossRaidSelection.indexOf(id),
-    effectiveCard = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, null, {
-      deck: bossRaidSelection,
-      plusStarChoice: bossPlusStarSelection,
-      team: "P",
-      slotIndex,
-      surface
-    });
-  const plusToggle = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(id) ? `<button type="button" class="plusstar-toggle ${effectiveCard.plusStar ? "active" : ""}" data-action="toggle-plusstar" data-plusstar-card="${id}" data-boss-plus-star="${id}" aria-pressed="${effectiveCard.plusStar}">★</button>` : "";
-  return `<div class="boss-deck-card ${characterTileClass(c, effectiveCard, effectiveCard.visualModifiers.glowClass)} ${selected ? "selected" : ""}"${tileKeyAttr(c)} data-info-card="setup" data-info-surface="${surface}" data-info-team="P" data-info-slot-index="${slotIndex}" data-card-id="${id}" data-boss-card="${id}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}">${characterTileInner(c, effectiveCard, { slotIndex, toggles: `${formToggle}${plusToggle}` })}</div>`;
-}
 function bossCurrentInvader() {
   return bossRaidSelection.find(id => typeof isInvaderCardId === "function" && isInvaderCardId(id)) || null;
 }
-function bossApplyInvaderFromPortal(id, count, online, index) {
-  const result = BossLobbyApplication.applyInvader(id, count, online);
-  if (result.applied) {
-    showBossDeckPicker(count, online);
-    return;
-  }
-  const card = state_catalog_cards.CARDS.find(x => x.id === id);
-  const root = document.getElementById("modalContent");
-  root.dataset.bossLobbySubview = "portal-replace";
-  root.innerHTML = `<div class="invader-selector"><h2>${card?.name || id} 적용</h2><p>덱이 가득 찼습니다. 교체할 캐릭터를 선택하세요.</p><div class="invader-replace-list">${bossRaidSelection.map((cardId, i) => `<button data-boss-invader-replace="${i}">${state_catalog_cards.CARDS.find(x => x.id === cardId)?.name || cardId} 교체</button>`).join("")}</div><button id="bossInvaderReplaceCancel">취소</button></div>`;
-  document.querySelectorAll("[data-boss-invader-replace]").forEach(button => button.onclick = () => {
-    if (BossLobbyApplication.replaceInvader(Number(button.dataset.bossInvaderReplace), id, count, online)) showBossDeckPicker(count, online);
-  });
-  document.getElementById("bossInvaderReplaceCancel").onclick = () => bossRenderInvaderPortal(count, online, index);
-}
-function bossRenderInvaderPortal(count, online, index = 0) {
+function bossOpenInvaderPortal(count, online) {
   BossLobbyApplication.preparePortal(online);
-  state_ui_battle_state.InvaderPortalView.renderSelector({
-    prefix: "invaderPortalBoss",
-    index,
-    selectedId: bossCurrentInvader(),
-    onIndex: next => bossRenderInvaderPortal(count, online, next),
-    onApply: (id, normalized) => bossApplyInvaderFromPortal(id, count, online, normalized),
-    onClear: () => {
-      BossLobbyApplication.clearInvader(count, online);
-      showBossDeckPicker(count, online);
-    },
-    onCancel: () => showBossDeckPicker(count, online),
-    emptyButtonLabel: "대기실로 돌아가기"
+  const back = () => showBossDeckPicker(count, online);
+  openInvaderPortal({
+    members: () => bossRaidSelection,
+    apply: id => BossLobbyApplication.applyInvader(id, count, online),
+    replaceAt: (i, id) => BossLobbyApplication.replaceInvader(i, id, count, online),
+    clear: () => BossLobbyApplication.clearInvader(count, online),
+    done: back,
+    back
   });
-  const root = document.getElementById("modalContent");
-  if (root) root.dataset.bossLobbySubview = "portal";
 }
 function showBossDeckPicker(count = 4, online = false) {
   const initialScroll = typeof captureOnlineLobbyScroll === "function" ? captureOnlineLobbyScroll("boss") : null;
   BossLobbyApplication.normalizeDraft(count);
   const root = document.getElementById("modalContent");
   if (!root) return;
-  delete root.dataset.bossLobbySubview;
   const currentInvader = bossCurrentInvader();
   const kindInfo = raidKindInfo(bossActiveKind());
-  root.innerHTML = `<div class="boss-lobby"><h2 id="bossLobbyTitle">${online ? `${kindInfo.lobby} 온라인 대기실` : kindInfo.solo}</h2>${online ? `<div id="bossKindSwitch" class="boss-kind-switch" role="group" aria-label="던전 선택"><button type="button" data-boss-kind="timeora">보스전</button><button type="button" data-boss-kind="zombie">좀비굴</button></div>` : ""}<div id="bossDeckStatus" class="boss-lobby-status"></div><div id="bossDeckGrid" class="boss-deck-grid"></div><div class="choice-list"><button id="bossDeckConfirm" class="primary">${online ? "준비 완료" : kindInfo.start}</button><button id="bossDeckBack">뒤로</button></div><p class="tiny muted">타임오러는 편성할 수 없습니다. 침략자는 초차원 포탈에서 최대 한 명만 선택합니다. ${online ? "각 플레이어가 2명을 선택하며 자기 슬롯·폼·PlusStar만 조작합니다." : "4명을 선택하며 PlusStar는 덱에서 최대 한 명입니다."}</p></div>`;
+  root.innerHTML = `<div class="boss-lobby"><h2 id="bossLobbyTitle">${online ? `${kindInfo.lobby} 온라인 대기실` : kindInfo.solo}</h2>${online ? `<div id="bossKindSwitch" class="boss-kind-switch" role="group" aria-label="던전 선택"><button type="button" data-boss-kind="timeora">보스전</button><button type="button" data-boss-kind="zombie">좀비굴</button></div>` : ""}<div id="bossDeckStatus" class="boss-lobby-status"></div><div id="bossDeckGrid" class="deck-grid"></div><div class="deck-actions"><button id="bossDeckBack">뒤로</button><button id="bossDeckConfirm" class="primary">${online ? "준비 완료" : kindInfo.start}</button></div></div>`;
   const draw = () => {
     const drawScroll = typeof captureOnlineLobbyScroll === "function" ? captureOnlineLobbyScroll("boss") : null;
     const inv = bossCurrentInvader(),
@@ -1525,56 +1498,38 @@ function showBossDeckPicker(count = 4, online = false) {
     if (status) status.textContent = `선택 ${bossRaidSelection.length}/${count}${inv ? ` · 침략자 ${state_catalog_cards.CARDS.find(x => x.id === inv)?.name || inv}` : ""}${online ? ` · 동료 ${state_ui_deck.p2p.bossRemoteDeck?.length || 0}/2` : ""}`;
     const grid = document.getElementById("bossDeckGrid");
     if (!grid) return;
-    const normalPool = bossVisibleNormalPool();
-    syncTileGrid(grid, normalPool.map(id => bossDeckCardHTML(id, bossRaidSelection.includes(id), isPlusStarChoiceForCard(bossPlusStarSelection, bossRaidSelection, id, "P"), online ? "boss-coop" : "boss-composition")).join(""));
-    grid.querySelectorAll("[data-boss-card]").forEach(el => el.onclick = event => {
-      if (event.target.closest(".form-toggle,.plusstar-toggle")) return;
-      const id = el.dataset.bossCard;
-      if (BossLobbyApplication.toggleCard(id, count, online)) draw();
-    });
-    grid.querySelectorAll("[data-boss-form]").forEach(button => button.onclick = event => {
-      event.stopPropagation();
-      const group = button.dataset.bossForm,
-        visible = button.closest("[data-boss-card]")?.dataset.bossCard,
-        next = otherFormId(visible);
-      if (!next) return;
-      if (BossLobbyApplication.changeForm(group, next, count, online)) draw();
-    });
-    const bossPlusContext = {
-      surface: online ? "boss-coop-lobby" : "boss-composition",
-      scope: String(state_ui_deck.p2p.matchId || state_ui_deck.p2p.roomCode || "boss"),
-      team: "P"
-    };
-    state_engine_entities.PlusStarBannerPresentationOwner.bind(grid, button => {
-      const result = state_engine_entities.PlusStarInteractionOwner.apply({
-        ...bossPlusContext,
+    const formGroup = id => state_catalog_cards.CARDS.find(c => c.id === id)?.formGroup;
+    renderDeckPicker(grid, {
+      rules: {
+        team: "P",
         deck: bossRaidSelection,
-        currentChoice: bossPlusStarSelection,
-        cardId: button.dataset.plusstarCard,
+        plusStar: bossPlusStarSelection,
+        ids: bossVisibleNormalPool(),
         capacity: count,
-        validate: proposal => bossSanitizeDeck(proposal, count).length === proposal.length && validFormDeck(proposal),
-        commit: (nextDeck, nextChoice) => BossLobbyApplication.commitPlusStar(nextDeck, nextChoice, count, online),
-        feedback: message => {
-          const status = document.getElementById("bossDeckStatus");
-          if (status) status.textContent = message;
-        }
-      });
-      if (result.ok) draw();
+        blocked: id => bossRaidSelection.length >= count || !!formGroup(id) && bossRaidSelection.some(other => formGroup(other) === formGroup(id)),
+        nextForm: c => otherFormId(c.id),
+        validate: proposal => bossSanitizeDeck(proposal, count).length === proposal.length && validFormDeck(proposal)
+      },
+      surface: online ? "boss-coop" : "boss-composition",
+      scope: String(state_ui_deck.p2p.matchId || state_ui_deck.p2p.roomCode || "boss"),
+      toggle: id => BossLobbyApplication.toggleCard(id, count, online),
+      changeForm: (group, next) => BossLobbyApplication.changeForm(group, next, count, online),
+      commit: (deck, plusStar) => BossLobbyApplication.commitPlusStar(deck, plusStar, count, online),
+      changed: draw,
+      feedback: message => { document.getElementById("bossDeckStatus").textContent = message; },
+      portal: {
+        buttonId: "bossInvaderPortalButton",
+        selectedId: bossCurrentInvader(),
+        onOpen: () => bossOpenInvaderPortal(count, online)
+      }
     });
-    state_engine_entities.PlusStarBannerPresentationOwner.sync(grid, bossPlusContext, bossRaidSelection, bossPlusStarSelection);
     const confirm = document.getElementById("bossDeckConfirm");
     if (confirm) confirm.disabled = !bossDeckValid(bossRaidSelection, count);
-    state_ui_battle_state.InvaderPortalView.ensureTile(grid, {
-      buttonId: "bossInvaderPortalButton",
-      selectedId: bossCurrentInvader(),
-      slotIndex: bossRaidSelection.indexOf(bossCurrentInvader()),
-      onOpen: () => bossRenderInvaderPortal(count, online, 0)
-    });
     if (online) bossRefreshOnlineLobby();
     if (typeof restoreOnlineLobbyScroll === "function") restoreOnlineLobbyScroll("boss", drawScroll);
   };
   draw();
-  document.getElementById("bossDeckBack").onclick = () => online ? bossCancelMatchmaking() : bossActiveKind() === "zombie" ? showZombieCaveMenu() : showBossRaidMenu();
+  document.getElementById("bossDeckBack").onclick = () => online ? bossCancelMatchmaking() : showRaidMenu(bossActiveKind());
   document.querySelectorAll("[data-boss-kind]").forEach(button => button.onclick = () => bossSetLobbyKind(button.dataset.bossKind));
   document.getElementById("bossDeckConfirm").onclick = () => {
     if (!bossDeckValid(bossRaidSelection, count)) return;
@@ -1749,7 +1704,7 @@ function bossAbortMatchmaking({
     state_ui_deck.p2p.bossRemoteReady = false;
   }
   if (closeModal) document.getElementById("modal")?.classList.remove("open");
-  if (showMenu) showBossRaidMenu();
+  if (showMenu) showRaidMenu(bossLobbyKind);
   return true;
 }
 function bossCancelMatchmaking() {
@@ -1943,44 +1898,32 @@ function bossStartMatchmaking() {
   if (!started && systems.OnlineRuntime?.debug?.().state !== "FAILED") bossMatchStatus("공용 online runtime을 시작하지 못했습니다.");
   return started;
 }
-function showBossRaidMenu() {
+/* 보스전과 좀비굴의 입구. 다른 것은 RAID_KINDS 에 적힌 내용뿐이다. */
+function showRaidMenu(kind = "timeora") {
+  const info = raidKindInfo(kind);
   if (bossRaidNetwork?.active && !bossRaidNetwork.matched) bossAbortMatchmaking({
     showMenu: false,
     closeModal: false
   });
   bossMatchUiAllowed = false;
-  bossLobbyKind = "timeora";
-  BossLobbyApplication.resetDraft("boss-menu-open");
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell"><h2>보스전</h2><div class="boss-select-card"><div class="mode-scene" aria-hidden="true">${figureHTML("red_timeora").repeat(4)}</div><div class="boss-select-title">붉은 시간의 군단</div><div class="boss-difficulty">난이도 4.5</div><div class="boss-select-desc">동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="bossSolo" class="primary">솔로 · 캐릭터 4명</button><button id="bossMulti">온라인 협동 · 각자 2명</button><button id="bossSpectate">진행 중 보스전 관전</button></div><button id="bossMenuClose">닫기</button></div>`;
-  document.getElementById("bossSolo").onclick = () => {
+  bossLobbyKind = info.id;
+  BossLobbyApplication.resetDraft(`${info.id}-menu-open`);
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell ${info.id}"><h2>${info.menuLabel}</h2><div class="boss-select-card"><div class="mode-art">${modeSceneHTML(info.scene)}</div><div class="boss-select-text"><div class="boss-select-title">${info.headline}</div><div class="boss-difficulty">${info.badge()}</div><div class="boss-select-desc">${info.rules}<br><b>사용 불가: 타임오러</b></div></div></div><div class="boss-mode-buttons"><button id="raidSolo" class="primary">솔로 · 캐릭터 4명</button><button id="raidMulti">온라인 협동 · 각자 2명</button>${info.id === "timeora" ? '<button id="raidSpectate">진행 중 보스전 관전</button>' : ""}</div></div>`;
+  document.getElementById("raidSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,
       closeModal: false
     });
+    bossLobbyKind = info.id;
     showBossDeckPicker(4, false);
   };
-  document.getElementById("bossMulti").onclick = bossStartMatchmaking;
-  document.getElementById("bossSpectate").onclick = () => systems.__megaSpectatorR18?.openBoss?.();
-  document.getElementById("bossMenuClose").onclick = () => bossAbortMatchmaking({
-    showMenu: false,
-    closeModal: true
-  });
+  document.getElementById("raidMulti").onclick = bossStartMatchmaking;
+  if (info.id === "timeora") document.getElementById("raidSpectate").onclick = () => systems.__megaSpectatorR18?.openBoss?.();
   document.getElementById("modal").classList.add("open");
 }
 function installBossButton() {
-  if (document.getElementById("bossRaidBtn")) return;
-  const online = document.getElementById("onlineBtn"),
-    b = document.createElement("button");
-  b.id = "bossRaidBtn";
-  b.textContent = "보스전";
-  b.onclick = showBossRaidMenu;
-  online?.insertAdjacentElement("afterend", b);
-  if (document.getElementById("zombieCaveBtn")) return;
-  const z = document.createElement("button");
-  z.id = "zombieCaveBtn";
-  z.textContent = "좀비굴";
-  z.onclick = showZombieCaveMenu;
-  b.insertAdjacentElement("afterend", z);
+  document.getElementById("bossRaidBtn").onclick = () => showRaidMenu("timeora");
+  document.getElementById("zombieCaveBtn").onclick = () => showRaidMenu("zombie");
 }
 const ZOMBIE_BEST_KEY = "megaleague.zombieCave.bestDepth";
 function zombieBestDepth() {
@@ -2001,31 +1944,6 @@ function zombieRememberDepth(depth) {
   }
   return { previous, best: Math.max(previous, depth) };
 }
-function showZombieCaveMenu() {
-  if (bossRaidNetwork?.active && !bossRaidNetwork.matched) bossAbortMatchmaking({
-    showMenu: false,
-    closeModal: false
-  });
-  bossMatchUiAllowed = false;
-  bossLobbyKind = "zombie";
-  BossLobbyApplication.resetDraft("zombie-menu-open");
-  const best = zombieBestDepth();
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell zombie-cave-shell"><h2>좀비굴</h2><div class="boss-select-card zombie-cave-card"><div class="mode-scene" aria-hidden="true">${["zc_runner", "zc_brute", "zc_walker", "zc_necro"].map(figureHTML).join("")}</div><div class="boss-select-title">끝없이 쏟아지는 지하</div><div class="boss-difficulty">${best ? `최고 기록 지하 ${best}층` : "아직 기록 없음"}</div><div class="boss-select-desc">다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="zombieSolo" class="primary">솔로 · 캐릭터 4명</button><button id="zombieMulti">온라인 협동 · 각자 2명</button></div><button id="zombieMenuClose">닫기</button></div>`;
-  document.getElementById("zombieSolo").onclick = () => {
-    bossAbortMatchmaking({
-      showMenu: false,
-      closeModal: false
-    });
-    bossLobbyKind = "zombie";
-    showBossDeckPicker(4, false);
-  };
-  document.getElementById("zombieMulti").onclick = bossStartMatchmaking;
-  document.getElementById("zombieMenuClose").onclick = () => bossAbortMatchmaking({
-    showMenu: false,
-    closeModal: true
-  });
-  document.getElementById("modal").classList.add("open");
-}
 /* 좀비굴 결과창: 층·처치·기록. 보스전과 달리 이기고 지는 것이 아니라 얼마나 깊이 갔는지가 결과다. */
 export function showZombieCaveResult(g = state_ui_battle_state.game) {
   const cave = g.bossRaid.cave,
@@ -2034,10 +1952,10 @@ export function showZombieCaveResult(g = state_ui_battle_state.game) {
   const units = [...g.teams.P.field, ...g.teams.P.bench, ...g.teams.P.graveyard].filter(Boolean);
   const dealt = Math.round(units.reduce((n, u) => n + Number(u.damageDealt || 0), 0)),
     taken = Math.round(units.reduce((n, u) => n + Number(u.damageTaken || 0), 0));
-  document.getElementById("modalContent").innerHTML = `<div class="victory-window defeat zombie-cave-result"><div class="victory-title">지하 ${cave.depth}층</div><div class="victory-sub">${record ? "새 최고 기록!" : `최고 기록 지하 ${best}층`}</div>${mvpResultHTML(g, "P", "P")}<div class="victory-stats"><span><b>처치</b><br>${cave.kills}</span><span><b>총 행동</b><br>${g.stats.turns}</span><span><b>가한 피해</b><br>${dealt}</span><span><b>받은 피해</b><br>${taken}</span></div><div class="choice-list" style="justify-content:center"><button id="zombieResultField">전장 보기</button><button id="zombieResultAgain" class="primary">다시 도전</button><button id="zombieResultMenu">메인 메뉴</button></div></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="victory-window defeat zombie-cave-result"><div class="victory-title">지하 ${cave.depth}층</div>${rewardHTML(g, false)}<div class="victory-sub">${record ? "새 최고 기록!" : `최고 기록 지하 ${best}층`}</div>${mvpResultHTML(g, "P", "P")}<div class="victory-stats"><span><b>처치</b><br>${cave.kills}</span><span><b>총 행동</b><br>${g.stats.turns}</span><span><b>가한 피해</b><br>${dealt}</span><span><b>받은 피해</b><br>${taken}</span></div><div class="choice-list" style="justify-content:center"><button id="zombieResultField">전장 보기</button><button id="zombieResultAgain" class="primary">다시 도전</button><button id="zombieResultMenu">메인 메뉴</button></div></div>`;
   document.getElementById("modal").classList.add("open");
   document.getElementById("zombieResultField").onclick = () => document.getElementById("modal").classList.remove("open");
-  document.getElementById("zombieResultAgain").onclick = showZombieCaveMenu;
+  document.getElementById("zombieResultAgain").onclick = () => showRaidMenu("zombie");
   document.getElementById("zombieResultMenu").onclick = () => {
     document.getElementById("modal").classList.remove("open");
     state_ui_results.NavigationApplication.leaveToSetup("zombie-cave-result-menu");

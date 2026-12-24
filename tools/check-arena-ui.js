@@ -8,7 +8,8 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://127.0.0.1:' + (process.env.PORT || 4173));
-  await page.evaluate(() => document.querySelector('#startupIntro')?.remove());
+  await page.locator('#startupIntro').waitFor({ state: 'detached' });
+  await page.tap('#leagueBtn');
   const tiles = page.locator('#deckCards .char-tile:visible');
   await tiles.first().waitFor();
   const count = await tiles.count();

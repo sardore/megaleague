@@ -17,7 +17,10 @@ export function initializeOnlineProjection() {
       errorCode = session?.lastError?.code || "",
       suffix = state === "FAILED" && errorCode ? ` · ${errorCode}` : "",
       text = `${sessionRuntime.STATUS_TEXT[state] || state}${suffix}`;
-    for (const node of [document.getElementById("p2pStatus"), document.getElementById("matchmakingStatus"), document.getElementById("bossRuntimeStatus"), ...document.querySelectorAll("[data-online-runtime-status]")]) if (node) node.textContent = text;
+    for (const node of [document.getElementById("p2pStatus"), document.getElementById("matchmakingStatus"), document.getElementById("bossRuntimeStatus"), ...document.querySelectorAll("[data-online-runtime-status]")]) if (node) {
+      node.textContent = text;
+      node.hidden = !session;
+    }
     const autoMatchButton = document.getElementById("openAutoMatch");
     if (autoMatchButton) {
       const pending = !!(session?.kind === "matchmaking" && session.mode === "PVP" && !session.committed && !['CLOSED', 'FAILED', 'ENDING'].includes(state));
@@ -49,7 +52,7 @@ export function initializeOnlineProjection() {
       } else if (phase === "SETUP") {
         document.documentElement.dataset.onlineActiveSurface = "SETUP";
         document.body.classList.remove("online-lobby-open");
-        state_ui_results.NavigationApplication.request("setup");
+        state_ui_results.NavigationApplication.request("home");
       } else if (phase === "TERMINAL") document.documentElement.dataset.onlineActiveSurface = "TERMINAL";
       const after = [...document.querySelectorAll(".screen.active")].map(node => node.id);
       return true;
@@ -222,7 +225,7 @@ export function initializeOnlineProjection() {
       };
       document.getElementById("modal")?.classList.remove("open", "online-room-r22", "online-room-closing");
       lockOnlineSettings(false);
-      state_ui_results.NavigationApplication.request("setup");
+      state_ui_results.NavigationApplication.request("home");
       updateDeckSetup();
       syncLeagueSelectionSurface();
       document.documentElement.dataset.onlineSetupProjectionEpoch = String(tx.projectionEpoch);

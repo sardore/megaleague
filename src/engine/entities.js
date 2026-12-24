@@ -92,7 +92,7 @@ export function initializeEngineEntities() {
       const resolved = resolvePlusStarChoice(choice, deck, context.team || 'P');
       root.querySelectorAll('[data-action="toggle-plusstar"]').forEach(button => {
         const cardId = button.dataset.plusstarCard,
-          banner = button.closest('.card,.boss-deck-card');
+          banner = button.closest('.card');
         const explicit = Number(banner?.dataset?.infoSlotIndex),
           slotIndex = Number.isInteger(explicit) && explicit >= 0 ? explicit : deck.indexOf(cardId);
         const effectiveCard = state_catalog_cards.EffectiveCardPresentationOwner.resolve(card(cardId), null, {

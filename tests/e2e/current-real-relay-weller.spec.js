@@ -1,3 +1,4 @@
+import { ownCards } from '../helpers/own-cards.js';
 import { test, expect, chromium } from '@playwright/test';
 import { pairByRoomCode, waitRemoteCount, startBattle, canonicalBattleState, touchCanonicalAction } from '../helpers/player-path.js';
 const APP=process.env.CP32_CURRENT_APP_URL||'http://127.0.0.1:4173/?relay=ws%3A%2F%2F127.0.0.1%3A8787%2Fonline';
@@ -7,9 +8,10 @@ test('Weller curse visuals reach both mobile peers exactly once',async()=>{
   const guest=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
   const errors=[];for(const p of [host,guest])p.on('pageerror',e=>errors.push(String(e)));
   try{
+    for(const page of [host,guest])await ownCards(page,['weller','hermit','turtle','mushroom']);
     await Promise.all([host.goto(APP),guest.goto(APP)]);await pairByRoomCode(host,guest);
     for(const page of [host,guest])for(const id of ['weller','hermit','turtle','mushroom']){
-      const card=page.locator(`#onlineRoomDeck .online-room-card[data-card-id="${id}"]`);
+      const card=page.locator(`#onlineRoomDeck .deck-tile[data-card-id="${id}"]`);
       await card.scrollIntoViewIfNeeded();await card.tap({position:{x:30,y:25}});
     }
     await Promise.all([waitRemoteCount(host,4),waitRemoteCount(guest,4)]);await startBattle(host,guest);

@@ -35,7 +35,7 @@ function setupGuest() {
     projection:{request:()=>{render();return true;}},
     markBattleEnded:()=>{phase='TERMINAL';return true;},
   };
-  document.querySelector('#setup').classList.remove('active');
+  document.querySelector('.screen.active')?.classList.remove('active');
   document.querySelector('#game').classList.add('active');
   render();
   return sent;

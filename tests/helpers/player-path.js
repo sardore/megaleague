@@ -56,17 +56,17 @@ export async function waitForLobby(page) {
     timeout: 60000
   });
   await expect(page.locator('#modal')).toHaveClass(/online-room-r22/);
-  await expect(page.locator('#onlineRoomDeck .online-room-card')).not.toHaveCount(0);
+  await expect(page.locator('#onlineRoomDeck .deck-tile')).not.toHaveCount(0);
 }
 export async function selectFour(page) {
   for (let i = 0; i < 4; i++) {
-    const cards = page.locator('#onlineRoomDeck .online-room-card:not(.selected)');
+    const cards = page.locator('#onlineRoomDeck .deck-tile:not(.selected)');
     await expect.poll(() => cards.count()).toBeGreaterThan(0);
     const card = cards.first();
     const b = await card.boundingBox();
     if (!b) throw new Error('CARD_SURFACE_DETACHED');
     await page.touchscreen.tap(b.x + b.width / 2, b.y + Math.min(30, b.height / 2));
-    await expect.poll(async () => page.locator('#onlineRoomDeck .online-room-card.selected').count()).toBe(i + 1);
+    await expect.poll(async () => page.locator('#onlineRoomDeck .deck-tile.selected').count()).toBe(i + 1);
   }
 }
 export async function waitRemoteCount(page, count) {
