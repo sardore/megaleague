@@ -12,7 +12,7 @@ import { renderSetup, state_ui_setup } from "./setup.js";
    보스전과 온라인 대전은 홈 위에 창으로 뜬다. */
 const TEAM_KEY = "megaleague.teams", FIRST_TEAM = ["wayli", "sweetna", "angel", "master"];
 const byId = id => document.getElementById(id), cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id);
-let leaveDraw = null;
+let leave = null, visit = 0;
 
 function savedTeams() {
   try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || {}; } catch { return {}; }
@@ -28,7 +28,7 @@ export function rememberTeam(deck, league = null) {
 export const setLand = land => { document.body.dataset.land = land; };
 /** 모드에서 연 창은 닫거나 다른 화면으로 갈 때까지 그 모드의 땅이다. 이름은 모드 그림과 같다. */
 export const setModalLand = scene => { byId("modal").dataset.land = scene; };
-const LANDS = { collect: "crystal", draw: "shore", setup: "turf", game: "arena" };
+const LANDS = { draw: "shore", setup: "turf", game: "arena" };   // 홈은 팀을, 모음은 지금 보이는 땅을 따른다
 const homeTeam = () => (savedTeams().last || FIRST_TEAM).filter(cardOf).slice(0, 4);
 
 export const standHTML = (c, extra = "") => `<div class="stand ${gradeTierClass(c)}" ${extra} data-info-card="stand" data-card-id="${c.id}" role="button" tabindex="0" aria-label="${c.name} 정보">${pictogramHTML("default", c.id)}</div>`;
@@ -57,22 +57,29 @@ function renderHome() {
   root.dataset.team = key;
   root.innerHTML = team.map((id, i) => standHTML(cardOf(id), `style="--i:${i}"`)).join("");
   bindStands(root);
+  root.classList.add("arriving");   // 새로 짠 팀이 처음 설 때만 뛰어 들어온다. 화면을 오갈 때마다 되풀이하지 않는다
+  return () => root.classList.remove("arriving");
 }
-/** 화면이 바뀔 때마다 한 번. 화면을 켜고 끄는 일은 NavigationApplication 이 한다. */
+/* 모음과 뽑기는 나눠 받는다. 받아 둔 뒤에는 화면이 바뀌는 그 자리에서 채워 빈 장면이 끼지 않는다. */
+const SCREENS = { collect: () => import("./collect.js"), draw: () => import("./draw.js") }, ready = {};
+const load = async id => ready[id] ||= await SCREENS[id]();
+/** 화면이 바뀔 때마다 한 번. 화면을 켜고 끄는 일은 NavigationApplication 이 한다. 이미 있는 화면으로는 다시 들어가지 않는다. */
 export async function enterScreen(id) {
-  document.body.dataset.screen = id;
-  if (LANDS[id]) setLand(LANDS[id]);
   delete byId("modal").dataset.land;
+  if (document.body.dataset.screen === id) return;
+  document.body.dataset.screen = id;
+  const now = ++visit;
+  if (LANDS[id]) setLand(LANDS[id]);
   for (const tab of byId("tabs").children) tab.setAttribute("aria-current", String(tab.dataset.nav === id));
-  leaveDraw?.();
-  leaveDraw = null;
+  leave?.();
+  leave = null;
   if (id === "game") return;
   collection().reload();
   syncWallet();
-  if (id === "home") renderHome();
-  if (id === "collect" || id === "draw") {
-    const module = await (id === "draw" ? import("./draw.js") : import("./collect.js"));
-    if (document.body.dataset.screen === id) leaveDraw = module.open(byId(id)) || null;
+  if (id === "home") leave = renderHome();
+  if (SCREENS[id]) {
+    const module = ready[id] || await load(id);
+    if (now === visit) leave = module.open(byId(id));
   }
 }
 export const go = id => state_ui_results.NavigationApplication.request(id);
@@ -112,4 +119,5 @@ export function initializeHome() {
   document.addEventListener("click", toCollect, true);
   document.addEventListener("keydown", toCollect, true);
   go("home");
+  for (const id in SCREENS) load(id).catch(() => {});   // 시작 화면을 보는 동안 미리 받는다
 }

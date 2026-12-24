@@ -74,7 +74,10 @@ export function open(root) {
     el.scrollIntoView({ block: "center" });
   }
   /* 탭과 지갑은 지금 화면 밑에 닿은 땅을 따른다 */
-  const watch = new IntersectionObserver(entries => { for (const e of entries) if (e.isIntersecting) setLand(e.target.dataset.land); }, { root, rootMargin: "-99% 0px 0px 0px" });
-  root.querySelectorAll(".land").forEach(land => watch.observe(land));
+  const lands = [...root.querySelectorAll(".land")];
+  const ground = () => { const floor = root.getBoundingClientRect().bottom - 1; setLand((lands.find(l => l.getBoundingClientRect().bottom > floor) || lands.at(-1)).dataset.land); };
+  const watch = new IntersectionObserver(ground, { root, rootMargin: "-99% 0px 0px 0px" });
+  lands.forEach(land => watch.observe(land));
+  ground();
   return () => watch.disconnect();
 }

@@ -35,8 +35,8 @@ export function createLake(canvas) {
   const screen = fn => { g.save(); g.globalCompositeOperation = "screen"; fn(); g.restore(); };
 
   function resize() {
-    W = canvas.clientWidth; H = canvas.clientHeight; if (!W || !H) return;
-    dpr = Math.min(2, devicePixelRatio || 1) * crisp; canvas.width = W * dpr; canvas.height = H * dpr;
+    const w = canvas.clientWidth, h = canvas.clientHeight, sharp = Math.min(2, devicePixelRatio || 1) * crisp; if (!w || !h || w === W && h === H && sharp === dpr) return;
+    W = w; H = h; dpr = sharp; canvas.width = W * dpr; canvas.height = H * dpr;
     k = Math.min(W, H) / 390; F = W > H ? Math.min(H * 1.12, W * .8) : Math.min(W * 1.6, H * .86);
     view(fine);
   }

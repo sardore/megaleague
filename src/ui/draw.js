@@ -102,8 +102,8 @@ export function open(root) {
   canvas.onpointerup = e => show.up(e);
   canvas.onpointercancel = () => show.up(null);
   canvas.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); if (host.mode === "fly") finish(); else if (host.mode === "ready") show.go(); };
-  dock.onclick = e => { const b = e.target.closest("[data-n]"); if (b) { count = +b.dataset.n; sync(); show.count(count); } };
-  const watch = new ResizeObserver(() => { if (!canvas.clientWidth) return; show.resize(); if (host.mode === "show") settle(); });
+  dock.onclick = e => { const b = e.target.closest("[data-n]"); if (b && +b.dataset.n !== count) { count = +b.dataset.n; sync(); show.count(count); } };
+  const watch = new ResizeObserver(() => { if (!canvas.clientWidth) return; show.resize(); if (host.mode === "show") settle(); show.frame(0); });   // 크기가 바뀌면 캔버스가 비므로 그 자리에서 다시 그린다
   show.resize(); reset();
   watch.observe(root);
   requestAnimationFrame(frame);
