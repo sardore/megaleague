@@ -382,14 +382,14 @@ async function runtimeIdentity(page) {
 }
 async function assertSetupIdle(page, timeout = 45000) {
   await expect.poll(async () => page.evaluate(() => {
-    const setup = document.getElementById('setup');
+    const home = document.getElementById('home');
     const modal = document.getElementById('modal');
     const d = window.OnlineRuntime?.debug?.() || null;
-    const style = setup ? getComputedStyle(setup) : null;
-    const rect = setup?.getBoundingClientRect?.();
+    const style = home ? getComputedStyle(home) : null;
+    const rect = home?.getBoundingClientRect?.();
     return {
-      setupActive: !!setup?.classList.contains('active'),
-      setupVisible: !!style && style.display !== 'none' && style.visibility !== 'hidden' && Number(rect?.width || 0) > 0 && Number(rect?.height || 0) > 0,
+      homeActive: !!home?.classList.contains('active'),
+      homeVisible: !!style && style.display !== 'none' && style.visibility !== 'hidden' && Number(rect?.width || 0) > 0 && Number(rect?.height || 0) > 0,
       modalOpen: !!modal?.classList.contains('open'),
       runtimeState: d?.state || null,
       candidateBindingId: d?.transport?.candidateBindingId || null,
@@ -398,8 +398,8 @@ async function assertSetupIdle(page, timeout = 45000) {
   }), {
     timeout
   }).toEqual({
-    setupActive: true,
-    setupVisible: true,
+    homeActive: true,
+    homeVisible: true,
     modalOpen: false,
     runtimeState: 'IDLE',
     candidateBindingId: null,

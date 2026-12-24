@@ -36,23 +36,23 @@ async function waitInteractiveTarget(page, selector, timeout = 30000) {
   }, selector), { timeout }).toBe(true);
 }
 
-async function assertSetupSurface(page) {
+async function assertHomeSurface(page) {
   await expect.poll(async () => page.evaluate(() => {
-    const setup = document.getElementById('setup');
+    const home = document.getElementById('home');
     const modal = document.getElementById('modal');
     const runtime = window.OnlineRuntime?.debug?.() || null;
-    const style = setup ? getComputedStyle(setup) : null;
-    const rect = setup?.getBoundingClientRect?.();
+    const style = home ? getComputedStyle(home) : null;
+    const rect = home?.getBoundingClientRect?.();
     return {
-      setupActive: !!setup?.classList.contains('active'),
-      setupVisible: !!style && style.display !== 'none' && style.visibility !== 'hidden' && Number(rect?.width || 0) > 0 && Number(rect?.height || 0) > 0,
+      homeActive: !!home?.classList.contains('active'),
+      homeVisible: !!style && style.display !== 'none' && style.visibility !== 'hidden' && Number(rect?.width || 0) > 0 && Number(rect?.height || 0) > 0,
       modalOpen: !!modal?.classList.contains('open'),
       runtimeState: runtime?.state || null,
     };
-  }), { timeout: 30000 }).toEqual({ setupActive: true, setupVisible: true, modalOpen: false, runtimeState: 'IDLE' });
+  }), { timeout: 30000 }).toEqual({ homeActive: true, homeVisible: true, modalOpen: false, runtimeState: 'IDLE' });
 }
 
-test('paired online lobby close returns to setup without a black screen', async () => {
+test('paired online lobby close returns home without a black screen', async () => {
   test.setTimeout(120000);
   const host = await launchClient('host');
   const guest = await launchClient('guest');
@@ -66,14 +66,14 @@ test('paired online lobby close returns to setup without a black screen', async 
 
     await waitInteractiveTarget(host.page, '#closeModal');
     await host.page.locator('#closeModal').tap();
-    await assertSetupSurface(host.page);
+    await assertHomeSurface(host.page);
 
     const visibleActiveScreens = await host.page.evaluate(() => [...document.querySelectorAll('.screen.active')].filter(el => {
       const style = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
       return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
     }).map(el => el.id));
-    expect(visibleActiveScreens).toContain('setup');
+    expect(visibleActiveScreens).toContain('home');
     expect(host.errors, 'host browser errors after online close').toEqual([]);
 
     fs.mkdirSync(OUT, { recursive: true });

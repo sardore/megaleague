@@ -121,12 +121,12 @@ async function startEnabled(a, b) {
   await expect.poll(async () => Number(await a.locator('#onlineRoomStart').isEnabled().catch(() => false)) + Number(await b.locator('#onlineRoomStart').isEnabled().catch(() => false)), { timeout: 30000 }).toBeGreaterThan(0);
 }
 
-async function closeSetup(c) {
+async function closeToHome(c) {
   await c.page.locator('#closeModal').tap();
   await expect.poll(async () => c.page.evaluate(() => {
-    const setup = document.getElementById('setup');
+    const home = document.getElementById('home');
     const modal = document.getElementById('modal');
-    return [window.OnlineRuntime?.debug?.()?.state || null, !!setup?.classList.contains('active'), !!modal?.classList.contains('open')];
+    return [window.OnlineRuntime?.debug?.()?.state || null, !!home?.classList.contains('active'), !!modal?.classList.contains('open')];
   }), { timeout: 30000 }).toEqual(['IDLE', true, false]);
 }
 
@@ -218,7 +218,7 @@ test('close teardown allows the same clients to pair again and start a fresh roo
   const a = await client('re-a'), b = await client('re-b');
   try {
     await setupPair(a, b); await selectNext(a.page); await waitRemoteCount(b.page, 1);
-    await closeSetup(b); await closeSetup(a);
+    await closeToHome(b); await closeToHome(a);
     await pairByRoomCode(a.page, b.page); await Promise.all([ready(a.page), ready(b.page)]);
     await selectFour(a.page); await waitRemoteCount(b.page, 4);
     await selectFour(b.page); await waitRemoteCount(a.page, 4);

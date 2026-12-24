@@ -4976,7 +4976,7 @@ input,textarea,[contenteditable],.online-chat-message{-webkit-user-select:text;u
 @property --g-sub{syntax:"<color>";inherits:true;initial-value:#3a4660}
 @property --g-sub2{syntax:"<color>";inherits:true;initial-value:#3a4660}
 .deck-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:9px 8px;padding-bottom:10px}
-#modal .deck-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));max-height:min(56dvh,620px);min-height:126px;padding:4px 3px 10px;overflow:auto;overscroll-behavior:contain}
+#modal .deck-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));max-height:min(56dvh,620px);min-height:126px;padding:4px 3px 10px;overflow:auto;overscroll-behavior:contain}
 /* 타일과 설명창이 함께 쓰는 등급별 풍경. 그림은 tools/build-tile-scenes.py 가 만든다 */
 .char-tile,.card-info-head{--tile-scene:url(./scenes/meadow.svg) 50% 100%/cover}
 .char-tile.grade-t30,.card-info-head.grade-t30{--tile-scene:url(./scenes/dunes.svg) 50% 100%/cover}
@@ -5019,7 +5019,7 @@ input,textarea,[contenteditable],.online-chat-message{-webkit-user-select:text;u
 .char-tile .tile-stars .half{font-style:normal;display:inline-block;width:.5em;overflow:hidden;vertical-align:top}
 .char-tile .tile-name{position:absolute;left:0;right:0;bottom:0;height:21px;padding:0 4px;border-radius:0 0 12px 12px;background:#17102e;color:#fff;font-size:11.5px;font-weight:800;line-height:21px;text-align:center;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:4}
 .char-tile .tile-corner{position:absolute;right:5px;top:5px;display:flex;flex-direction:column;gap:6px;z-index:6}
-.char-tile .tile-corner button::after{content:"";position:absolute;inset:-7px}
+.char-tile .tile-corner button::after{content:"";position:absolute;inset:-5px -5px -3px -3px}
 .char-tile .tile-corner button{position:relative;width:26px;min-width:0 !important;margin:0 !important;height:26px;min-height:0 !important;padding:0 !important;border-radius:50% !important;border:0 !important;background:#17102ed0 !important;color:#fff;font-size:12px;line-height:1;display:grid;place-items:center;box-shadow:none}
 .char-tile .tile-corner .plusstar-toggle.active{background:#ffb81f !important;border-color:#fff !important}
 .char-tile .tile-order{position:absolute;left:50%;top:38%;width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;background:#2fb79a;border:3px solid #fff;color:#fff;font:900 15px/26px system-ui,sans-serif;text-align:center;display:none;z-index:6}
