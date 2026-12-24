@@ -291,16 +291,6 @@
         outline: 2px solid #8ab4f8;
         outline-offset: 1px;
       }
-      @media (hover: none), (pointer: coarse) {
-        .card-info-tooltip.pinned:not(.docked) {
-          left: 10px !important;
-          right: 10px !important;
-          top: auto !important;
-          bottom: max(10px, env(safe-area-inset-bottom)) !important;
-          width: auto;
-          max-height: min(74vh, 620px);
-        }
-      }
       .char-picto {
         float: right;
         width: 82px;

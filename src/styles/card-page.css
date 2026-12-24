@@ -1,0 +1,91 @@
+/* ===== 전투 밖 캐릭터 정보 화면 =====
+   등급 풍경(assets/media/wide-*.svg)이 화면을 채우고, 캐릭터는 정보 카드 윗선에 걸쳐 선다.
+   세로: 풍경 위 · 카드 아래 / 가로: 캐릭터 왼쪽 · 카드 오른쪽. */
+.info-scene{--view:url(./media/wide-meadow.svg);--ground:#28346c;--mote:#fff}
+.info-scene.grade-t30{--view:url(./media/wide-dunes.svg);--ground:#7b4123;--mote:#fff3c4}
+.info-scene.grade-t35{--view:url(./media/wide-glacier.svg);--ground:#174f94;--mote:#fff}
+.info-scene.grade-t40{--view:url(./media/wide-canyon.svg);--ground:#5c1b3c;--mote:#ffd79a}
+.info-scene.grade-t45{--view:url(./media/wide-crystal.svg);--ground:#1f0f58;--mote:#d9f6ff}
+
+.card-info-tooltip.page{--top:43dvh;--fig:min(43vw,20dvh);inset:0;width:auto;max-height:none;padding:0;border-radius:0;box-shadow:none;background:none;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;animation:pageIn .2s ease-out}
+@keyframes pageIn{from{opacity:0}}
+.page .info-scene{position:fixed;inset:0;overflow:hidden;background:var(--ground)}
+.page .info-view{position:absolute;inset:0 0 auto;height:calc(var(--top)*1.42);background:var(--view) 50% 100%/cover;animation:viewIn .7s var(--ui-ease)}
+@keyframes viewIn{from{transform:scale(1.08)}}
+
+/* 캐릭터를 감싸는 반원과 그 위의 별(등급) */
+/* 별은 늘 캐릭터 머리 위에 온다: 반원의 바닥을 캐릭터 허리 높이로 올린다 */
+.page .info-arc{--r:min(41vw,calc(var(--fig)*.98));position:absolute;left:50%;top:calc(var(--top) - var(--fig)*.3 - var(--r));width:0;height:0}
+.page .info-arc::before{content:"";position:absolute;left:calc(var(--r)*-1);top:0;width:calc(var(--r)*2);height:var(--r);box-sizing:border-box;border:2px solid #ffffffb8;border-bottom:0;border-radius:var(--r) var(--r) 0 0;
+  mask:conic-gradient(from 0deg at 50% 100%,transparent var(--gap,34deg),#000 0 calc(360deg - var(--gap,34deg)),transparent 0)}
+.page .info-arc i{position:absolute;left:-14px;top:-14px;width:28px;height:28px;font-style:normal;font-size:25px;line-height:28px;text-align:center;color:#ffe27a;text-shadow:0 2px 0 #7a3c16,1px 0 0 #7a3c16,-1px 0 0 #7a3c16,0 -1px 0 #7a3c16;transform-origin:50% calc(14px + var(--r));transform:rotate(var(--at));animation:starIn .4s var(--ui-ease) backwards;animation-delay:calc(.12s + var(--i)*.05s)}
+.page .info-arc i.half{background:linear-gradient(90deg,#ffe27a 50%,#ffffff66 50%);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #8a4a1c)}
+@keyframes starIn{from{opacity:0;transform:rotate(var(--at)) scale(.2)}}
+
+/* 풍경마다 떠다니는 것: 꽃가루·모래·눈·불티·별빛 */
+.page .info-motes i{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:var(--s,5px);height:var(--s,5px);border-radius:50%;background:var(--mote);opacity:0;animation:moteUp var(--t,9s) linear infinite;animation-delay:calc(var(--y)*-.31s)}
+.info-motes i:nth-child(1){--x:8;--y:34;--s:4px}.info-motes i:nth-child(2){--x:21;--y:12;--t:12s}.info-motes i:nth-child(3){--x:33;--y:41;--s:3px}.info-motes i:nth-child(4){--x:44;--y:6;--s:4px;--t:11s}
+.info-motes i:nth-child(5){--x:57;--y:27;--s:3px;--t:13s}.info-motes i:nth-child(6){--x:66;--y:44}.info-motes i:nth-child(7){--x:75;--y:9;--s:4px;--t:10s}.info-motes i:nth-child(8){--x:86;--y:31;--s:6px;--t:12s}
+.info-motes i:nth-child(9){--x:94;--y:18;--s:3px}.info-motes i:nth-child(10){--x:14;--y:24;--s:3px;--t:14s}.info-motes i:nth-child(11){--x:80;--y:38;--s:3px;--t:8s}.info-motes i:nth-child(12){--x:28;--y:29;--s:5px;--t:10s}
+@keyframes moteUp{0%{opacity:0;transform:translate(0,20px)}20%,70%{opacity:.8}100%{opacity:0;transform:translate(26px,-70px)}}
+@keyframes moteFall{0%{opacity:0;transform:translate(0,-50px)}15%,80%{opacity:.95}100%{opacity:0;transform:translate(-30px,120px)}}
+@keyframes moteWind{0%{opacity:0;transform:translateX(-60px)}20%,75%{opacity:.75}100%{opacity:0;transform:translate(150px,14px)}}
+@keyframes moteGlint{0%,55%,100%{opacity:0;transform:scale(.2) rotate(0)}75%{opacity:1;transform:scale(2.4) rotate(45deg)}}
+.grade-t30 .info-motes i{animation-name:moteWind;border-radius:99px;width:calc(var(--s,5px)*2.4);height:2px}
+.grade-t35 .info-motes i{animation-name:moteFall}
+.grade-t45 .info-motes i{animation-name:moteGlint;border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+
+/* 정보 카드 */
+.page .info-sheet{position:relative;box-sizing:border-box;width:min(100% - 20px,460px);min-height:calc(100dvh - var(--top) - 10px);margin:var(--top) auto 0;padding:0 18px 92px;border-radius:22px 22px 0 0;background:#2b2152;animation:sheetIn .34s var(--ui-ease)}
+@keyframes sheetIn{from{opacity:0;transform:translate(var(--from,0),26px)}}
+.page .card-info-head{margin:0;text-align:center;--tile-scene:none}
+.page .card-info-portrait{position:absolute;left:0;right:0;bottom:calc(100% - var(--fig)*.17);height:auto;padding:0;overflow:visible;pointer-events:none}
+.page .card-info-portrait::before{content:"";position:absolute;left:50%;bottom:calc(var(--fig)*.03);width:calc(var(--fig)*.86);height:calc(var(--fig)*.17);transform:translateX(-50%);border-radius:50%;background:#1a1236}
+.page .card-info-portrait .char-emoji{position:relative;height:1em;padding:0;letter-spacing:0;filter:drop-shadow(0 6px 0 #1a123640);font-size:var(--fig) !important;overflow:visible}
+.page .card-info-portrait .character-sprite{position:relative;height:calc(var(--fig)*1.15)}
+.page .card-info-title{padding:calc(var(--fig)*.17 + 10px) 0 0;background:none}
+.page .card-info-head h3{justify-content:center;margin:0;font-size:27px}
+.page .skill-heading .cost{margin-left:4px}
+.page .cost .pip{width:12px;height:12px;margin:0 3px}
+.page .card-info-head h3 .tiny,.page .info-grade{display:none}
+.page .card-info-sub{margin-top:4px;font-size:14px}
+.page .card-info-section{margin-top:22px}
+.page .card-info-section > b{font-size:14px;margin-bottom:7px}
+.page .card-info-head + .card-info-section{margin-top:16px}
+.page .card-info-head + .card-info-section > b{display:none}
+.page .card-info-stats{flex-wrap:nowrap;gap:0}
+.page .card-info-stats span{flex:1 1 0;display:flex;flex-direction:column-reverse;align-items:center;padding:2px 0;border-radius:0;background:none;color:#b9abde;font-size:12.5px;font-weight:600}
+.page .card-info-stats span + span{border-left:1px solid #4d3f83}
+.page .card-info-stats span b{color:#fff;font-size:23px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
+.page .tiny{font-size:14px;line-height:1.55}
+.page .skill-line{padding:12px 14px;margin-top:8px;border-radius:14px}
+.page .skill-heading b{font-size:16px}
+.card-info-tooltip.page .card-info-close{position:fixed;left:50%;right:auto;bottom:max(18px,env(safe-area-inset-bottom));width:54px;height:54px;transform:translateX(-50%);background:#fff;color:#2b2152;font-size:28px;font-weight:700;box-shadow:0 0 0 4px #2b2152;z-index:2}
+.page .info-sheet::after{content:"";position:fixed;left:0;right:0;bottom:0;height:96px;width:min(100% - 20px,460px);margin:auto;background:linear-gradient(#2b215200,#2b2152 72%);pointer-events:none}
+
+/* 가로: 풍경의 해(가운데)가 캐릭터 뒤(왼쪽 26%)에 오도록 그림을 넓혀 민다 */
+@media (min-aspect-ratio:1/1){
+  .card-info-tooltip.page{--top:87dvh;--fig:min(26vw,46dvh)}
+  .card-info-tooltip.page.open{display:flex;flex-direction:column}
+  .page .info-view{inset:0 auto 0 -48%;width:148%;height:100%;background-position:50% 66%}
+  .page .info-arc{--r:min(22vw,var(--fig));left:26%;top:calc(var(--top) - var(--fig)*.46 - var(--r))}
+  .page .info-sheet{flex:none;width:min(44vw,600px);min-height:0;margin:auto max(3vw,calc(26vw - 340px)) auto auto;animation-name:pageIn;padding:0 clamp(16px,2vw,30px) 26px;border-radius:26px;box-shadow:0 14px 0 #120a2e40}
+  .page .info-sheet::after{display:none}
+  .card-info-tooltip.page .card-info-close{left:20px;right:auto;top:20px;bottom:auto;width:46px;height:46px;transform:none}
+  .page .card-info-portrait{position:fixed;left:0;right:48%;bottom:calc(100dvh - var(--top) - var(--fig)*.06)}
+  .page .card-info-portrait::before{background:#120a2e59}
+  .page .card-info-title{padding-top:22px}
+}
+@media (min-aspect-ratio:1/1) and (min-height:700px){
+  .page .card-info-title{padding-top:32px}
+  .page .card-info-head h3{font-size:38px}
+  .page .card-info-sub{font-size:17px}
+  .page .card-info-stats span{font-size:15px}
+  .page .card-info-stats span b{font-size:32px}
+  .page .card-info-section{margin-top:28px}
+  .page .card-info-section > b,.page .tiny{font-size:16px}
+  .page .skill-line{padding:15px 18px}
+  .page .skill-heading b{font-size:19px}
+  .page .info-arc i{font-size:36px}
+}
+@media (prefers-reduced-motion:reduce){.card-info-tooltip.page,.page *{animation:none !important}}

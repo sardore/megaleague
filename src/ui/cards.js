@@ -21,7 +21,7 @@ import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDo
 import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
 import { shieldLayerHTML } from "../features/foxious.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
-import { combatInt, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
+import { combatInt, costPipsHTML, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
   state_ui_cards.CARD_EMOJI_MAP = {
     hermit: ["🐚"],
@@ -164,17 +164,43 @@ export function cardTooltipHTML(c, u = null) {
       return `<span class="tag">${skillName} 기술봉인 ${d}</span>`;
     })].join("") : "",
     damageCap = liveUnit ? liveUnit.damageCap ?? liveUnit.damageLimit ?? liveUnit.hitDamageCap ?? null : null,
-    liveStats = liveUnit ? `<div class="card-info-section"><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div>${allEnergy(liveUnit) > 0 ? `<div class="tiny" style="margin-top:7px"><b>에너지:</b> ${cardHasCapability(liveUnit, "dualActor") ? `빙마 ${energyHTML(liveUnit, "beast")} · 기수 ${energyHTML(liveUnit, "rider")}` : energyHTML(liveUnit)}</div>` : ""}${statusRows ? `<div class="tiny" style="margin-top:7px"><b>상태:</b> ${statusRows}</div>` : ""}${effectsHTML(liveUnit)}${scheduledInfoHTML(liveUnit, location?.team) ? `<div class="effect-box tiny"><b>특수 상태</b><br>${scheduledInfoHTML(liveUnit, location?.team)}</div>` : ""}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP ${c.maxHp}</span><span>실드 ${c.shield || 0}</span><span>최대E ${c.maxEnergy}</span>${c.speed ? `<span>Speed ${c.speed > 0 ? "+" : ""}${c.speed}</span>` : ""}</div></div>`;
+    liveStats = liveUnit ? `<div class="card-info-section"><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div>${allEnergy(liveUnit) > 0 ? `<div class="tiny" style="margin-top:7px"><b>에너지:</b> ${cardHasCapability(liveUnit, "dualActor") ? `빙마 ${energyHTML(liveUnit, "beast")} · 기수 ${energyHTML(liveUnit, "rider")}` : energyHTML(liveUnit)}</div>` : ""}${statusRows ? `<div class="tiny" style="margin-top:7px"><b>상태:</b> ${statusRows}</div>` : ""}${effectsHTML(liveUnit)}${scheduledInfoHTML(liveUnit, location?.team) ? `<div class="effect-box tiny"><b>특수 상태</b><br>${scheduledInfoHTML(liveUnit, location?.team)}</div>` : ""}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP <b>${c.maxHp}</b></span><span>실드 <b>${c.shield || 0}</b></span><span>최대E <b>${c.maxEnergy}</b></span>${c.speed ? `<span>Speed <b>${c.speed > 0 ? "+" : ""}${c.speed}</b></span>` : ""}</div></div>`;
   const effectiveView = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, {
     surface: "tooltip",
     sourceRevision: state_ui_battle_state.game?.networkRevision || 0
   });
-  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub">${c.grade} · ${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">🐉 드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b><span class="cost">${sk.cost || "없음"}</span></span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
+  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub"><span class="info-grade">${c.grade} · </span>${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">🐉 드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
   if (cardHasCapability(c, "timeControl")) {
     const clock = u && state_ui_battle_state.game && findUnit(state_ui_battle_state.game, u.uid) === u ? timeClockMiniHTML(u, state_ui_battle_state.game) : "";
     html = html.replace('</div><div class="card-info-section"><b>특성</b>', `</div>${clock}<div class="card-info-section"><b>특성</b>`);
   }
   return formatRaidCardTooltip(html, u);
+}
+/** 전투 밖에서 연 설명: 등급 풍경이 화면을 채우고 캐릭터가 정보 카드 위에 선다. */
+function cardInfoPageHTML(c, u) {
+  const view = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }),
+    stars = parseFloat(view.rarity || c.grade) || parseFloat(c.grade) || 0,
+    slots = Math.ceil(stars);
+  const starHTML = Array.from({ length: slots }, (_, i) =>
+    `<i class="${stars - i < 1 ? "half" : ""}" style="--i:${i};--at:${(i - (slots - 1) / 2) * 13}deg">★</i>`).join("");
+  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc">${starHTML}</div></div><div class="info-sheet">${cardTooltipHTML(c, u)}</div>`;
+}
+function renderCardTooltip(tip, anchor, c, u) {
+  const page = state_ui_cards.cardTooltipState.pinned && !anchor.closest("#game");
+  tip.classList.toggle("page", page);
+  tip.innerHTML = page ? cardInfoPageHTML(c, u) : cardTooltipHTML(c, u);
+}
+/** 같은 목록에서 앞뒤 캐릭터로 넘긴다. */
+function stepCardInfo(step) {
+  const { anchor, element } = state_ui_cards.cardTooltipState;
+  if (!element?.classList.contains("page") || !anchor) return;
+  const list = [...anchor.parentElement.querySelectorAll(":scope > [data-info-card]")].filter(x => x.offsetParent),
+    next = list[(list.indexOf(anchor) + step + list.length) % list.length];
+  if (!next || next === anchor) return;
+  showCardTooltip(next, true);
+  element.scrollTop = 0;
+  element.style.setProperty("--from", `${step * 60}px`);
+  next.scrollIntoView({ block: "nearest" });
 }
 export function ensureCardTooltip() {
   if (state_ui_cards.cardTooltipState.element) return state_ui_cards.cardTooltipState.element;
@@ -185,6 +211,25 @@ export function ensureCardTooltip() {
   document.body.appendChild(tip);
   tip.addEventListener("click", e => {
     if (e.target.closest(".card-info-close")) hideCardTooltip();
+  });
+  let swipe = null;
+  tip.addEventListener("touchstart", e => {
+    swipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  tip.addEventListener("touchmove", e => {   // 옆으로 밀 때 브라우저 관성이 남으면 다음 터치가 먹히지 않는다
+    if (swipe && e.cancelable && tip.classList.contains("page") && Math.abs(e.touches[0].clientX - swipe.x) > Math.abs(e.touches[0].clientY - swipe.y)) e.preventDefault();
+  }, { passive: false });
+  tip.addEventListener("touchend", e => {
+    if (!swipe) return;
+    const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.8) stepCardInfo(dx < 0 ? 1 : -1);
+  });
+  addEventListener("keydown", e => {
+    if (!tip.classList.contains("page")) return;
+    if (e.key === "Escape") hideCardTooltip();
+    else if (e.key === "ArrowRight") stepCardInfo(1);
+    else if (e.key === "ArrowLeft") stepCardInfo(-1);
   });
   state_ui_cards.cardTooltipState.element = tip;
   return tip;
@@ -201,17 +246,15 @@ function battleInfoDock() {
 export function positionCardTooltip(anchor) {
   let tip = ensureCardTooltip();
   if (!anchor || !tip.classList.contains("open")) return;
+  if (tip.classList.contains("page")) {
+    tip.classList.remove("docked");
+    for (const side of ["left", "right", "top", "bottom"]) tip.style[side] = "0";
+    return;
+  }
   const dock = anchor.closest("#game") && battleInfoDock();
   tip.classList.toggle("docked", !!dock);
   if (dock) {
     for (const side of ["left", "right", "top", "bottom"]) tip.style[side] = side in dock ? `${Math.round(dock[side])}px` : "auto";
-    return;
-  }
-  if (state_ui_cards.cardTooltipState.pinned && matchMedia("(hover: none), (pointer: coarse)").matches) {
-    tip.style.left = "10px";
-    tip.style.right = "10px";
-    tip.style.top = "auto";
-    tip.style.bottom = "max(10px, env(safe-area-inset-bottom))";
     return;
   }
   tip.style.right = "auto";
@@ -246,9 +289,11 @@ export function showCardTooltip(anchor, pinned = false) {
   state_ui_cards.cardTooltipState.infoSurface = anchor.dataset.infoSurface || anchor.dataset.infoCard || "";
   state_ui_cards.cardTooltipState.infoSlotIndex = anchor.dataset.infoSlotIndex || "";
   state_ui_cards.cardTooltipState.infoTeam = anchor.dataset.infoTeam || "P";
-  tip.innerHTML = cardTooltipHTML(c, u);
+  renderCardTooltip(tip, anchor, c, u);
+  tip.style.setProperty("--from", "0px");
   tip.classList.add("open");
   tip.classList.toggle("pinned", pinned);
+  if (tip.classList.contains("page")) positionCardTooltip(anchor);
   anchor.classList.add("card-tooltip-open");
   TimerManager.requestAnimationFrame(() => positionCardTooltip(anchor));
 }
@@ -258,7 +303,7 @@ export function hideCardTooltip(clearState = true) {
   state_ui_cards.cardTooltipState.anchor?.classList.remove("card-tooltip-open");
   let tip = state_ui_cards.cardTooltipState.element;
   if (tip) {
-    tip.classList.remove("open", "pinned");
+    tip.classList.remove("open", "pinned", "page");
     tip.innerHTML = "";
   }
   if (clearState) {
@@ -287,7 +332,7 @@ export function refreshCardTooltip() {
   state_ui_cards.cardTooltipState.anchor?.classList.remove("card-tooltip-open");
   state_ui_cards.cardTooltipState.anchor = anchor;
   anchor.classList.add("card-tooltip-open");
-  tip.innerHTML = cardTooltipHTML(c, u);
+  renderCardTooltip(tip, anchor, c, u);
   positionCardTooltip(anchor);
 }
 export function installCardTooltipInteractions() {
@@ -343,7 +388,10 @@ export function installCardTooltipInteractions() {
     }
   }, true);
   document.addEventListener("contextmenu", e => {
-    if (e.target.closest?.("[data-info-card]")) e.preventDefault();
+    const cardEl = e.target.closest?.("[data-info-card]");
+    if (!cardEl) return;
+    e.preventDefault();
+    if (e.pointerType === "mouse" && !cardEl.closest("#game")) showCardTooltip(cardEl, true);
   });
   addEventListener("resize", () => positionCardTooltip(state_ui_cards.cardTooltipState.anchor));
   addEventListener("scroll", () => positionCardTooltip(state_ui_cards.cardTooltipState.anchor), true);

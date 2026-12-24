@@ -12,4 +12,5 @@ initializeApplication();
 installDiagnostics();
 import './styles/impact.css';
 import './styles/battle-skin.css';
+import './styles/card-page.css';
 import './styles/results.css';
