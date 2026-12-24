@@ -356,7 +356,8 @@ export function installCardTooltipInteractions() {
   });
   document.addEventListener("pointerdown", e => {
     if (state_ui_cards.cardTooltipState.pinned && !e.target.closest?.(".card-info-tooltip") && e.target.closest?.(".card") !== state_ui_cards.cardTooltipState.anchor) hideCardTooltip();
-    if (e.pointerType === "mouse" || e.target.closest?.("button, input, select, textarea, a")) return;
+    // 타일 모서리 버튼(★·⇄)은 짧게 누르면 버튼, 길게 누르면 정보창이다
+    if (e.pointerType === "mouse" || e.target.closest?.("button, input, select, textarea, a")?.matches(":not(.tile-corner button)")) return;
     let cardEl = e.target.closest?.("[data-info-card]");
     if (!cardEl) return;
     TimerManager.clear(state_ui_cards.cardTooltipState.longPressTimer);
