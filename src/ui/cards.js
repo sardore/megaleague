@@ -273,10 +273,12 @@ export function refreshCardTooltip() {
   positionCardTooltip(anchor);
 }
 export function installCardTooltipInteractions() {
+  let cursor = "";   // 가만히 있는 커서 밑에 카드가 나타난 것은 올려 본 것이 아니다
+  for (const kind of ["pointermove", "pointerdown"]) document.addEventListener(kind, e => { cursor = e.clientX + "," + e.clientY; }, { capture: true, passive: true });
   document.addEventListener("pointerover", e => {
     if (e.pointerType && e.pointerType !== "mouse") return;
-    let cardEl = e.target.closest?.("[data-info-card]:not(.stand)");
-    if (!cardEl || cardEl.contains(e.relatedTarget) || state_ui_cards.cardTooltipState.pinned) return;
+    let cardEl = e.target.closest?.("[data-info-card]:not(.stand)"), still = cursor === e.clientX + "," + e.clientY;
+    if (!cardEl || still || cardEl.contains(e.relatedTarget) || state_ui_cards.cardTooltipState.pinned) return;
     showCardTooltip(cardEl, false);
   });
   document.addEventListener("pointerout", e => {

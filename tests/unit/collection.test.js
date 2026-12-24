@@ -11,7 +11,7 @@ const rich = { [KEY]: JSON.stringify({ owned: [], tickets: 1e6, shards: 0, misse
 
 test('odds always add up to one and are certain at the pity draw', () => {
   for (let m = 0; m < PITY; m++) assert.ok(Math.abs(Object.values(oddsAt(m)).reduce((a, b) => a + b) - 1) < 1e-9);
-  assert.deepEqual(oddsAt(0), oddsAt(10));
+  assert.deepEqual(oddsAt(0), oddsAt(29));
   assert.equal(Math.round((oddsAt(PITY - 1)[4] + oddsAt(PITY - 1)[4.5]) * 1e6), 1e6);
   assert.ok(Math.abs(Object.values(ODDS).reduce((a, b) => a + b) - 1) < 1e-9);
 });
@@ -24,7 +24,7 @@ test('real draws never go past the pity and keep the lower grades close to the s
   }
   assert.ok(worst < PITY, `longest gap ${worst}`);
   const high = (seen[4] + seen[4.5]) / 40000;
-  assert.ok(high >= .14 && high < .18, `4☆+ rate ${high}`);
+  assert.ok(high >= .035 && high < .055, `4☆+ rate ${high}`);
   assert.ok(Math.abs(seen[2] / seen[3] - ODDS[2] / ODDS[3]) < .12);
 });
 test('a form family is one unit graded by its best form', () => {

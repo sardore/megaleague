@@ -121,15 +121,15 @@ const ROCK = [.5, .47, .62], SNOW = [1.02, 1.02, 1.06], FAR_WOOD = [.34, .52, .5
 export function createVista(canvas) {
   const W0 = world(), ctx = canvas.getContext("2d", { alpha: false }), upper = document.createElement("canvas"), up = upper.getContext("2d", { alpha: false });
   let W = 0, H = 0, ratio = 1, unit = 1, left = 0, top = 0;
-  function resize(quality = 1) {
-    W = canvas.clientWidth; H = canvas.clientHeight;
+  function resize(quality = 1, width = canvas.clientWidth, height = canvas.clientHeight) {
+    W = width; H = height;
     ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2.4e6 / Math.max(1, W * H))) * quality;
     unit = Math.max(W / WIDE, H / TALL); left = clamp(W / 2 - MID * unit, W - WIDE * unit, 0); top = clamp(H / 2 - 430 * unit, H - TALL * unit, 0);   // 납작한 화면에서는 봉우리와 하늘 쪽을 남긴다
     canvas.width = Math.round(W * ratio); canvas.height = Math.round(H * ratio);
     upper.width = canvas.width; upper.height = Math.max(1, Math.round((top + SHORE * unit) * ratio));
   }
-  /** day: 하루 중 어디인지(0..1) · t: 흐른 초 · zoom: 1 이면 제자리 */
-  function draw(day, t, zoom = 1) {
+  /** day: 하루 중 어디인지(0..1) · t: 흐른 초 · zoom: 1 이면 제자리 · above: 물 위쪽 그림만 돌려준다 */
+  function draw(day, t, zoom = 1, above = false) {
     const L = lightAt(day), turn = (day - .25) * TAU, sunUp = Math.sin(turn), seen = W / unit, reach = Math.min(seen * .43, 560), viewMid = clamp(MID, (W / 2 - left) / unit - 1, (W / 2 - left) / unit + 1);
     const arc = (angle, high) => [viewMid - Math.cos(angle) * reach, SHORE - 6 - Math.sin(angle) * high];
     const [sx, sy] = arc(turn, 420), [mx, my] = arc(turn + Math.PI, 440), night = ease((.06 - sunUp) / .3), dawn = Math.exp(-(((day - .255) / .05) ** 2)), dusk = Math.exp(-(((day - .748) / .05) ** 2)), low = Math.max(dawn, dusk);
@@ -194,6 +194,8 @@ export function createVista(canvas) {
     const mist = .16 + .55 * dawn + .2 * night;   // 새벽에 짙어지는 물안개
     for (let i = 0; i < 7; i++) { const x = ((i * 290 + t * (5 + i % 3 * 2)) % 2100) - 250, y = SHORE - 6 - (i * 37 % 26), w = 260 + (i * 71 % 140), g = up.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, css(mix(L.haze, [1, 1, 1], .25), mist * .8)); g.addColorStop(1, css(L.haze, 0)); up.save(); up.translate(x, y); up.scale(1, .085); up.fillStyle = g; up.fillRect(-w, -w, w * 2, w * 2); up.restore(); }
 
+    const glow = moonlit ? [mx, [.82, .89, 1], ease((-sunUp - .05) / .2) * .8] : [sx, mix(L.sun, [1, .96, .8], .5), ease((sunUp + .1) / .18) * (.5 + .5 * low)];
+    if (above) return { image: upper, line: Math.round(oy + SHORE * u), light: L, night, low, glowX: ox + glow[0] * u, glow: glow[1], glowPower: glow[2] };   // 물을 따로 그리는 장면은 여기까지만 쓴다
     // 화면으로: 윗세상을 그대로 옮기고, 물은 그것을 뒤집어 가로로 잘게 흔들어 채운다
     const line = Math.round(oy + SHORE * u); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(upper, 0, 0);
     const deep = mix(mix(L.sky[0], L.sky[1], .35), [.03, .16, .3], .42), CW = canvas.width, CH = canvas.height;
@@ -206,7 +208,6 @@ export function createVista(canvas) {
     const veil = ctx.createLinearGradient(0, line, 0, CH); veil.addColorStop(0, css(deep, .06)); veil.addColorStop(.35, css(deep, .3)); veil.addColorStop(1, css(mix(deep, [0, .02, .1], .35), .84)); ctx.fillStyle = veil; ctx.fillRect(0, line, CW, CH - line);
     place(ctx);
     // 물비늘: 해나 달이 있는 쪽으로 모여 반짝인다
-    const glow = moonlit ? [mx, [.82, .89, 1], ease((-sunUp - .05) / .2) * .8] : [sx, mix(L.sun, [1, .96, .8], .5), ease((sunUp + .1) / .18) * (.5 + .5 * low)];
     for (let i = 0; i < 74; i++) {
       const d = ((i * .618) % 1) ** 1.5, y = SHORE + 5 + 372 * d, spread = 16 + 150 * d, x = glow[0] + Math.sin(i * 12.9 + Math.floor(t * .5 + i * .37) * 2.4) * spread, w = (7 + 34 * d) * (.6 + .4 * Math.sin(i * 3.1)), a = Math.sin((t * .5 + i * .37) % 1 * Math.PI) * glow[2] * (1 - d * .45);
       if (a < .03) continue; ctx.fillStyle = css(glow[1], a); ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x, y - 1 - 2.6 * d, x + w, y); ctx.quadraticCurveTo(x, y + 1 + 2.6 * d, x - w, y); ctx.fill();

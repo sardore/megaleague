@@ -3,10 +3,10 @@ import { state_catalog_cards } from "../catalog/cards.js";
 /* 뽑기와 모음. 폼이 있는 캐릭터는 가족이 한 칸이고, 등급은 가장 높은 폼을 따른다.
    여기에는 그림이 없다. 화면은 ui/draw.js 가 맡는다. */
 export const GRADES = [2, 3, 3.5, 4, 4.5];
-export const ODDS = { 2: .5, 3: .22, 3.5: .14, 4: .11, 4.5: .03 };
+export const ODDS = { 2: .6, 3: .27, 3.5: .1, 4: .025, 4.5: .005 };
 export const SHARDS = { 2: 1, 3: 2, 3.5: 4, 4: 8, 4.5: 20 };   // 겹쳤을 때 받는 별조각
 export const priceOf = grade => SHARDS[grade] * 5;
-export const HIGH = 4, SOFT_FROM = 11, PITY = 20;              // 12번째부터 10%p 씩 올라 20번째에는 반드시 4☆ 이상
+export const HIGH = 4, STEADY = 30, PITY = 40;                 // 30번까지는 그대로, 그 뒤로 고르게 올라 40번째에는 반드시 4☆ 이상
 export const START_TICKETS = 30;
 const STARTERS = ["hermit", "mole", "boar", "bee", "turtle", "ember", "frog", "cloud", "tail", "snail", "master", "heroncaptain", "sweetna", "angel", "wayli"];
 const KEY = "megaleague.collection", MIN_TURNS = 6;
@@ -22,7 +22,7 @@ export function unitsOf(cards) {
 }
 /** 4☆ 이상이 나오지 않은 횟수에 따른 이번 확률 */
 export function oddsAt(misses) {
-  const base = ODDS[4] + ODDS[4.5], high = Math.min(1, base + .1 * Math.max(0, misses + 1 - SOFT_FROM));
+  const base = ODDS[4] + ODDS[4.5], high = base + (1 - base) * Math.min(1, Math.max(0, misses + 1 - STEADY) / (PITY - STEADY));
   return Object.fromEntries(GRADES.map(g => [g, g >= HIGH ? ODDS[g] / base * high : ODDS[g] / (1 - base) * (1 - high)]));
 }
 export function rollGrade(misses, random) {

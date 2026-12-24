@@ -123,19 +123,19 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 .trade-buy .shard i{width:16px;height:16px}
 
 /* ── 뽑기 ── */
-#draw{background:#28346c;user-select:none;-webkit-user-select:none}
-.draw-land{position:absolute;inset:0;overflow:hidden;visibility:hidden;background:linear-gradient(var(--sky) 40%,var(--ground))}
-.draw-land.on{visibility:visible}
-.draw-land:not(.on) *{animation-play-state:paused !important}
-#draw .scenery{left:50%;top:var(--stage-top);bottom:auto;width:var(--stage);animation:none}
-#draw .scenery > *{will-change:translate}
-.draw-fx{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
-.draw-fx:active{cursor:grabbing}
-[data-mode=show] .draw-fx{pointer-events:none}
+#draw{background:#0c0b2c;user-select:none;-webkit-user-select:none}
+.draw-stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+.draw-stage:active{cursor:grabbing}
+[data-mode=show] .draw-stage{pointer-events:none}
+.draw-place{position:absolute;left:calc(12px + var(--rail,0px));top:calc(10px + env(safe-area-inset-top));display:flex;gap:2px;padding:3px;border-radius:999px;background:#1b1338e6;transition:opacity .2s}
+.draw-place button{min-height:30px;margin:0;padding:0 13px;border:0;border-radius:999px;background:none;color:#b9abde;font-size:13.5px;font-weight:900}
+.draw-place button[aria-pressed=true]{background:#4a3a80;color:#fff}
+#draw[data-mode] .draw-place{opacity:0;pointer-events:none}
+.draw-face{position:absolute}
+.draw-face[hidden]{display:none}
+.draw-face .stand{width:100%;height:100%;margin:0;animation:none}
+.draw-face .stand::before,.draw-face .stand::after{display:none}
 /* 열 개를 던진 뒤에는 표가 아래를 덮으니, 캐릭터가 설 물가가 보이게 풍경을 올린다 */
-:is(.draw-world,.draw-fx){transition:translate .5s cubic-bezier(.3,0,.2,1)}
-.draw-world{position:absolute;inset:0}
-#draw[data-mode=show]:not(.solo) :is(.draw-world,.draw-fx){translate:0 -18%}
 .draw-dock{position:absolute;left:12px;right:12px;bottom:calc(var(--tab) + 12px);max-width:440px;margin:auto;box-sizing:border-box;padding:10px;border-radius:22px;background:#1b1338;color:#fff;display:grid;gap:10px;transition:transform .28s,opacity .2s}
 #draw[data-mode] .draw-dock{transform:translateY(60%);opacity:0;pointer-events:none}
 .draw-count{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -147,14 +147,9 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 .pity b::after{content:"번";margin-left:1px;font-weight:700}
 .pity i{grid-column:1/-1;height:8px;border-radius:9px;background:#33275f;overflow:hidden}
 .pity u{display:block;height:100%;border-radius:9px;background:#ff9d3c;transition:width .4s}
-.draw-hero{pointer-events:none;position:absolute;left:50%;top:56%;--fig:min(36vw,17dvh);width:var(--fig);height:var(--fig);transform:translate(-50%,-100%)}
-#draw.solo .draw-hero{top:75%}
 /* 바탕은 투명해서 캐릭터가 선 자리만 눌린다 */
-.draw-hero .stand{pointer-events:auto}
-.draw-rays{position:absolute;--ray:color-mix(in srgb,var(--tone) 70%,#fff);left:50%;top:56%;width:max(110vw,90dvh);margin:calc(max(110vw,90dvh)*-.5) 0 0 calc(max(110vw,90dvh)*-.5);translate:0 calc(min(36vw,17dvh)*-.5);pointer-events:none}
-#draw.solo .draw-rays{top:75%}
 .draw-sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:auto;box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#2b2152;color:#fff;animation:sheetIn .3s var(--ui-ease,ease-out)}
-.draw-sheet[hidden],.draw-rays[hidden]{display:none}
+.draw-sheet[hidden]{display:none}
 .draw-name{display:flex;align-items:center;justify-content:center;gap:9px;min-height:36px;margin-bottom:10px}
 .draw-name > b{font-size:25px;font-weight:900;letter-spacing:-.04em}
 .draw-name .grade-stars{font-size:19px}
@@ -172,11 +167,6 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 .draw-buttons .again:disabled{background:#3a2d68;box-shadow:none;opacity:.6}
 @media (min-aspect-ratio:1/1){
   .draw-dock{left:auto;right:clamp(14px,3vw,44px);bottom:clamp(14px,4dvh,40px);width:320px}
-  #draw[data-mode=show]:not(.solo) :is(.draw-world,.draw-fx){translate:0}
-  .draw-hero{left:26%;top:84%;--fig:min(20vw,38dvh)}
-  #draw.solo .draw-hero{left:50%;top:70%}
-  .draw-rays{left:26%;top:84%;translate:0 calc(min(20vw,38dvh)*-.5);width:90vw;margin:-45vw 0 0 -45vw}
-  #draw.solo .draw-rays{left:50%;top:70%}
   .draw-sheet{left:auto;right:clamp(10px,3vw,44px);top:0;bottom:0;margin:auto 0;height:fit-content;width:min(52vw,600px);max-width:none;border-radius:26px;padding:16px}
   #draw.solo .draw-sheet{right:0;left:0;top:auto;bottom:clamp(8px,3dvh,30px);margin:0 auto;width:min(80vw,460px)}
 }
