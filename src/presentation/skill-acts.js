@@ -1,14 +1,14 @@
 // 기술마다 하나뿐인 연출. 타일에 그려진 문양이 그대로 나와서 휘두르고, 내려찍고, 물어뜯는다.
 // 원소(색·입자)와 타격 시각은 skill-catalog.js 가 정하고, 여기서는 "무엇이 어떻게 움직이는가"만 정한다.
+import { loadSkillSprite } from './skill-sprite.js';
 import { vfx, rnd, crescent, shockwave, lightning, beam, crack, fault, erupt, meteor } from './vfx-canvas.js';
 
 const PI = Math.PI, SIZE = 168;
 const paths = new Map(), painted = new Map();
-let loading;
 /** 문양 그림을 한 번만 받아 둔다. 못 받으면 문양 없이 입자만 나온다. */
-export const loadShapes = () => loading ??= fetch('./assets/media/skill-icons.svg').then(r => r.ok ? r.text() : '').then(svg => {
+export const loadShapes = () => loadSkillSprite().then(svg => {
   for (const [, id, d] of svg.matchAll(/<symbol id="([^"]+)"[^>]*><path d="([^"]+)"/g)) paths.set(id, d);
-}).catch(() => {});
+});
 /* 흙색은 경기장 바닥에 묻혀서 문양만 더 밝게, 쇠는 불꽃색 대신 은빛으로 칠한다 */
 const EARTH = ['#a85f2a', '#f4b566', '#fff3d6'], METAL = ['#56637f', '#c3cfe3', '#ffffff'];
 function paint(name, el) {

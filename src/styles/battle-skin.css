@@ -34,7 +34,22 @@ body:has(#game.active) {background:#17102e !important}
 #game .side .bench > .muted {display:inline-block;width:auto;padding:3px 8px;border-radius:999px;background:#17102e80;color:#e9defa !important;font-size:11px;justify-self:start}
 
 /* 무대 위 캐릭터: 칸은 틀 없이 비우고, 위에 이름·HP 판, 아래에 땅을 딛고 선 캐릭터 */
-#game .arena > .stage-scene {position:absolute;left:0;z-index:-1;pointer-events:none;border-radius:16px}
+#game .arena > .stage-scene {position:absolute;left:0;z-index:-1;pointer-events:none;border-radius:16px;overflow:hidden}
+.stage-scene > * {position:absolute;display:block}
+/* 경기장의 빛과 바람: 그려 둔 층을 옮기기만 한다 */
+.stage-scene .rays {left:var(--sun-x);top:var(--sun-y);width:var(--rays);margin:calc(var(--rays)*-.5) 0 0 calc(var(--rays)*-.5)}
+.stage-scene [data-layer=clouds] {animation:stageClouds 26s ease-in-out infinite alternate}
+@keyframes stageClouds {from {transform:translateX(-10%)} to {transform:translateX(10%)}}
+.stage-scene [data-layer=beams] {animation:stageBeams 3.8s ease-in-out infinite alternate}
+@keyframes stageBeams {from {opacity:.1} to {opacity:1}}
+.stage-scene [data-layer=cloth] {transform-origin:50% 12%;animation:stageCloth 2.6s ease-in-out infinite alternate}
+@keyframes stageCloth {from {transform:skewX(-2.4deg)} to {transform:skewX(3deg) scaleY(.985)}}
+.stage-scene [data-layer=grass] {transform-origin:50% 100%;animation:sway 2.8s ease-in-out infinite alternate}
+.stage-scene .shade {top:var(--floor);height:calc(100% - var(--floor));opacity:.7}
+.dust {inset:0}
+.dust i {position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:3px;height:3px;border-radius:50%;background:var(--ray);opacity:0;animation:moteUp var(--t,9s) linear calc(var(--y)*-.2s) infinite}
+.dust i:nth-child(1){--x:12;--y:62}.dust i:nth-child(2){--x:26;--y:44;--t:12s}.dust i:nth-child(3){--x:38;--y:78;--t:10s}.dust i:nth-child(4){--x:49;--y:52;--t:13s}.dust i:nth-child(5){--x:58;--y:88}.dust i:nth-child(6){--x:67;--y:40;--t:11s}.dust i:nth-child(7){--x:76;--y:70;--t:12s}.dust i:nth-child(8){--x:86;--y:55;--t:10s}.dust i:nth-child(9){--x:92;--y:84;--t:13s}
+@media (prefers-reduced-motion:reduce) {.stage-scene *,.stage-scene ::before {animation:none !important}}
 body.zombie-cave-active #game .stage-scene {display:none}
 #game .side,#game .side .slots {overflow:visible !important}
 #game .side:has(.acting) {z-index:3}

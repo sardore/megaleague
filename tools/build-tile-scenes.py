@@ -1,14 +1,15 @@
 """카드 타일과 설명창의 등급별 풍경(src/styles/scenes/*.svg)을 만든다. python3 tools/build-tile-scenes.py
-타일용은 240x100(가운데 100칸쯤만 보인다), 정보 화면용 assets/media/wide-*.svg 는 360x240 이다.
+타일용은 240x100(가운데 100칸쯤만 보인다), 정보 화면용 src/scenery/*.js 는 360x240 이다.
+정보 화면은 따로 움직이는 것(구름·물비늘·풀·오로라…)마다 층을 나눠 담는다. 층은 s.on(이름, 자리) 로 바꾼다.
 wide 는 폰에서 가운데 185칸 · 위 168칸만 보이고 가로 화면에서는 전체가 보인다. 해·달은 캐릭터 머리 뒤(가운데)에 둔다."""
-import math, pathlib, random
+import json, math, pathlib, random, re
 W, H = 240, 100
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'src/styles/scenes'
-WIDE = OUT.parents[2] / 'assets/media'   # 큰 그림은 정보 화면을 열 때만 받는다
+WIDE = OUT.parents[1] / 'scenery'
 def mix(a, b, t):
     return '#' + ''.join(f'{round(int(a[i:i+2],16)*(1-t)+int(b[i:i+2],16)*t):02x}' for i in (1, 3, 5))
 class Scene:
-    def __init__(s, *sky): s.defs, s.body = [], []; s.rect(0, H, s.grad(*sky))
+    def __init__(s, *sky): s.defs, s.layers = [], {}; s.on('sky'); s.rect(0, H, s.grad(*sky))
     def grad(s, *stops):
         k = f'g{len(s.defs)}'
         s.defs.append(f'<linearGradient id="{k}" x2="0" y2="1">' + ''.join(f'<stop offset="{i/(len(stops)-1):.2f}" stop-color="{c[:7]}"' + (f' stop-opacity="{int(c[7:],16)/255:.2f}"' if len(c) > 7 else '') + '/>' for i, c in enumerate(stops)) + '</linearGradient>')
@@ -18,7 +19,16 @@ class Scene:
     def path(s, c, d): s.body.append(f'<path fill="{c}" d="{d}"/>')
     def disc(s, x, y, r, c, o=1): s.body.append(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}"' + (f' opacity="{o}"' if o < 1 else '') + '/>')
     def haze(s, y, h, c): s.rect(y, h, s.grad(c + '00', c + 'dd'))
-    def save(s, name): ((WIDE if W > 240 else OUT) / f'{name}.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice"><defs>' + ''.join(s.defs) + '</defs>' + ''.join(s.body) + '</svg>\n')
+    def on(s, name, box=None):
+        """이제부터 그리는 것을 이 층에 담는다. box = 층이 차지하는 (x, y, w, h). 작을수록 움직일 때 가볍다."""
+        s.body = s.layers.setdefault(name, (box or (0, 0, W, H), []))[1]
+    def svg(s, box, body):
+        used = [d for d in s.defs if f'url(#{re.search(chr(34) + "(.+?)" + chr(34), d)[1]})' in ''.join(body)]
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box[0]} {box[1]} {box[2]} {box[3]}" preserveAspectRatio="xMidYMax slice"><defs>' + ''.join(used) + '</defs>' + ''.join(body) + '</svg>'
+    def save(s, name):
+        if W == 240: (OUT / f'{name}.svg').write_text(s.svg(*s.layers['sky']) + '\n'); return
+        rows = ',\n'.join(f'  {json.dumps(k)}: [{", ".join(map(str, box))}, {json.dumps(s.svg(box, body))}]' for k, (box, body) in s.layers.items())
+        (WIDE / f'{name[5:]}.js').write_text(f'// tools/build-tile-scenes.py 가 만든 파일. 층 이름: [x, y, 너비, 높이, 그림] (전체 360x240, 뒤에서 앞 순서)\nexport default {{\n{rows}\n}};\n')
 def peak(s, x, y, w, h, lit, mid, dark, cap=None, sun=1):
     """등뼈 하나로 밝은 면과 그늘 면을 가른 산. sun=1 이면 오른쪽이 밝다."""
     k = sun; T = y - h; at = lambda t: T + h * t
@@ -134,37 +144,44 @@ def crystal():
     for x, w, h, l in ((24,12,30,6),(8,17,50,-6),(72,7,14,3),(64,9,22,-4),(170,8,17,-3),(178,10,26,4),(218,13,34,-5),(234,17,54,5)): shard(x, mid, w, h, l, midp, '#5a2ea8')
     hill(s, ground((0,89),(50,85.5),(100,91),(150,90.5),(198,86),(240,88)), s.grad('#5a30ac','#2c1770'), '#b684f4', S, 1.4)
     s.save('crystal')
-OUT.mkdir(exist_ok=True)
+OUT.mkdir(exist_ok=True); WIDE.mkdir(exist_ok=True)
 for draw in (meadow, dunes, glacier, canyon, crystal): draw()
 
 # ===== 정보 화면용 큰 풍경 =====
 W, H = 360, 240
-def cloud(s, x, y, w, lit, shade, sun, o=1):
+def cloud(s, x, y, w, lit, shade, sun, o=1, again=0):
     """밑이 평평한 뭉게구름. 해 쪽 어깨가 밝고 밑면은 그늘진다."""
     k = side(x, sun); lobes = [(-.36, .13), (-.17, .21), (.06, .27), (.27, .18), (.41, .1)]
-    n = f'c{len(s.defs)}'; s.defs.append(f'<clipPath id="{n}"><path d="M0 0H{W}V{y}H0z"/></clipPath>')
+    n = f'c{len(s.defs)}'; s.defs.append(f'<clipPath id="{n}"><path d="M{x-w} 0H{x+w}V{y}H{x-w}z"/></clipPath>')
     ring = lambda c, dx, dy, m: ''.join(f'<circle cx="{x+u*w+dx*r*w:.1f}" cy="{y-r*w*.42+dy*r*w:.1f}" r="{r*w*m:.1f}" fill="{c}"/>' for u, r in lobes)
+    if x - w*.55 < 0 and not again: cloud(s, x + W, y, w, lit, shade, sun + W, o, 1)
+    if x + w*.55 > W and not again: cloud(s, x - W, y, w, lit, shade, sun - W, o, 1)
     s.body.append(f'<g clip-path="url(#{n})" opacity="{o}">' + ring(shade, 0, 0, 1) + ring(mix(shade, lit, .55), k*.12, -.13, .86) + ring(lit, k*.26, -.28, .66) + '</g>')
 def sun(s, x, y, r, core, glow):
-    for m, o in ((3.6, .1), (2.6, .14), (1.8, .22)): s.disc(x, y, round(r*m, 1), glow, o)
-    s.disc(x, y, r, core)
-def birds(s, c, *at):
-    for x, y, w in at: s.path(c, f'M{x-w} {y-w*.35:.1f}Q{x-w*.45:.1f} {y-w*.75:.1f} {x} {y}Q{x+w*.45:.1f} {y-w*.75:.1f} {x+w} {y-w*.35:.1f}Q{x+w*.45:.1f} {y-w*.4:.1f} {x} {y+w*.28:.1f}Q{x-w*.45:.1f} {y-w*.4:.1f} {x-w} {y-w*.35:.1f}z')
+    halo(s, x, y, *((round(r*m, 1), glow, o) for m, o in ((3.6, .1), (2.6, .14), (1.8, .22)))); s.disc(x, y, r, core)
+def halo(s, x, y, *rings):   # 해무리는 숨 쉬듯 커졌다 작아진다. 본체는 다음 층에
+    q = math.ceil(rings[0][0]); s.on('halo', (x-q, y-q, q*2, q*2))
+    for r, c, o in rings: s.disc(x, y, r, c, o)
+    s.on('disc', (x-60, y-40, 120, 80))
 def tuft(s, x, f, h, lit, dark, sun, n=2):
     k = side(x, sun)
     for i in sorted(range(-n, n + 1), key=lambda i: -abs(i)):
         b, tip = x + i*h*.09, x + i*h*.3; L = h*(1 - abs(i)*.2)
         s.path(lit if i*k > 0 or not i else dark, f'M{b-h*.06:.1f} {f(b)+1:.1f}Q{b:.1f} {f(b)-L*.6:.1f} {tip:.1f} {f(x)-L:.1f}Q{b+h*.09:.1f} {f(b)-L*.5:.1f} {b+h*.07:.1f} {f(b)+1:.1f}z')
 def water(s, y, h, *c): s.rect(y, h, s.grad(*c))
+S0 = 180
 def glints(s, r, x, y0, y1, w, c):   # 해 아래 물비늘: 가까울수록 넓고 성기다
-    y = y0
+    y, n = y0, 0
     while y < y1:
+        s.on(f'glint{n % 2}', (S0 - 34, int(y0) - 2, 68, int(y1 - y0) + 8)); n += 1
         t = (y - y0)/(y1 - y0); L = w*(.35 + t)*r.uniform(.5, 1); cx = x + r.uniform(-1, 1)*w*.3*(.3 + t)
         s.poly(c, (cx-L, y), (cx, y-.35-t*.5), (cx+L, y), (cx, y+.35+t*.5)); y += 1.8 + t*3.4
 
 def wide_meadow():
     r = random.Random(12); S = 180; s = Scene('#5f78cf', '#93a9ea', '#cfd3f6', '#f6e9ee', '#f6e9ee'); sun(s, S, 66, 15, '#fffaf0', '#ffffff')
+    s.on('clouds', (0, 0, 360, 80))
     for x, y, w, o in ((112,42,54,.95),(262,58,62,.95),(20,60,70,.9),(338,34,64,.9),(166,24,30,.7)): cloud(s, x, y, w, '#ffffff', '#b4bfea', S, o)
+    s.on('land')
     for x, w, h in ((50,130,62),(116,96,50),(250,120,66),(320,130,58),(180,90,32)): peak(s, x, 134, w, h, '#e9e4f8', '#bdc0e8', '#989fd6', '#ffffff', side(x, S))
     s.haze(98, 36, '#dfe0f6')
     for x, w, h in ((14,110,46),(90,90,30),(222,80,26),(284,110,42),(352,90,50)): peak(s, x, 138, w, h, '#aab8ea', '#8394d2', '#6878bd', None, side(x, S))
@@ -173,21 +190,23 @@ def wide_meadow():
     for x, h in ((92,13),(99,17),(106,12),(113,15),(121,10),(236,11),(243,16),(251,13),(259,19),(267,14),(276,17),(20,20),(32,16),(46,22),(60,17),(74,14),(292,18),(310,22),(330,17),(348,21)): pine(s, x, far, h, '#4e62a8', '#86a0dc', S)
     water(s, 137, 34, '#dfe6fb', '#a9bdee', '#7f98dc')   # 호수: 산과 하늘이 거꾸로 비친다
     for x, w, h in ((110,70,14),(250,86,18),(320,90,20),(40,90,20)): s.poly('#8fa3de', (x-w/2,137), (x+w/2,137), (x+w*.12,137+h*.6), (x,137+h), (x-w*.14,137+h*.55))
-    s.poly('#b9c9f3', (0,137), (W,137), (W,138), (0,138)); glints(s, r, S, 139, 168, 13, '#ffffff')
+    s.poly('#b9c9f3', (0,137), (W,137), (W,138), (0,138)); glints(s, r, S, 139, 168, 13, '#ffffff'); s.on('front')
     left = ground((0,142),(60,147),(116,158),(158,172),(200,180),(360,190)); right = ground((0,192),(170,182),(214,170),(256,155),(306,146),(360,140))
     hill(s, right, s.grad('#7d93d3','#4a5da6','#3c4c92'), '#b9cbf2', S, 2); hill(s, left, s.grad('#7389cd','#46589f','#384888'), '#b0c3f0', S, 2)
     for x, h in ((262,24),(276,32),(291,26),(306,40),(324,31),(344,46)): pine(s, x, right, h, '#33437f', '#6a83c8', S)
     for x, h in ((100,20),(87,30),(72,24),(56,38),(38,30),(16,48)): pine(s, x, left, h, '#303f7a', '#647cc2', S)
     near = ground((0,176),(70,184),(150,196),(230,195),(300,184),(360,175)); hill(s, near, s.grad('#4d60a8','#2f3d7c','#28346c'), '#8ea4e2', S, 1.6)
+    s.on('grass', (0, 160, 360, 50))
     for x in range(4, 360, 13): q = x + r.uniform(-4, 4); tuft(s, q, near, r.uniform(6, 13), '#7e95d8', '#4a5da4', S)
     for x in range(10, 360, 17):   # 꽃: 꽃잎 다섯, 해 쪽 잎이 밝다
         x += r.uniform(-5, 5); y = near(x) - r.uniform(3, 10); q = r.uniform(1.1, 1.8); s.poly('#4a5da4', (x-.3,y), (x+.3,y), (x+.3,near(x)+1), (x-.3,near(x)+1)); c = r.choice(('#ffd1e6','#fff3c9','#e4d7ff'))
         for a in range(5): s.disc(round(x + math.cos(a*1.257-1.57)*q,1), round(y + math.sin(a*1.257-1.57)*q,1), round(q*.72,2), c if math.cos(a*1.257-1.57)*side(x,S) > -.4 else mix(c,'#8a7fc4',.35))
         s.disc(round(x,1), round(y,1), round(q*.5,2), '#ffb84d')
-    birds(s, '#6f7fc4', (140,60,4.4), (149,54,3.2), (130,54,2.8)); s.save('wide-meadow')
+    s.save('wide-meadow')
 
 def wide_dunes():
     r = random.Random(3); S = 180; s = Scene('#f2a040', '#ffc65f', '#ffe39a', '#fff3cf', '#fff3cf'); sun(s, S, 68, 20, '#fffdf0', '#ffffff')
+    s.on('clouds', (0, 0, 360, 80))
     for x, y, w in ((96,50,44),(280,44,56),(20,34,60),(344,66,50)): cloud(s, x, y, w, '#fff8e0', '#ffd183', S, .85)
     def mesa(x, w, t, y, c):   # 층리가 있는 바위산. 층 띠는 옆선을 따라 넓어진다
         k = side(x, S); hw = lambda v: w*(.34 + .16*((v - t)/(y - t))**1.6); lit, mid, dark, top = c
@@ -195,6 +214,7 @@ def wide_dunes():
         s.poly(mid, *edge(-1), *edge(1)[::-1]); s.poly(dark, *edge(-k), *[(x - k*hw(v)*(.3 + .12*(i % 2)), v) for i, v in enumerate(ys)][::-1]); s.poly(lit, *edge(k), *[(x + k*hw(v)*(.42 + .14*(i % 2)), v) for i, v in enumerate(ys)][::-1])
         for f in (.2, .34, .62): v = t + (y - t)*f; s.poly(mix(dark, mid, .45), (x - hw(v), v), (x + hw(v), v), (x + hw(v + 1.6), v + 1.6), (x - hw(v + 1.6), v + 1.6))
         s.poly(top, (x - hw(t), t), (x + hw(t), t), (x + hw(t)*.86, t - 2.2), (x - hw(t)*.8, t - 2.2))
+    s.on('land')
     for x, w, t in ((120,50,98),(252,44,92),(230,20,106)): mesa(x, w, t, 136, ('#ffdf9d','#f4bf74','#e3a45e','#fff1c6'))
     s.haze(104, 32, '#ffecb8')
     for x, w, t in ((34,96,78),(310,104,70),(90,34,104)): mesa(x, w, t, 142, ('#ffcf82','#e2a257','#c47e42','#fff0c0'))
@@ -213,27 +233,30 @@ def wide_dunes():
             ex, ey = tx + a*h*L, ty + (abs(a)-.75)*h*.42*(1 if L > .4 else -.6); mx, my = tx + a*h*L*.5, ty - h*.17
             s.path('#6f9a52' if a*k > 0 else '#3f7146', f'M{tx:.1f} {ty:.1f}Q{mx:.1f} {my:.1f} {ex:.1f} {ey:.1f}Q{mx:.1f} {my+h*.1:.1f} {tx:.1f} {ty:.1f}z')
         s.disc(round(tx-.8,1), round(ty+1,1), round(h*.035,1), '#a8683a'); s.disc(round(tx+1,1), round(ty+1.3,1), round(h*.035,1), '#c98547')
+    s.on('palms', (70, 112, 220, 54))
     for x, y, h, l in ((108,161,34,7),(119,160,25,-4),(97,163,24,-6),(253,160,30,-6),(263,162,22,5)): palm(x, y, h, l)
-    dune(44, 150, -60, 230, 184, ('#ffcf78','#e9a245'), ('#cf853b','#dc9742'), -20); dune(322, 146, 160, 440, 186, ('#ffc96e','#e49a3f'), ('#c67a35','#d68d3d'), 22)
+    s.on('front'); dune(44, 150, -60, 230, 184, ('#ffcf78','#e9a245'), ('#cf853b','#dc9742'), -20); dune(322, 146, 160, 440, 186, ('#ffc96e','#e49a3f'), ('#c67a35','#d68d3d'), 22)
     near = ground((0,186),(70,188),(130,187),(200,185),(300,188),(360,184)); hill(s, near, s.grad('#c67c36','#8f4f27','#7b4123'), '#ffd07a', S, 1.8)
     for i in range(3): w = ground((0,199+i*13),(110,203+i*13),(200,208+i*12),(360,197+i*14)); xs = range(20+i*30, 330-i*20, 6); s.poly('#b56d31', *[(x, w(x)) for x in xs], *[(x, w(x) + 1.3*math.sin((x-20)/310*3.14)) for x in reversed(xs)])
     for x, h in ((78,21),(286,25),(24,30),(338,20)):
         y = near(x) + 1; k = side(x, S); q = h*.09; body = f'M{x-q:.1f} {y:.1f}v-{h}a{q:.1f} {q:.1f} 0 0 1 {2*q:.1f} 0v{h}zM{x-h*.38:.1f} {y-h*.76:.1f}a{q*.8:.1f} {q*.8:.1f} 0 0 1 {q*1.6:.1f} 0v{h*.2:.1f}h{h*.2:.1f}v{q*1.7:.1f}h-{h*.2+q*1.6:.1f}zM{x+h*.38:.1f} {y-h*.9:.1f}a{q*.8:.1f} {q*.8:.1f} 0 0 0 -{q*1.6:.1f} 0v{h*.24:.1f}h-{h*.2:.1f}v{q*1.7:.1f}h{h*.2+q*1.6:.1f}z'
         s.poly('#8f4f27', (x-q,y), (x+q,y), (x-k*h*.8,y+h*.2), (x-k*h*.95,y+h*.17)); s.path('#6d7436', body); s.poly('#b4a94e', (x+k*q*.35,y), (x+k*q,y), (x+k*q,y-h), (x+k*q*.35,y-h-q*.8)); s.disc(x, round(y-h-q*1.3,1), round(q*.7,1), '#ff8f7a')
-    birds(s, '#c9823e', (150,46,4.6), (160,41,3.4), (226,34,3.2)); s.save('wide-dunes')
+    s.save('wide-dunes')
 
 def wide_glacier():
     r = random.Random(5); S = 180; s = Scene('#12407f', '#2478bb', '#63bce6', '#c9f2fa', '#e4fbfd')
-    for _ in range(50): s.disc(round(r.uniform(0,W),1), round(r.uniform(0,58),1), round(r.uniform(.3,.8),2), '#ffffff', round(r.uniform(.35,.9),2))
+    for i in range(50): s.on(f'stars{i % 2}', (0, 0, 360, 100)); s.disc(round(r.uniform(0,W),1), round(r.uniform(0,58),1), round(r.uniform(.3,.8),2), '#ffffff', round(r.uniform(.35,.9),2))
     def aurora(y, h, c, ph, amp):   # 빛의 커튼: 아랫자락은 또렷하고 위로 갈수록 흩어진다. 주름마다 밝기가 다르다
         f = lambda x: y + amp*math.sin(x/38 + ph) + amp*.45*math.sin(x/15 + ph*2)
+        s.on(f'aurora{(40, 58, 82).index(y)}', (-24, int(y - h - amp*1.5), 408, int(h + amp*3 + 3)))
         s.defs.append(f'<linearGradient id="g{len(s.defs)}" x2="0" y2="1"><stop stop-color="{c}" stop-opacity="0"/><stop offset=".8" stop-color="{c}" stop-opacity=".55"/><stop offset="1" stop-color="{c}" stop-opacity=".85"/></linearGradient>'); g = f'url(#g{len(s.defs)-1})'
-        x = 0
-        while x < W: w = r.uniform(6, 13); L = h*r.uniform(.6, 1); s.body.append(f'<path fill="{g}" shape-rendering="crispEdges" d="M{x:.1f} {f(x):.1f}L{x+w:.1f} {f(x+w):.1f}V{f(x+w)-L:.1f}L{x:.1f} {f(x)-L:.1f}z"/>'); x += w
-        s.poly(c, *[(x, f(x)) for x in range(0, W+1, 4)], *[(x, f(x) + 1) for x in range(W, -1, -4)])
+        x = -26
+        while x < W + 26: w = r.uniform(6, 13); L = h*r.uniform(.6, 1); s.body.append(f'<path fill="{g}" shape-rendering="crispEdges" d="M{x:.1f} {f(x):.1f}L{x+w:.1f} {f(x+w):.1f}V{f(x+w)-L:.1f}L{x:.1f} {f(x)-L:.1f}z"/>'); x += w
+        s.poly(c, *[(x, f(x)) for x in range(-26, W+27, 4)], *[(x, f(x) + 1) for x in range(W+26, -27, -4)])
     aurora(58, 52, '#7dffd0', .4, 8); aurora(40, 38, '#b8a6ff', 2.1, 7); aurora(82, 34, '#8af4ff', 4, 5)
-    s.disc(S, 70, 42, '#ffffff', .1); s.disc(S, 70, 29, '#ffffff', .16); s.disc(S, 70, 16, '#f6ffff')
+    halo(s, S, 70, (42, '#ffffff', .1), (29, '#ffffff', .16)); s.disc(S, 70, 16, '#f6ffff')
     for x, y, q in ((174,65,2.6),(185,74,3.4),(183,62,1.5)): s.disc(x, y, q, '#d6f1f8')
+    s.on('land')
     for x, w, h in ((40,130,60),(104,90,42),(256,110,54),(330,130,66),(184,80,26)): peak(s, x, 140, w, h, '#e9fbff', '#a6daf2', '#7bb9e2', '#ffffff', side(x, S))
     s.haze(106, 34, '#d6f5fb')
     water(s, 139, 101, '#bdeefa', '#58b3e2', '#2a7cc0', '#174f94')
@@ -245,6 +268,7 @@ def wide_glacier():
         s.poly('#f2fdff', (x-w*.52,y), (x+w*.52,y), (x+w*.48,y+1.2), (x-w*.48,y+1.2))
     for a in ((124,144,34,18),(236,143,28,15),(82,150,60,46),(286,151,70,54),(16,160,90,78),(350,160,84,72)): berg(*a)
     glints(s, r, S, 143, 184, 12, '#f2fdff')
+    s.on('floes', (0, 150, 360, 90))
     def floe(x, y, w):   # 여러 각의 윗면 + 해 쪽이 밝은 옆면 + 물속 그림자
         n = 9; rim = [(x + math.cos(i/n*6.283 + .2)*w*.5*(1 if i % 2 else .88), y + math.sin(i/n*6.283 + .2)*w*.13*(1 if i % 3 else .8)) for i in range(n)]; t = w*.085
         front = sorted([p for p in rim if p[1] >= y - w*.03]); s.poly('#1b5ea6', *[(a, b + t*2.1) for a, b in rim])
@@ -255,7 +279,9 @@ def wide_glacier():
 
 def wide_canyon():
     r = random.Random(8); S = 180; s = Scene('#b8456f', '#ee7468', '#ffa972', '#ffdf9f', '#ffe9b6'); sun(s, S, 76, 22, '#fff9e2', '#fff2c0')
+    s.on('clouds', (0, 0, 360, 80))
     for x, y, w in ((108,46,56),(258,38,66),(204,24,34),(30,24,60),(338,60,50)): cloud(s, x, y, w, '#ffd9a6', '#e0687a', S, .9)
+    s.on('land')
     def tower(x, w, t, y, lit, mid, dark, top):
         k = side(x, S); e = lambda v, q: x + q*w*(.38 + .12*((v-t)/(y-t)))
         s.poly(mid, (e(t,-1),t), (e(t,1),t), (e(y,1),y), (e(y,-1),y)); s.poly(lit, (x+k*w*.12,t), (e(t,k),t), (e(y,k),y), (x+k*w*.18,y)); s.poly(dark, (e(t,-k),t), (x-k*w*.2,t), (x-k*w*.26,y), (e(y,-k),y)); s.poly(top, (e(t,-1),t), (e(t,1),t), (e(t,1)-k*w*.05,t-1.8), (e(t,-1)+w*.08,t-1.8))
@@ -265,7 +291,7 @@ def wide_canyon():
     base = ground((0,150),(90,146),(180,140),(270,146),(360,150)); hill(s, base, s.grad('#f7a06b','#c9524f','#7a2844'), '#ffd59a', S, 1.2)
     # 강: 멀리서 가늘게 시작해 굽이마다 넓어진다
     s.path(s.grad('#fff0c0','#ffb487','#d8627a'), 'M179 141C166 145 204 148 196 153S140 160 146 169S224 180 214 194S104 214 92 240H262C258 222 286 206 278 190S196 178 200 168S228 156 214 150S186 146 181 141z')
-    s.path('#fffbe6', 'M180 142C172 146 212 149 204 154S152 161 160 169S240 181 234 194S190 216 184 240H196C200 218 246 206 246 194S172 178 172 169S216 157 210 151S180 146 180 142z')
+    s.path('#fff3d0', 'M180 142C172 146 212 149 204 154S152 161 160 169S240 181 234 194S190 216 184 240H196C200 218 246 206 246 194S172 178 172 169S216 157 210 151S180 146 180 142z')
     def cliff(k, ledges):   # 층마다 윗면·앞면·해를 받는 옆면. 위층일수록 뒤로 물러난다
         X = lambda u: u if k > 0 else W - u; body, dark, lit, top_c = '#cc4c50', '#7e2748', '#ff9c64', '#ffd592'
         for i, (reach, t, b) in enumerate(ledges):
@@ -280,27 +306,40 @@ def wide_canyon():
     # 폭포: 오른쪽 턱에서 떨어져 물보라를 낸다
     fx = W - 86; s.path(s.grad('#fff6dd','#ffd0a8','#fff0dc'), f'M{fx-5} 71C{fx-7} 74 {fx-8} 80 {fx-7} 110L{fx-9} 152H{fx+7}L{fx+6} 110C{fx+7} 82 {fx+6} 74 {fx+5} 70z')
     for q in (-3.5, 0, 3): s.path('#ffffff', f'M{fx+q-.6} 74L{fx+q*1.3-1:.1f} 150h1.6L{fx+q+.6} 74z')
+    s.on('mist', (fx-22, 138, 44, 26))
     for x, y, q in ((-12,153,5),(-4,151,6.5),(5,152,6),(12,154,4.4),(0,155,6)): s.disc(fx+x, y, q, '#ffe9d2', .85)
+    s.on('land')
     for x, y in ((66,50),(40,49),(286,38),(312,37),(92,78)):   # 턱 위의 나무
         h = 13; s.poly('#5f2440', (x-.8,y), (x+.8,y), (x+.6,y-h*.6), (x-.6,y-h*.6)); k = side(x, S)
         for dx, dy, q in ((-3.6,.62,3.6),(3.6,.62,3.6),(0,.88,4.4)): s.disc(x+dx, round(y-h*dy,1), q, '#8c3a48'); s.disc(round(x+dx+k*1,1), round(y-h*dy-1,1), round(q*.68,1), '#e8785a')
+    # 물결: 강을 따라 늘어놓고 세 층으로 나눠 차례로 켠다. 하류로 흘러가 보인다
+    P, seq = ((180,142),(172,146),(212,149),(204,154),(196,159),(152,161),(160,169),(168,177),(240,181),(234,194),(228,207),(190,216),(184,240)), 0
+    for g in range(4):
+        a, b, c, d = P[g*3:g*3+4]; steps = 5 + g*2
+        for i in range(steps):
+            at = lambda t: tuple(a[n]*(1-t)**3 + 3*b[n]*t*(1-t)**2 + 3*c[n]*t*t*(1-t) + d[n]*t**3 for n in (0, 1)); (x, y), (u, v) = at(i/steps), at((i + .55)/steps)
+            s.on(f'flow{seq % 3}', (130, 136, 124, 104)); seq += 1; z = .35 + (y - 142)/98*2.6; L = math.hypot(u-x, v-y) or 1; nx, ny = -(v-y)/L*z, (u-x)/L*z*.6; off = ((seq*7) % 5 - 2)*z*.9
+            s.poly('#ffffff', (x+off, y), ((x+u)/2+nx+off, (y+v)/2+ny), (u+off, v), ((x+u)/2-nx+off, (y+v)/2-ny))
+    s.on('front')
     lb = ground((0,164),(60,170),(100,190),(130,214),(160,240),(360,240)); rb = ground((0,240),(210,240),(240,212),(270,188),(310,168),(360,160))
     hill(s, lb, s.grad('#c2494e','#7a2746','#5c1b3c'), '#ffab72', S, 2); hill(s, rb, s.grad('#c2494e','#7a2746','#5c1b3c'), '#ffab72', S, 2)
+    s.on('grass', (0, 140, 360, 90))
     for f, xs in ((lb, (16,42,70,92,112)), (rb, (262,286,310,338))):
         for x in xs: tuft(s, x, f, r.uniform(9, 16), '#ff9a68', '#93324c', S)
     # 캐릭터가 서는 너럭바위
     s.poly('#5c1b3c', (128,193), (140,187), (222,187), (234,193), (224,206), (190,213), (150,210), (134,203)); s.poly('#a63a4c', (128,193), (180,199), (190,213), (150,210), (134,203)); s.poly('#c2494e', (180,199), (234,193), (224,206), (190,213)); s.poly('#ffb27a', (128,193), (142,186), (176,184), (220,186), (234,193), (180,199)); s.poly('#ffd592', (146,187), (176,185.4), (214,187.400), (180,190))
-    birds(s, '#a5405c', (142,54,4.6), (152,48,3.4), (222,60,3)); s.save('wide-canyon')
+    s.save('wide-canyon')
 
 def wide_crystal():
-    r = random.Random(21); S = 180; s = Scene('#150c4a', '#3a2193', '#7d45cf', '#d58cf0', '#f3b9f4')
+    r = random.Random(21); S = 180; s = Scene.__new__(Scene); s.shine = []; s.__init__('#150c4a', '#3a2193', '#7d45cf', '#d58cf0', '#f3b9f4')
     s.path(s.grad('#ff9cf000','#ff9cf055','#8fe4ff00'), 'M-10 70C60 10 130 60 200 26S320 -6 370 20V60C320 40 260 66 200 70S70 60 -10 116z')   # 은하수
-    for _ in range(120):
-        x, y = r.uniform(0,W), r.uniform(0,96)
+    for i in range(120):
+        s.on(f'stars{i % 2}', (0, 0, 360, 100)); x, y = r.uniform(0,W), r.uniform(0,96)
         if math.hypot(x - S, y - 66) > 30: s.disc(round(x,1), round(y,1), round(r.uniform(.25,.95),2), r.choice(('#ffffff','#ffffff','#ffd9ff','#bff1ff')), round(r.uniform(.4,1),2))
     for x, y, q in ((112,30,4),(258,22,5),(236,58,3),(22,34,4.6),(338,40,4)): s.path('#ffffff', f'M{x} {y-q}Q{x+q*.12:.1f} {y-q*.12:.1f} {x+q} {y}Q{x+q*.12:.1f} {y+q*.12:.1f} {x} {y+q}Q{x-q*.12:.1f} {y+q*.12:.1f} {x-q} {y}Q{x-q*.12:.1f} {y-q*.12:.1f} {x} {y-q}z')
+    halo(s, S, 66, (44, '#ffffff', .07), (33, '#ffffff', .1))
     ring = lambda d, c, w, o: s.body.append(f'<path fill="none" stroke="{c}" stroke-width="{w}" opacity="{o}" d="{d}"/>')
-    s.disc(S, 66, 44, '#ffffff', .07); s.disc(S, 66, 33, '#ffffff', .1)   # 고리 행성: 고리 뒤 → 몸 → 고리 앞
+    # 고리 행성: 고리 뒤 → 몸 → 고리 앞
     back_, front_ = 'M138 78A44 9 -16 0 1 222 54', 'M138 78A44 9 -16 0 0 222 54'
     ring(back_, '#c79bf5', 5, .8); ring(back_, '#ffe6ff', 1.4, .9); n = f'p{len(s.defs)}'; s.defs.append(f'<clipPath id="{n}"><circle cx="{S}" cy="66" r="23"/></clipPath>')
     s.body.append(f'<g clip-path="url(#{n})"><path fill="#e9b9f6" d="M150 40h60v52h-60z"/><path fill="#fbe0fb" d="M150 40H214L206 52Q178 64 150 62z"/><path fill="#ffc9e4" d="M150 68Q182 70 210 54V61Q184 77 150 75z"/><path fill="#c98fe8" d="M150 80Q186 82 210 66V92H150z"/><circle cx="170" cy="56" r="28" fill="#fff" opacity=".22"/></g>')
@@ -311,21 +350,26 @@ def wide_crystal():
         if shade: s.poly(shade, p(-.5,0), p(.5,0), (x - k*w*.6, f(x - k*w*.6) + w*.45), (x - k*w*2.1, f(x - k*w*2.1) + w*.3))
         s.poly(c, p(-.5,0), p(-.18,0), p(-.18,q-.04), p(-.5,q)); s.poly(b, p(-.18,0), p(.24,0), p(.24,q-.05), p(-.18,q-.04)); s.poly(a, p(.24,0), p(.5,0), p(.5,q), p(.24,q-.05)); s.poly(mix(c,'#ffffff',.18), p(-.5,q*.55), p(-.18,q*.3), p(-.18,q*.42), p(-.5,q*.68))
         tip = p(.05,1); s.poly(mix(c,b,.5), p(-.5,q), p(-.18,q-.04), tip); s.poly(mix(b,'#ffffff',.35), p(-.18,q-.04), p(.24,q-.05), tip); s.poly(mix(a,'#ffffff',.6), p(.24,q-.05), p(.5,q), tip); s.poly('#ffffff', p(-.1,.1), p(-.05,.1), p(-.05,q-.12), p(-.1,q-.2))
+        if pal is not far and w > 11: s.shine.append((p(.24,q-.05), p(.5,q), p(.5,q*.55), p(.24,q*.5), tip, p(-.18,q-.04)))
     far, midp, warm = ('#f0c4ff','#c18cf0','#9a68d8'), ('#aef3ff','#a074f4','#5e3cbc'), ('#ffd0ec','#ee7fd0','#9a3fae')
     def island(x, y, w):   # 떠 있는 섬: 윗면 풀밭, 아래로 뾰족한 바위
         k = side(x, S); e = [(-.5,0), (-.34,.24), (-.2,.2), (-.06,.52), (.1,.3), (.24,.36), (.4,.12), (.5,0)]
         s.poly('#5a34a8', *[(x + a*w, y + b*w) for a, b in e]); s.poly('#a56ee6', (x+k*.08*w,y), (x+k*.5*w,y), (x+k*.38*w,y+.13*w), (x+k*.22*w,y+.32*w), (x+k*.1*w,y+.2*w)); s.path('#ecb8ff', f'M{x-w*.5:.1f} {y}Q{x} {y-w*.16:.1f} {x+w*.5:.1f} {y}Q{x} {y+w*.1:.1f} {x-w*.5:.1f} {y}z')
         g = lambda _: y - w*.03
         for u, sw, h, l in ((-.18,.1,.36,-1.5),(.1,.13,.52,1),(.25,.07,.24,2)): shard(x + u*w, g, sw*w, h*w, l, midp)
-    island(112, 74, 30); island(262, 88, 24); island(58, 58, 36); island(300, 48, 30)
+    s.on('isles', (30, 22, 300, 90)); island(112, 74, 30); island(262, 88, 24); island(58, 58, 36); island(300, 48, 30)
+    s.on('land')
     back = ground((0,136),(70,130),(130,137),(180,139),(236,136),(300,129),(360,134)); low = lambda x: back(x) + 3
     for x, w, h, l in ((60,18,58,-6),(84,14,42,5),(104,11,28,-3),(126,8,18,2),(232,9,22,-2),(252,13,38,4),(274,16,56,-5),(296,20,66,6),(20,20,70,4),(340,20,60,-6)): shard(x, low, w, h, l, far)
     s.haze(100, 38, '#dc9cf6'); hill(s, back, s.grad('#b06ae6','#6f3cbc'), '#f0c4ff', S, 1.6)
     s.path(s.grad('#ffd6ff','#9ae9ff','#7b6cf0'), 'M112 158C136 147 226 146 250 156S262 172 214 175S92 170 112 158z'); s.path('#fff2ff', 'M112 158C136 147 226 146 250 156C222 149 142 150 112 158z'); glints(s, r, S, 152, 173, 10, '#ffffff')   # 빛나는 샘
+    s.on('land2')
     mid = ground((0,160),(60,162),(112,168),(180,178),(248,168),(304,161),(360,158))
     for x, w, h, l, p in ((92,13,34,5,midp),(76,20,64,-6,midp),(60,12,30,-6,warm),(24,26,96,-8,midp),(44,14,40,6,warm),(110,8,18,3,warm),(262,12,32,-4,midp),(280,21,72,6,midp),(298,12,34,7,warm),(330,26,92,8,midp),(312,13,38,-5,midp),(246,8,17,-3,warm)): shard(x, mid, w, h, l, p, '#6a37b8')
     hill(s, mid, s.grad('#8a4fd4','#48259a','#2d1670'), '#e2a8ff', S, 1.8)
     near = ground((0,186),(80,190),(180,202),(280,190),(360,184))
     for x, w, h, l, p in ((14,20,46,-6,warm),(34,13,30,4,midp),(128,8,16,-2,midp),(226,9,19,3,warm),(326,14,34,-5,midp),(346,21,50,6,warm)): shard(x, near, w, h, l, p, '#3d1f8a')
-    hill(s, near, s.grad('#5a30ac','#2c1770','#1f0f58'), '#c08cfa', S, 1.8); s.save('wide-crystal')
+    hill(s, near, s.grad('#5a30ac','#2c1770','#1f0f58'), '#c08cfa', S, 1.8); 
+    for i, (a, b, c, d, tip, e) in enumerate(s.shine): s.on(f'gleam{i % 3}', (0, 40, 360, 150)); s.poly('#ffffffcc', a, b, c, d); s.poly('#ffffffcc', e, a, tip)
+    s.save('wide-crystal')
 for draw in (wide_meadow, wide_dunes, wide_glacier, wide_canyon, wide_crystal): draw()

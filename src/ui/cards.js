@@ -1,3 +1,4 @@
+import { SCENERY_BY_GRADE, mountScenery, preloadScenery } from "../presentation/scenery.js";
 import { raidCardForUnit, formatRaidCardTooltip } from "../features/boss-raid.js";
 import { characterSpriteHTML } from "./character-sprites.js";
 import { figureHTML } from "./character-figures.js";
@@ -176,17 +177,24 @@ export function cardTooltipHTML(c, u = null) {
   }
   return formatRaidCardTooltip(html, u);
 }
+const sceneryOf = (c, view) => SCENERY_BY_GRADE[gradeTierClass(c, view).match(/grade-t\d+/)?.[0]] || "meadow";
 /** 전투 밖에서 연 설명: 등급 풍경이 화면을 채우고 캐릭터가 정보 카드 위에 선다. */
 function cardInfoPageHTML(c, u) {
   const view = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }),
     stars = parseFloat(view.rarity || c.grade) || 0,
     row = `<div class="info-stars" role="img" aria-label="${stars}성">${"<i>★</i>".repeat(Math.floor(stars))}${stars % 1 ? '<i class="half">★</i>' : ""}</div>`;
-  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc"></div></div><div class="info-sheet">${cardTooltipHTML(c, u).replace('<div class="card-info-sub">', `${row}$&`)}</div>`;
+  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view" data-scenery="${sceneryOf(c, view)}"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc"></div></div><div class="info-sheet">${cardTooltipHTML(c, u).replace('<div class="card-info-sub">', `${row}$&`)}</div>`;
 }
 function renderCardTooltip(tip, anchor, c, u) {
   const page = state_ui_cards.cardTooltipState.pinned && !anchor.closest("#game");
   tip.classList.toggle("page", page);
-  tip.innerHTML = page ? cardInfoPageHTML(c, u) : cardTooltipHTML(c, u);
+  if (!page) return void (tip.innerHTML = cardTooltipHTML(c, u));
+  const next = document.createElement("template"), old = tip.querySelector(".info-view");
+  next.innerHTML = cardInfoPageHTML(c, u);
+  // 같은 등급이면 풍경은 그대로 흐르고 정보 카드만 바뀐다
+  if (old && old.dataset.scenery === next.content.querySelector(".info-view").dataset.scenery) return tip.querySelector(".info-sheet").replaceWith(next.content.querySelector(".info-sheet"));
+  tip.replaceChildren(next.content);
+  mountScenery(tip.querySelector(".info-view"));
 }
 /** 같은 목록에서 앞뒤 캐릭터로 넘긴다. */
 function stepCardInfo(step) {
@@ -302,7 +310,7 @@ export function hideCardTooltip(clearState = true) {
   let tip = state_ui_cards.cardTooltipState.element;
   if (tip) {
     tip.classList.remove("open", "pinned", "page");
-    tip.innerHTML = "";
+    if (clearState) tip.innerHTML = "";
   }
   if (clearState) {
     state_ui_cards.cardTooltipState.anchor = null;
@@ -356,6 +364,7 @@ export function installCardTooltipInteractions() {
     state_ui_cards.cardTooltipState.startX = e.clientX;
     state_ui_cards.cardTooltipState.startY = e.clientY;
     state_ui_cards.cardTooltipState.longPressFired = false;
+    if (!cardEl.closest("#game")) preloadScenery(SCENERY_BY_GRADE[cardEl.className.match(/grade-t\d+/)?.[0]] || "meadow");   // 길게 누르는 동안 미리 받는다
     state_ui_cards.cardTooltipState.longPressTimer = TimerManager.setTimeout(() => {
       state_ui_cards.cardTooltipState.longPressFired = true;
       state_ui_cards.cardTooltipState.suppressClickUntil = Date.now() + 900;

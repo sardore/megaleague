@@ -1,17 +1,66 @@
 /* ===== 전투 밖 캐릭터 정보 화면 =====
-   등급 풍경(assets/media/wide-*.svg)이 화면을 채우고, 캐릭터는 정보 카드 윗선에 걸쳐 선다.
+   등급 풍경(src/scenery)이 화면을 채우고, 캐릭터는 정보 카드 윗선에 걸쳐 선다.
    세로: 풍경 위 · 카드 아래 / 가로: 캐릭터 왼쪽 · 카드 오른쪽. */
-.info-scene{--view:url(./media/wide-meadow.svg);--ground:#28346c;--mote:#fff}
-.info-scene.grade-t30{--view:url(./media/wide-dunes.svg);--ground:#7b4123;--mote:#fff3c4}
-.info-scene.grade-t35{--view:url(./media/wide-glacier.svg);--ground:#174f94;--mote:#fff}
-.info-scene.grade-t40{--view:url(./media/wide-canyon.svg);--ground:#5c1b3c;--mote:#ffd79a}
-.info-scene.grade-t45{--view:url(./media/wide-crystal.svg);--ground:#1f0f58;--mote:#d9f6ff}
+.info-scene{--ground:#28346c;--sky:#93a9ea;--mote:#fff;--sun:66;--ray:#ffffff}
+.info-scene.grade-t30{--ground:#7b4123;--sky:#ffc65f;--mote:#fff3c4;--sun:68;--ray:#fff6cf}
+.info-scene.grade-t35{--ground:#174f94;--sky:#2478bb;--mote:#fff;--sun:70;--ray:#d8fbff}
+.info-scene.grade-t40{--ground:#5c1b3c;--sky:#ee7468;--mote:#ffd79a;--sun:76;--ray:#ffedb8}
+.info-scene.grade-t45{--ground:#1f0f58;--sky:#3a2193;--mote:#d9f6ff;--sun:66;--ray:#ffd9ff}
 
 .card-info-tooltip.page{--top:43dvh;--fig:min(43vw,20dvh);inset:0;width:auto;max-height:none;padding:0;border-radius:0;box-shadow:none;background:none;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;animation:pageIn .2s ease-out}
 @keyframes pageIn{from{opacity:0}}
 .page .info-scene{position:fixed;inset:0;overflow:hidden;background:var(--ground)}
-.page .info-view{position:absolute;inset:0 0 auto;height:calc(var(--top)*1.42);background:var(--view) 50% 100%/cover;animation:viewIn .7s var(--ui-ease)}
-@keyframes viewIn{from{transform:scale(1.08)}}
+.page .info-view{position:absolute;inset:0 0 auto;height:calc(var(--top)*1.42);overflow:hidden;background:linear-gradient(var(--sky) 30%,var(--ground))}
+
+/* 살아 있는 풍경: 360x240 무대를 화면에 꽉 차게 놓고 층마다 따로 움직인다 */
+.scenery{--w:max(100vw,calc(var(--top)*2.13));position:absolute;left:50%;bottom:0;width:var(--w);aspect-ratio:3/2;transform:translateX(-50%);animation:sceneryIn .45s ease-out}
+@keyframes sceneryIn{from{opacity:0}}
+.scenery > *{position:absolute;display:block;max-width:none}
+.l-clouds{animation:cloudDrift 110s linear infinite}
+.l-clouds.next{margin-left:-100%}
+@keyframes cloudDrift{to{transform:translateX(100%)}}
+.l-halo{animation:haloBreathe 5s ease-in-out infinite alternate}
+@keyframes haloBreathe{from{transform:scale(.9);opacity:.75}to{transform:scale(1.12)}}
+.scenery .rays{left:50%;top:calc(var(--sun)/240*100%);width:120%;margin:-60% 0 0 -60%}
+.rays{aspect-ratio:1;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,transparent 0 9deg,var(--ray) 14deg,transparent 19deg 24deg,var(--ray) 27deg,transparent 30deg 45deg);
+  mask:radial-gradient(#0000 7%,#0006 10%,#0003 26%,#0000 60%);animation:raysTurn 90s linear infinite,raysGlow 6s ease-in-out infinite alternate}
+@keyframes raysTurn{to{rotate:360deg}}
+@keyframes raysGlow{from{opacity:.45}to{opacity:1}}
+.l-stars{animation:twinkle 2.6s ease-in-out calc(var(--n)*-2.6s) infinite alternate}
+@keyframes twinkle{from{opacity:.25}to{opacity:1}}
+.l-glint{animation:glint 1.5s ease-in-out calc(var(--n)*-1.5s) infinite alternate}
+@keyframes glint{from{opacity:.12;transform:scaleX(.72)}to{opacity:1;transform:scaleX(1.12)}}
+.l-grass,.l-palms{transform-origin:50% 88%;animation:sway 3.2s ease-in-out infinite alternate}
+@keyframes sway{from{transform:skewX(-2.6deg)}to{transform:skewX(3.4deg)}}
+.l-palms{animation-duration:4.4s}
+.l-aurora{transform-origin:50% 100%;animation:aurora calc(7s + var(--n)*2.3s) ease-in-out calc(var(--n)*-4s) infinite alternate}
+@keyframes aurora{0%{transform:translateX(-2.6%) skewX(-7deg);opacity:.45}50%{opacity:1}100%{transform:translateX(2.6%) skewX(7deg) scaleY(1.12);opacity:.7}}
+.l-floes,.l-isles{animation:bob 4.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-3.4%)}}
+.l-isles{animation-duration:6s}
+.l-flow{opacity:0;animation:flow 1.8s linear calc(var(--n)*.6s - 1.8s) infinite}
+@keyframes flow{0%,70%,100%{opacity:0}25%,40%{opacity:.85}}
+.l-mist{transform-origin:50% 80%;animation:mist 1.3s ease-in-out infinite alternate}
+@keyframes mist{from{transform:scale(.92)}to{transform:scale(1.1,1.16);opacity:.8}}
+.l-gleam{opacity:0;animation:gleam 5.4s ease-in-out calc(var(--n)*-1.8s) infinite}
+@keyframes gleam{0%,55%,100%{opacity:0}76%{opacity:.85}}
+.fall{left:calc(268/360*100%);top:calc(75/240*100%);width:calc(12.4/360*100%);height:calc(74/240*100%);overflow:hidden}
+.fall b{position:absolute;inset:-50% 0 0;background:linear-gradient(90deg,#fff 0 14%,#0000 14% 34%,#ffc79c 34% 42%,#0000 42% 58%,#fff 58% 74%,#0000 74% 88%,#ffc79c 88% 96%,#0000 96%);
+  mask:repeating-linear-gradient(#000 0 9%,#0002 15% 20%,#000 33.3333%);animation:fall .9s linear infinite}
+@keyframes fall{to{transform:translateY(33.3333%)}}
+/* 구름 그림자가 땅을 훑고 지나간다 */
+.shade{left:0;top:58%;width:100%;height:42%;overflow:hidden}
+.shade::before{content:"";position:absolute;inset:0;width:60%;background:radial-gradient(closest-side,#120a3a59,#0000);animation:shade 26s linear infinite}
+@keyframes shade{from{transform:translateX(-110%)}to{transform:translateX(190%)}}
+.birds{left:0;top:14%;width:13%;fill:#4a3f86a8;animation:birdsFly 38s linear -9s infinite}
+.dunes .birds{fill:#a8622ccc}.canyon .birds{fill:#8f3050cc}
+@keyframes birdsFly{0%{transform:translate(-120%,60%)}50%{transform:translate(380%,-30%)}100%{transform:translate(880%,40%)}}
+.birds g{animation:flap .55s ease-in-out calc(var(--i)*-.2s) infinite alternate}
+@keyframes flap{to{transform:scaleY(-.35)}}
+/* 캐릭터도 숨을 쉰다 */
+.page .card-info-portrait > *{transform-origin:50% 100%;animation:breathe 1.9s ease-in-out infinite alternate}
+@keyframes breathe{from{scale:1.012 .988}to{scale:.992 1.022}}
 
 /* 캐릭터를 감싸는 반원. 바닥은 카드 뒤로 이어진다 */
 .page .info-arc{--r:min(41vw,calc(var(--fig)*1.12));position:absolute;left:50%;top:calc(var(--top) - var(--r));width:calc(var(--r)*2);height:calc(var(--r) + 30px);box-sizing:border-box;transform:translateX(-50%);border:2px solid #ffffffa6;border-bottom:0;border-radius:var(--r) var(--r) 0 0}
@@ -64,7 +113,9 @@
 @media (min-aspect-ratio:1/1){
   .card-info-tooltip.page{--top:87dvh;--fig:min(26vw,46dvh)}
   .card-info-tooltip.page.open{display:flex;flex-direction:column}
-  .page .info-view{inset:0 auto 0 -48%;width:148%;height:100%;background-position:50% 66%}
+  .page .info-view{height:100%}
+  .scenery{--w:max(148vw,150dvh);left:26%;bottom:auto;top:calc((100dvh - var(--w)/1.5)*.66)}
+  .scenery .l-floes{animation:none}
   .page .info-arc{--r:min(22vw,calc(var(--fig)*1.12));left:26%;height:var(--r);mask:linear-gradient(#000 72%,transparent)}
   .page .info-sheet{flex:none;width:min(44vw,600px);min-height:0;margin:auto max(3vw,calc(26vw - 340px)) auto auto;animation-name:pageIn;padding:0 clamp(16px,2vw,30px) 26px;border-radius:26px;box-shadow:0 14px 0 #120a2e40}
   .page .info-sheet::after{display:none}
@@ -85,4 +136,4 @@
   .page .skill-heading b{font-size:19px}
   .page .info-stars{margin-top:8px;font-size:25px}
 }
-@media (prefers-reduced-motion:reduce){.card-info-tooltip.page,.page *{animation:none !important}}
+@media (prefers-reduced-motion:reduce){.card-info-tooltip.page,.page *,.page ::before{animation:none !important}}

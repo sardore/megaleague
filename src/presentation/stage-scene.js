@@ -1,30 +1,44 @@
-// 전투 무대. 노을 진 경기장을 한 번 그려 두고, 배치가 바뀔 때만 다시 그린다.
+// 전투 무대. 노을 진 경기장을 층으로 나눠 한 번 그려 두고, 배치가 바뀔 때만 다시 그린다.
+// 움직이는 것(햇살·구름·깃발·바닥 빛·풀)은 제 층을 CSS 로 옮길 뿐이라 다시 그리지 않는다.
 const TAU = Math.PI * 2;
 const random = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
 const hexOf = n => '#' + n.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => hexOf([1, 3, 5].map(i => parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t));
-let canvas, observer, waiting = 0, painted = '';
+let stage, observer, waiting = 0, painted = '';
 
 export function syncStageScene() {
   const arena = document.querySelector('#game .arena'), enemy = document.getElementById('aiSlots'), ally = document.getElementById('playerSlots');
   if (!arena || !enemy || !ally) return;
-  if (!canvas) {
-    canvas = document.createElement('canvas');
-    canvas.className = 'stage-scene';
-    canvas.setAttribute('aria-hidden', 'true');
+  if (!stage) {
+    stage = document.createElement('div');
+    stage.className = 'stage-scene';
+    stage.setAttribute('aria-hidden', 'true');
+    stage.innerHTML = '<canvas data-layer="sky"></canvas><i class="rays"></i><canvas data-layer="clouds"></canvas><canvas data-layer="front"></canvas><i class="shade"></i><canvas data-layer="beams"></canvas><canvas data-layer="cloth"></canvas><canvas data-layer="grass"></canvas><div class="dust">' + '<i></i>'.repeat(9) + '</div>';
+    setInterval(breatheStage, 66);
     observer = new ResizeObserver(paintStage);
     [arena, enemy, ally].forEach(el => observer.observe(el));
     // 하단 고정 행동창이 차지한 만큼만 아래를 비운다. 고정 여백은 빈 스크롤을 만든다.
     const actions = document.getElementById('actions');
     new ResizeObserver(() => actions.offsetHeight && arena.parentNode.style.setProperty('--actions-h', actions.offsetHeight + 'px')).observe(actions);
   }
-  if (canvas.parentNode !== arena) arena.prepend(canvas);
+  if (stage.parentNode !== arena) arena.prepend(stage);
   // 전장을 고치는 도중에 크기를 재면 배치 계산이 되풀이된다. 다 고친 뒤 화면에 나가기 직전에 한 번만 그린다
   waiting ||= requestAnimationFrame(() => { waiting = 0; paintStage(); });
 }
 
+/** 배경은 느리게 움직여 초당 15번이면 충분하다. 층들을 한 박자에 옮겨, 배경 때문에 화면을 60번씩 합성하지 않게 한다 */
+function breatheStage() {
+  if (document.hidden || !stage.offsetParent) return;
+  const now = performance.now();
+  for (const motion of stage.getAnimations({ subtree: true })) {
+    if (motion.effect.target === stage) continue;   // 지진 같은 전투 연출은 제 속도대로
+    if (motion.playState !== 'paused') motion.pause();
+    motion.currentTime = now;
+  }
+}
+
 function paintStage() {
-  const arena = canvas?.parentNode, enemy = document.getElementById('aiSlots'), ally = document.getElementById('playerSlots');
+  const arena = stage?.parentNode, enemy = document.getElementById('aiSlots'), ally = document.getElementById('playerSlots');
   if (!arena?.clientWidth || !enemy?.offsetHeight) return;
   const box = arena.getBoundingClientRect(), top = enemy.closest('.side').getBoundingClientRect().top - box.top,
     e = enemy.getBoundingClientRect(), bottom = ally.closest('.side').getBoundingClientRect().bottom - box.top,
@@ -32,14 +46,18 @@ function paintStage() {
   const key = [w, h, horizon, Math.round(top), document.body.classList.contains('boss-raid-active')].join();
   if (key === painted || h < 50) return;
   painted = key;
-  canvas.style.top = Math.round(top) + 'px';
-  paint(canvas, w, h, horizon);
+  Object.assign(stage.style, { top: Math.round(top) + 'px', width: w + 'px', height: h + 'px' });
+  paint((name, x, y, width, height) => surface(stage.querySelector(`[data-layer=${name}]`), x, y, width, height), w, h, horizon);
+  const sun = sunAt(w, horizon);
+  for (const [name, value] of [['--sun-x', sun.x + 'px'], ['--sun-y', sun.y + 'px'], ['--ray', P.sun], ['--floor', horizon + 'px'], ['--rays', Math.max(w, horizon * 2) * 1.5 + 'px']]) stage.style.setProperty(name, value);
 }
 
 /** 결과창 MVP 뒤에 까는 같은 경기장 */
 export function paintResultStage(root) {
   const target = root?.querySelector('.mvp-stage');
-  if (target?.parentNode.clientWidth) paint(target, target.parentNode.clientWidth, target.parentNode.clientHeight, Math.round(target.parentNode.clientHeight * .56));
+  if (!target?.parentNode.clientWidth) return;
+  const w = target.parentNode.clientWidth, h = target.parentNode.clientHeight, one = surface(target, 0, 0, w, h);
+  paint(() => one, w, h, Math.round(h * .56));
 }
 
 /* 도형으로 깊이를 만드는 규칙: 해가 경기장 뒤에 있다. 해를 보는 면은 밝고 등진 면은 어둡다.
@@ -48,18 +66,29 @@ const DUSK = { sky: ['#2b2a72', '#574596', '#a65f9f', '#f0908f', '#ffd0a0'], sun
 const BLOOD = { sky: ['#1c0b20', '#4a1230', '#8c1f38', '#d9473f', '#ff9a5c'], sun: '#ffd9a0', haze: '#b13a44', rock: '#4a1730', lit: '#ff7a55', wall: '#5c1f38', deep: '#1f0a1d', floor: ['#9c4048', '#642539', '#331428'], cloth: '#1f0a1d' };
 let P = DUSK;
 
-function paint(target, w, h, horizon) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+/** 화면의 (x, y, 너비, 높이) 자리를 맡는 캔버스. 그리는 쪽은 늘 무대 전체 좌표를 쓴다 */
+function surface(target, x, y, width, height) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.ceil(width), h = Math.ceil(height);
   target.width = w * dpr; target.height = h * dpr;
-  Object.assign(target.style, { width: w + 'px', height: h + 'px' });
+  Object.assign(target.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
   const g = target.getContext('2d');
-  g.scale(dpr, dpr);
+  g.scale(dpr, dpr); g.translate(-x, -y);
+  return g;
+}
+const sunAt = (w, H) => ({ x: w * .5, y: H * .64, R: Math.min(w * .1, H * .13) });
+
+function paint(layer, w, h, H) {
   P = document.body.classList.contains('boss-raid-active') ? BLOOD : DUSK;
-  sky(g, w, horizon);
-  mountains(g, w, horizon);
-  const arches = colosseum(g, w, horizon);
-  floor(g, w, h, horizon, arches);
-  foreground(g, w, h, horizon);
+  sky(layer('sky', 0, 0, w, H), w, H);
+  clouds(layer('clouds', -w * .15, 0, w * 1.3, Math.ceil(H * .62)), w, H);
+  const front = layer('front', 0, 0, w, h);
+  mountains(front, w, H);
+  const { arches, banners } = colosseum(front, w, H);
+  floor(front, w, h, H, arches);
+  foreground(front, w, h, H);
+  beams(layer('beams', 0, H - 2, w, (h - H) * .78), w, h, H, arches.filter(({ x }) => x > w * .12 && x < w * .88), .5);
+  banners(layer('cloth', 0, Math.floor(H * .46), w, Math.ceil(H * .54)));
+  grass(layer('grass', 0, h - Math.ceil((h - H) * .11), w, Math.ceil((h - H) * .11)), w, h, H);
 }
 
 const fill = (g, color, ...points) => { g.fillStyle = color; g.beginPath(); points.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); if (color.length === 7) { g.strokeStyle = color; g.lineWidth = .7; g.lineJoin = 'round'; g.stroke(); } };
@@ -68,14 +97,16 @@ const alpha = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, '0'
 
 function sky(g, w, H) {
   g.fillStyle = ramp(g, 0, 0, 0, H, ...P.sky); g.fillRect(0, 0, w, H);
-  const r = random(11), sx = w * .5, sy = H * .64, R = Math.min(w * .1, H * .13);
+  const { x: sx, y: sy, R } = sunAt(w, H);
   const glow = g.createRadialGradient(sx, sy, R * .6, sx, sy, Math.max(w * .55, H));
   glow.addColorStop(0, alpha(P.sun, .75)); glow.addColorStop(.25, alpha(P.lit, .4)); glow.addColorStop(1, alpha(P.lit, 0));
   g.fillStyle = glow; g.fillRect(0, 0, w, H);
-  // 햇살: 해에서 퍼지는 쐐기
-  for (let i = 0; i < 9; i++) { const a = Math.PI * (1.06 + i * .11 + r() * .03), d = .02 + r() * .035, L = w + H; g.fillStyle = alpha(P.sun, .05 + r() * .04); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + Math.cos(a - d) * L, sy + Math.sin(a - d) * L); g.lineTo(sx + Math.cos(a + d) * L, sy + Math.sin(a + d) * L); g.fill(); }
   g.fillStyle = ramp(g, 0, sy - R, 0, sy + R, '#fffbe6', P.sun, P.lit); g.beginPath(); g.arc(sx, sy, R, 0, TAU); g.fill();
-  // 구름: 납작한 렌즈 두 장. 아래쪽이 노을을 받는다
+}
+
+function clouds(g, w, H) {
+  const r = random(29);
+  // 납작한 렌즈 두 장. 아래쪽이 노을을 받는다
   for (let i = 0; i < 8; i++) {
     const left = i % 2, x = w * (left ? r() * .36 : .64 + r() * .36), y = H * (.16 + i * .055), L = w * (.14 + r() * .16), T = H * (.018 + r() * .016);
     const lens = (dx, dy, l, t, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x - l + dx, y + dy); g.quadraticCurveTo(x - l * .2 + dx, y - t * 2.6 + dy, x + l + dx, y + dy); g.quadraticCurveTo(x + dx, y + t + dy, x - l + dx, y + dy); g.fill(); };
@@ -142,17 +173,29 @@ function colosseum(g, w, H) {
     const y0 = x => H * (.845 + t * .034 - rise(x) * (.05 - t * .019)), tread = H * .013;
     curve(y0, x => y0(x) + tread, mix(P.wall, P.lit, .62 - t * .1)); curve(x => y0(x) + tread, foot, ramp(g, 0, 0, w, 0, mix(P.wall, P.deep, .3 + t * .1), mix(P.wall, P.lit, .16 - t * .03), mix(P.wall, P.deep, .3 + t * .1)));
   }
-  // 드리운 천: 기둥 앞에 걸려 아치를 가리지 않는다. 봉, 주름, 문양 모두 벽 기울기를 따른다
-  const at = Math.max(1, Math.round(n * .12));
-  for (const i of [at, n - at]) {
-    const x = i * bay, b = Math.min(13, (bay / 2 - a * 1.18) / 1.25), d = cope * 1.3, L = (base(x) - wallTop(x)) * .74, s = x < cx ? 1 : -1, on = (u, v) => [x + u * b, wallTop(x + u * b) + d + v * L];
-    const hem = u => 1 + .13 * (1 - Math.abs(u)) + .02 * Math.cos(u * Math.PI * 3);
-    fill(g, alpha(P.deep, .4), ...[[-1, 0], [1, 0], [1, hem(1)], [0, hem(0)], [-1, hem(-1)]].map(([u, v]) => { const q = on(u, v); return [q[0] - s * b * .3, q[1] + H * .012]; }));
-    for (let k = 0; k < 6; k++) { const u0 = -1 + k / 3, u1 = u0 + 1 / 3, t = s > 0 ? (k + .5) / 6 : 1 - (k + .5) / 6, tone = t * .8 + (k % 2 ? .18 : 0); fill(g, tone < .5 ? mix(mix(P.cloth, P.deep, .55), P.cloth, tone * 2) : mix(P.cloth, P.lit, (tone - .5) * .8), on(u0, 0), on(u1, 0), on(u1, hem(u1)), on(u0, hem(u0))); }
-    fill(g, mix(P.sun, P.lit, .4), on(0, .3), on(.5, .5), on(0, .7), on(-.5, .5)); fill(g, mix(P.lit, P.cloth, .35), on(0, .3), on(-s * .5, .5), on(0, .7));
-    patch(x - b * 1.25, x + b * 1.25, d - H * .013, d + H * .007, mix(P.sun, P.lit, .5)); patch(x - b * 1.25, x + b * 1.25, d + H * .007, d + H * .016, mix(P.cloth, P.deep, .6));
+  const banners = g => {
+    // 드리운 천: 기둥 앞에 걸려 아치를 가리지 않는다. 봉, 주름, 문양 모두 벽 기울기를 따른다
+    const at = Math.max(1, Math.round(n * .12));
+    for (const i of [at, n - at]) {
+      const x = i * bay, b = Math.min(13, (bay / 2 - a * 1.18) / 1.25), d = cope * 1.3, L = (base(x) - wallTop(x)) * .74, s = x < cx ? 1 : -1, on = (u, v) => [x + u * b, wallTop(x + u * b) + d + v * L];
+      const hem = u => 1 + .13 * (1 - Math.abs(u)) + .02 * Math.cos(u * Math.PI * 3);
+      fill(g, alpha(P.deep, .4), ...[[-1, 0], [1, 0], [1, hem(1)], [0, hem(0)], [-1, hem(-1)]].map(([u, v]) => { const q = on(u, v); return [q[0] - s * b * .3, q[1] + H * .012]; }));
+      for (let k = 0; k < 6; k++) { const u0 = -1 + k / 3, u1 = u0 + 1 / 3, t = s > 0 ? (k + .5) / 6 : 1 - (k + .5) / 6, tone = t * .8 + (k % 2 ? .18 : 0); fill(g, tone < .5 ? mix(mix(P.cloth, P.deep, .55), P.cloth, tone * 2) : mix(P.cloth, P.lit, (tone - .5) * .8), on(u0, 0), on(u1, 0), on(u1, hem(u1)), on(u0, hem(u0))); }
+      fill(g, mix(P.sun, P.lit, .4), on(0, .3), on(.5, .5), on(0, .7), on(-.5, .5)); fill(g, mix(P.lit, P.cloth, .35), on(0, .3), on(-s * .5, .5), on(0, .7));
+      patch(x - b * 1.25, x + b * 1.25, d - H * .013, d + H * .007, mix(P.sun, P.lit, .5)); patch(x - b * 1.25, x + b * 1.25, d + H * .007, d + H * .016, mix(P.cloth, P.deep, .6));
+    }
+  };
+  return { arches, banners };
+}
+
+/** 아치로 들어온 빛이 앞으로 퍼진다. 바닥에 옅게 깔고, 한 겹 더 얹어 일렁이게 한다 */
+function beams(g, w, h, H, arches, strength) {
+  const cx = w / 2, D = h - H, foot = footing(w, H);
+  for (const { x, a } of arches) {
+    const q = (x - cx) / cx, far = x + q * w * .34, spread = a * 2.5, L = H + D * .74, beam = g.createLinearGradient(0, H, 0, L);
+    beam.addColorStop(0, alpha(P.sun, .34 * strength)); beam.addColorStop(.35, alpha(P.lit, .15 * strength)); beam.addColorStop(1, alpha(P.lit, 0));
+    fill(g, beam, [x - a * .9, foot(x - a)], [x + a * .9, foot(x + a)], [far + spread, L], [far - spread, L]);
   }
-  return arches;
 }
 
 function floor(g, w, h, H, arches) {
@@ -176,12 +219,7 @@ function floor(g, w, h, H, arches) {
   for (const k of [.93, .7, .44, .2]) groove(Array.from({ length: 181 }, (_, i) => on(k, i / 180 * TAU)));
   // 가운데 별 문양: 꼭짓점마다 밝은 면과 그늘 면
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, k = i % 2 ? .1 : .17, p = (kk, aa) => pt(Math.cos(aa) * RU * kk, VC + Math.sin(aa) * RV * kk), c = pt(0, VC); fill(g, alpha(P.sun, .2), c, p(k, a), p(.06, a + TAU / 16)); fill(g, alpha(P.deep, .22), c, p(k, a), p(.06, a - TAU / 16)); }
-  // 아치로 들어온 빛이 앞으로 퍼진다
-  for (const { x, a } of arches) {
-    const q = (x - cx) / cx, far = x + q * w * .34, spread = a * 2.5, L = H + D * .74, beam = g.createLinearGradient(0, H, 0, L);
-    beam.addColorStop(0, alpha(P.sun, .34)); beam.addColorStop(.35, alpha(P.lit, .15)); beam.addColorStop(1, alpha(P.lit, 0));
-    fill(g, beam, [x - a * .9, foot(x - a)], [x + a * .9, foot(x + a)], [far + spread, L], [far - spread, L]);
-  }
+  beams(g, w, h, H, arches, .6);
   // 벽 밑 그늘도 벽을 따라 휜다
   for (let i = 1; i <= 30; i++) { g.fillStyle = alpha(P.deep, .02); g.beginPath(); for (let x = 0; x <= w + 6; x += 6) g[x ? 'lineTo' : 'moveTo'](x, foot(x) + D * .05 * i / 30); g.lineTo(w + 6, H - 9); g.lineTo(0, H - 9); g.fill(); }
   g.restore();
@@ -214,8 +252,12 @@ function foreground(g, w, h, H) {
   column(w * .015, H + D * .2, u * .55, u * 2.6, 1); column(w * .985, H + D * .17, u * .5, u * 1.7, -1);
   boulder(w * .035, H + D * .32, u * .6, 1); boulder(w * .985, H + D * .47, u * .8, -1);
   column(w * .99, H + D * .8, u * .95, u * 3.6, -1); boulder(w * .02, H + D * .72, u * 1.15, 1); boulder(w * .075, H + D * .765, u * .5, 1);
-  // 맨 앞 풀섶: 어두운 잎과 노을을 받은 잎끝
-  for (const s of [1, -1]) for (let i = 0; i < 26; i++) { const x = s > 0 ? r() ** 1.5 * w * .3 : w - r() ** 1.5 * w * .3, L = D * (.035 + r() * .06) * (1 - Math.abs(s > 0 ? x : w - x) / (w * .42)), b = 2 + r() * 2.5, bend = (r() - .3) * L * .7 * s; fill(g, mix(P.deep, P.rock, r() * .4), [x - b, h], [x + b, h], [x + bend, h - L]); if (i % 3 === 0) fill(g, alpha(P.lit, .55), [x + b * .5 + bend * .5, h - L * .5], [x + bend, h - L], [x + bend * .55, h - L * .48]); }
   const edge = g.createRadialGradient(w / 2, h * .5, Math.min(w, h) * .45, w / 2, h * .5, Math.max(w, h) * .8); edge.addColorStop(0, alpha(P.deep, 0)); edge.addColorStop(1, alpha(P.deep, .5)); g.fillStyle = edge; g.fillRect(0, 0, w, h);
   g.restore();
+}
+
+function grass(g, w, h, H) {
+  const D = h - H, r = random(41);
+  // 맨 앞 풀섶: 어두운 잎과 노을을 받은 잎끝
+  for (const s of [1, -1]) for (let i = 0; i < 26; i++) { const x = s > 0 ? r() ** 1.5 * w * .3 : w - r() ** 1.5 * w * .3, L = D * (.035 + r() * .06) * (1 - Math.abs(s > 0 ? x : w - x) / (w * .42)), b = 2 + r() * 2.5, bend = (r() - .3) * L * .7 * s; fill(g, mix(P.deep, P.rock, r() * .4), [x - b, h], [x + b, h], [x + bend, h - L]); if (i % 3 === 0) fill(g, alpha(P.lit, .55), [x + b * .5 + bend * .5, h - L * .5], [x + bend, h - L], [x + bend * .55, h - L * .48]); }
 }
