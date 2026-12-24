@@ -162,49 +162,31 @@ export function createLake(canvas) {
       const base = Array.from({ length: 7 }, (_, i) => pt(i, 0, 1)), high = Array.from({ length: 7 }, (_, i) => pt(i, top * flip * (.75 + hash(i, b.s) * .4), .56));
       const face = (pts, c, n) => { g.fillStyle = css(lit(c, l, n), alpha); g.beginPath(); pts.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.fill(); };
       const order = [...Array(7).keys()].sort((a, c) => base[a][2] + base[(a + 1) % 7][2] - base[c][2] - base[(c + 1) % 7][2]);
-      for (const i of order) { const j = (i + 1) % 7, a = (i + .5) / 7 * TAU + b.s; face([base[i], base[j], high[j], high[i]], "#6d7bb0", .74 + .3 * Math.cos(a - .9)); }
+      for (const i of order) { const j = (i + 1) % 7, a = (i + .5) / 7 * TAU + b.s; face([base[i], base[j], high[j], high[i]], "#6d7bb0", .62 + .42 * Math.cos(a - .9)); }
       face(high, "#a7b6e6", 1.05);
     }
   }
-  const ROWS = [-1.1, -.25, .55, 1.2, 1.82, 2.32], COLS = 7, CHIPS = 6;
+  const ROWS = [-1.1, -.25, .55, 1.2, 1.82, 2.32], COLS = 7;
   function drawLedge(l) {   // 던지는 자리의 너럭바위. 산처럼 면이 나뉘고 카메라 발밑까지 이어진다
     const near = cam.z + .34; if (near > 2.2) return;
     const at = (i, j) => { const u = i / COLS * 2 - 1, flat = Math.exp(-((u * 1.6) ** 2) - ((ROWS[j] - 1.75) * 1.6) ** 2), wide = [2.05, 1.95, 1.8, 1.66, 1.42, 1.02][j]; return [u * wide + (hash(i, j + 50) - .5) * .2, .3 + (hash(i + 9, j) - .5) * .15 * (1 - flat) - Math.abs(u) ** 5 * .1, Math.max(near, ROWS[j] + (hash(j, i + 3) - .5) * .26 - (j === 5 ? u * u * .3 : 0))]; };
     const face = (pts, c, a = 1) => { g.fillStyle = g.strokeStyle = css(c, a); g.lineWidth = .7; g.lineJoin = "round"; g.beginPath(); pts.forEach(q => { const [x, y] = P(...q); g.lineTo(x, y); }); g.closePath(); g.fill(); g.stroke(); };
     const rim = [...ROWS.keys()].map(j => at(0, j)).concat(Array.from({ length: COLS - 1 }, (_, i) => at(i + 1, 5)), [...ROWS.keys()].reverse().map(j => at(COLS, j))), foot = ([x, , z], q = .16, y = -.02) => [x + Math.sign(x) * q * Math.min(1, Math.abs(x)), y, z + (z > 1.7 ? q * .7 : 0)];
     face(rim.map(q => foot(q, .3)), mix(bytes(air.light.sky[0]), "#081a44", .72), .5);   // 물에 잠긴 발치
-    // 옆면은 켜켜이 쌓인 층이다
-    for (const [y0, y1, q0, q1, n] of [[-.02, .1, .16, .12, .6], [.1, .19, .12, .05, .82], [.19, .4, .05, 0, .7]]) for (let i = 0; i < rim.length - 1; i++) {
-      const ring = (q, y, out) => y > .3 ? q : foot(q, out + (hash(i, y0 * 50) - .5) * .02, y); face([ring(rim[i], y1, q1), ring(rim[i + 1], y1, q1), ring(rim[i + 1], y0, q0), ring(rim[i], y0, q0)], lit("#5a67a6", l, n + hash(i, 61) * .16));
-    }
-    // 윗면: 면의 경계는 은은하게만 남기고, 해를 받는 쪽에서 발밑으로 갈수록 가라앉는다
+    for (let i = 0; i < rim.length - 1; i++) face([rim[i], rim[i + 1], foot(rim[i + 1]), foot(rim[i])], lit("#46528c", l, .75 + hash(i, 61) * .3));
     for (let j = ROWS.length - 2; j >= 0; j--) for (let i = 0; i < COLS; i++) {
       const a = at(i, j), b = at(i + 1, j), c = at(i + 1, j + 1), d = at(i, j + 1);
-      for (const [q, w, e] of (i + j) % 2 ? [[a, b, c], [a, c, d]] : [[a, b, d], [b, c, d]]) {
+      for (const [q, w, e, id] of (i + j) % 2 ? [[a, b, c, 0], [a, c, d, 1]] : [[a, b, d, 0], [b, c, d, 1]]) {
         const ux = w[0] - q[0], uy = w[1] - q[1], uz = w[2] - q[2], vx = e[0] - q[0], vy = e[1] - q[1], vz = e[2] - q[2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, n = Math.hypot(nx, ny, nz) || 1, up = Math.sign(ny) || 1;
-        face([q, w, e], lit("#8c9ad0", l, .93 + clamp((nx * up / n) * -1.25 + (nz * up / n) * .8, -.3, .3) * .2 + (q[2] + w[2] + e[2]) / 3 * .035));
+        const shade = .9 + (nx * up / n) * -1.25 + (nz * up / n) * .8, moss = Math.abs(i + .5 - COLS / 2) > 1.6 && hash(i * 3 + id, j + 70) > .52;
+        face([q, w, e], lit(moss ? "#5f9d6a" : "#8f9dd2", l, clamp(shade, .7, 1.16)));
       }
     }
-    // 물가 모서리는 곧은 선이 아니라 자잘하게 떨어져 나간 자리가 이어진다
-    const lip = []; for (let i = 0; i < COLS; i++) for (let c = 0; c < CHIPS; c++) { const a = at(i, 5), b = at(i + 1, 5), t = c / CHIPS, q = Math.sin(t * Math.PI); lip.push([lerp(a[0], b[0], t + (c ? (hash(i, c + 30) - .5) * .1 : 0)), lerp(a[1], b[1], t), lerp(a[2], b[2], t) + q * .05 + (c ? (hash(c, i + 40) - .5) * .07 : 0)]); }
-    lip.push(at(COLS, 5)); face([...lip, ...[...lip].reverse().map(([x, y, z]) => [x * .985, y, z - .12])], lit("#93a1d8", l, 1.05));
-    const flat = (x, z, y = .305) => P(x, y, Math.max(near, z)), speck = (x, z, r, c, al) => { const [sx, sy, q] = flat(x, z), w = r * q; g.fillStyle = css(c, al); g.beginPath(); g.ellipse(sx, sy, w, w * clamp((cam.y - .3) / Math.max(.6, z - cam.z), .2, .8), 0, 0, TAU); g.fill(); };
-    for (let i = 0; i < 70; i++) { const z = near + .1 + hash(i, 90) * (2.1 - near), x = (hash(i, 91) - .5) * 2.9; speck(x, z, .006 + hash(i, 92) * .016, lit(i % 3 ? "#6572b0" : "#c9d3fb", l), .34); }   // 돌결
-    for (let i = 0; i < 5; i++) {   // 갈라진 틈: 어두운 골 옆에 빛 받는 모서리
-      const side = i % 2 ? 1 : -1, x0 = side * (1.5 - i * .1), z0 = .35 + i * .36, path = d => Array.from({ length: 8 }, (_, q) => { const u = q / 7; return flat(x0 - side * u * (.55 + hash(i, 95) * .5), z0 + (hash(i, q + 96) - .5) * .13 + u * (hash(i, 97) - .5) * .5 + d); });
-      for (const [d, c, w, al] of [[-.012, "#d3dcff", .008, .55], [0, "#3c4785", .011, .8]]) { const pts = path(d); for (let q = 0; q < 7; q++) { g.strokeStyle = css(lit(c, l), al); g.lineCap = "round"; g.lineWidth = Math.max(.6, w * P(x0, .3, z0)[2] * (1 - q / 8)); g.beginPath(); g.moveTo(...pts[q]); g.lineTo(...pts[q + 1]); g.stroke(); } }
-    }
-    g.strokeStyle = css(lit("#d5deff", l), .75); g.lineWidth = 1.3 * k; g.lineJoin = "round"; g.beginPath(); lip.forEach(q => g.lineTo(...P(...q).slice(0, 2))); g.stroke();
+    g.strokeStyle = css(lit("#d5deff", l), .75); g.lineWidth = 1.3 * k; g.beginPath(); for (let i = 0; i <= COLS; i++) { const [x, y] = P(...at(i, 5)); g.lineTo(x, y); } g.stroke();
     g.lineCap = "round";
-    for (let i = 0; i < 26; i++) {   // 가장자리를 덮은 이끼. 낮은 덩이가 겹겹이 부풀어 있다
-      const side = i % 2 ? 1 : -1, j = hash(i, 71) * 4.6, [ex, , ez] = at(side > 0 ? COLS : 0, Math.floor(j)), [fx, , fz] = at(side > 0 ? COLS : 0, Math.min(5, Math.floor(j) + 1)), t = j % 1, z = lerp(ez, fz, t), x = lerp(ex, fx, t) - side * hash(i, 72) * .26, r = .06 + hash(i, 73) * .1; if (z < near + .4) continue;
-      const [sx, sy, q] = P(x, .31, z), lump = (dx, dy, m, high, c) => { loop(Array.from({ length: 11 }, (_, n) => { const t = n / 11 * TAU, e = r * q * m * (.84 + hash(i * 7 + n, m * 10) * .32); return [sx + dx * r * q + Math.cos(t) * e, sy + dy * r * q + Math.sin(t) * e * high]; })); g.fillStyle = css(lit(c, l)); g.fill(); };
-      lump(.06, .1, 1.12, .4, "#33695c"); lump(0, 0, 1, .4, "#457f5b"); lump(-.12, -.08, .72, .36, "#5d9e66");
-      for (let n = 0; n < 6; n++) lump((hash(i, n + 74) - .6) * 1.2, (hash(n, i + 74) - .75) * .42, .13 + hash(n, i) * .1, .6, n % 2 ? "#8cc678" : "#74b26d");
-    }
     for (let i = 0; i < 46; i++) {   // 바위틈의 풀. 바람에 기운다
-      const side = i % 2 ? 1 : -1, j = 1 + Math.floor(hash(i, 80) * 4), u = side > 0 ? COLS : 0, [bx, by, bz] = at(u, j), x = bx - side * hash(i, 81) * .24, h = .12 + hash(i, 82) * .2, lean = (hash(i, 83) - .5) * .5 + Math.sin(state.t * 1.4 + bx * 2 + i * .2) * .12; if (bz <= near + .4) continue;
-      const [x0, y0, q] = P(x, by - .02, bz + hash(i, 84) * .3), w = Math.max(.7, .011 * q), tx = x0 + lean * h * q, ty = y0 - h * q, mx = x0 + lean * h * q * .2, my = y0 - h * q * .7; g.fillStyle = css(lit(i % 3 ? "#4f9a5c" : "#9fd977", l)); g.beginPath(); g.moveTo(x0, y0 + w); g.quadraticCurveTo(mx - w * 1.7, my, tx, ty); g.quadraticCurveTo(mx + w * 1.7, my, x0, y0 + w); g.fill();
+      const side = i % 2 ? 1 : -1, j = 1 + Math.floor(hash(i, 80) * 4), u = side > 0 ? COLS : 0, [bx, by, bz] = at(u, j), x = bx - side * hash(i, 81) * .24, h = .12 + hash(i, 82) * .2, lean = (hash(i, 83) - .5) * .5 + Math.sin(state.t * 1.4 + bx * 2 + i * .2) * .12; if (bz <= near + .1) continue;
+      const [x0, y0, s] = P(x, by - .02, bz + hash(i, 84) * .3); g.strokeStyle = css(lit(i % 3 ? "#4f9a5c" : "#9fd977", l)); g.lineWidth = Math.max(1, .016 * s); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + lean * h * s * .2, y0 - h * s * .7, x0 + lean * h * s, y0 - h * s); g.stroke();
     }
     for (const s of state.stones) if (s.dry) { const [x, y, z] = P(s.x, .315, s.z), a = clamp(1 - (s.y - .3) * 1.4); g.fillStyle = `rgba(20,24,70,${.34 * a})`; g.beginPath(); g.ellipse(x, y, s.r * z * 1.12, s.r * z * .34, 0, 0, TAU); g.fill(); }
   }
