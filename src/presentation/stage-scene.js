@@ -62,7 +62,7 @@ export function paintResultStage(root) {
 
 /* 도형으로 깊이를 만드는 규칙: 해가 경기장 뒤에 있다. 해를 보는 면은 밝고 등진 면은 어둡다.
    멀수록 안개색에 섞이고, 두께가 있는 것은 윗면과 옆면을 따로 칠한다. */
-const DUSK = { sky: ['#2b2a72', '#574596', '#a65f9f', '#f0908f', '#ffd0a0'], sun: '#fff0c8', haze: '#eb9a9c', rock: '#5d3f82', lit: '#ffb68f', wall: '#6b4a8c', deep: '#2f2359', floor: ['#c48a9d', '#8a5c90', '#4b3674'], cloth: '#e0566f' };
+const DUSK = { sky: ['#34407f', '#7a5a96', '#cf7488', '#f79f7c', '#ffd79c'], sun: '#fff0c8', haze: '#f3a585', rock: '#84506f', lit: '#ffc795', wall: '#a3626a', deep: '#4a2944', floor: ['#eab183', '#c07d6c', '#6e4358'], cloth: '#d8455f' };
 const BLOOD = { sky: ['#1c0b20', '#4a1230', '#8c1f38', '#d9473f', '#ff9a5c'], sun: '#ffd9a0', haze: '#b13a44', rock: '#4a1730', lit: '#ff7a55', wall: '#5c1f38', deep: '#1f0a1d', floor: ['#9c4048', '#642539', '#331428'], cloth: '#1f0a1d' };
 let P = DUSK;
 

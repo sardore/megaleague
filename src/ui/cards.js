@@ -119,6 +119,7 @@ function cardInfoPageHTML(c, u) {
 function renderCardTooltip(tip, anchor, c, u) {
   const page = state_ui_cards.cardTooltipState.pinned && !anchor.closest("#game");
   tip.classList.toggle("page", page);
+  tip.dataset.land = sceneryOf(c, state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }));   // 판은 그 캐릭터가 사는 땅이다
   if (!page) return void (tip.innerHTML = cardTooltipHTML(c, u));
   const next = document.createElement("template"), old = tip.querySelector(".info-view");
   next.innerHTML = cardInfoPageHTML(c, u);

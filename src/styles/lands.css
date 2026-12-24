@@ -1,0 +1,57 @@
+/* ===== 장소의 색과 땅 =====
+   판·글·탭·창은 제가 놓인 장소(data-land)의 색상 --h 와 진하기 --c 만 따른다. 색을 따로 적는 화면은 없다.
+   판은 색칠한 상자가 아니라 그 장소의 땅이다. grain = 단면 무늬, ridge = 윗선의 능선 (tools/build-land-art.py). */
+:root{--h:12;--c:.62;--grain:url(./media/lands/grain-block.svg);--ridge:url(./media/lands/ridge-block.svg);--span:390px}
+.char-tile{--h:268;--c:.95}
+[data-land=meadow]{--h:268;--c:.95;--grain:url(./media/lands/grain-meadow.svg);--ridge:url(./media/lands/ridge-meadow.svg);--hills:url(./media/lands/hills-meadow.svg)}
+.char-tile.grade-t30{--h:58;--c:.85}
+[data-land=dunes]{--h:58;--c:.85;--grain:url(./media/lands/grain-dunes.svg);--ridge:url(./media/lands/ridge-dunes.svg);--hills:url(./media/lands/hills-dunes.svg)}
+.char-tile.grade-t35{--h:248;--c:1}
+[data-land=glacier]{--h:248;--c:1;--grain:url(./media/lands/grain-glacier.svg);--ridge:url(./media/lands/ridge-glacier.svg);--hills:url(./media/lands/hills-glacier.svg)}
+.char-tile.grade-t40{--h:10;--c:1.1}
+[data-land=canyon]{--h:10;--c:1.1;--grain:url(./media/lands/grain-canyon.svg);--ridge:url(./media/lands/ridge-canyon.svg);--hills:url(./media/lands/hills-canyon.svg)}
+.char-tile.grade-t45{--h:296;--c:1.45}
+[data-land=crystal],.modalbox:has(.invader-selector){--h:296;--c:1.45;--grain:url(./media/lands/grain-crystal.svg);--ridge:url(./media/lands/ridge-crystal.svg);--hills:url(./media/lands/hills-crystal.svg)}
+[data-land=water]{--h:240;--c:.85;--grain:url(./media/lands/grain-water.svg);--ridge:url(./media/lands/ridge-water.svg)}
+[data-land=shore]{--h:268;--c:.8;--grain:url(./media/lands/grain-facet.svg);--ridge:url(./media/lands/ridge-facet.svg)}
+[data-land=turf]{--h:158;--c:.95;--grain:url(./media/lands/grain-turf.svg);--ridge:url(./media/lands/ridge-turf.svg)}
+[data-land=arena]{--h:12;--c:.62;--grain:url(./media/lands/grain-block.svg);--ridge:url(./media/lands/ridge-block.svg)}
+[data-land=league]{--h:266;--c:1.1}
+[data-land=online]{--h:254;--c:1.2;--grain:url(./media/lands/grain-cloud.svg);--ridge:url(./media/lands/ridge-cloud.svg)}
+[data-land=boss]{--h:14;--c:1;--grain:url(./media/lands/grain-gear.svg);--ridge:url(./media/lands/ridge-gear.svg)}
+[data-land=cave]{--h:168;--c:.75;--grain:url(./media/lands/grain-canyon.svg);--ridge:url(./media/lands/ridge-cave.svg)}
+:root,[data-land],.char-tile,.modalbox{
+  --s0:oklch(.21 calc(.06*var(--c)) var(--h));--s1:oklch(.31 calc(.09*var(--c)) var(--h));--s2:oklch(.395 calc(.108*var(--c)) var(--h));--s3:oklch(.48 calc(.118*var(--c)) var(--h));--s4:oklch(.57 calc(.12*var(--c)) var(--h));
+  --t1:oklch(.94 .03 var(--h));--t2:oklch(.85 .05 var(--h));--t3:oklch(.74 .075 var(--h));
+}
+@media (min-width:900px){:root{--span:585px}}
+
+/* 땅으로 된 판 */
+:is(.tabs,.trade,.draw-dock,.draw-sheet,.page .info-sheet,.modalbox,.card-info-tooltip:not(.page)){background:var(--grain) 50% 0/var(--span) auto,linear-gradient(var(--s2),var(--s1) 260px)}
+#game #actions{background:var(--grain) 50% 0/var(--span) auto,linear-gradient(#ffffff1c,#0000 130px),var(--s1) !important;box-shadow:inset 0 2px 0 #ffffff40,0 -3px 0 var(--s0) !important}
+/* 판의 윗선은 능선이다. 멀리 선 것이라 위로 갈수록 옅다 */
+:is(.draw-sheet,.page .info-sheet){isolation:isolate}
+:is(.tabs,.draw-sheet,.page .info-sheet,.roster)::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:calc(100% - 1px);height:var(--rise,30px);background:linear-gradient(var(--s4),var(--s2) 85%);mask:var(--ridge) 50% 100%/calc(var(--rise,30px)*13) 100% repeat-x;pointer-events:none}
+
+/* 가로 화면: 왼쪽 기둥과 정보 판은 옆에서 본 벼랑이다 */
+@media (min-aspect-ratio:1/1){
+  :is(.tabs,.page .info-sheet)::before{--rise:auto;top:0;bottom:0;width:15px;background:var(--s2);mask:url(./media/lands/wall.svg) 0 0/100% 390px repeat-y}
+  .tabs.tabs.tabs::before{left:calc(100% - 1px);right:auto}
+  .page .info-sheet::before{left:auto;right:calc(100% - 1px);transform:scaleX(-1)}
+}
+
+/* 누르는 것: 위는 빛을 받고 아래는 두께가 보인다. 큰 단추의 색상만 --b 로 바꾼다 */
+:is(.trade-buy,.draw-buttons .again,.primary,.launch-row button,#game #actions #actionButtons button[data-command=gather]):not(:disabled){
+  --b:29;border:0 !important;color:#fff !important;text-shadow:0 1px 1px oklch(.4 .14 var(--b)/.7) !important;
+  background:linear-gradient(oklch(.725 .165 var(--b)),oklch(.635 .195 var(--b)) 60%,oklch(.6 .195 var(--b))) !important;box-shadow:inset 0 2px 0 oklch(.87 .09 var(--b)),inset 0 -4px 0 oklch(.49 .17 var(--b)),0 3px 0 #0000004d !important}
+:is(#game #actions #actionButtons button[data-command=gather],.launch-row #randomDeck):not(:disabled){--b:264}
+.boss-select-shell.zombie .primary:not(:disabled){--b:156}
+.invader-selector-actions .primary:not(:disabled){--b:350}
+:is(.trade > button,.draw-buttons button,.online-entry-actions button,.boss-mode-buttons button,.deck-actions button,.launch-row button,.modalbox .choice-list button,#closeModal,.boss-kind-switch button,.invader-selector button:not(.primary)){background:linear-gradient(var(--s4),var(--s3));color:#fff;border:0;box-shadow:inset 0 1.5px 0 #ffffff42,inset 0 -3px 0 #00000038,0 3px 0 #0000004d}
+:is(.trade-buy,.draw-buttons .again,.primary,.launch-row button):disabled{background:#00000040 !important;box-shadow:inset 0 2px 0 #00000038 !important;color:var(--t2);opacity:1}
+/* 파인 자리: 검색 칸, 빈 자리, 막대 */
+:is(#setup .pool-tools input,#setup select,.settings input:not(.switch),.draw-count,.pity i,.modalbox input:not([type=checkbox]),.modalbox select){background:#0000004d;box-shadow:inset 0 2px 0 #00000040,0 1px 0 #ffffff1f;border:0;color:#fff}
+#setup select option{background:var(--s1)}
+/* 편성 명단: 넓은 화면에서는 설정 판의 윗자리, 폰에서는 바닥에 붙은 잔디 */
+@media (min-width:901px){.roster::before{display:none}}
+@media (max-width:900px){.roster{background:linear-gradient(#ffffff26,#0000 60px),repeating-linear-gradient(90deg,#ffffff0f 0 48px,#0000 48px 96px),var(--s1)}}

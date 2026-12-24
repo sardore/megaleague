@@ -1,51 +1,58 @@
 /* Tournament lobby */
 .app:has(#setup.active) {max-width:1480px}
-#setup {--line:#54438a;--mint:#5fe3c0;--panel:#231a45;--ink:#17102e}
-body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);background-attachment:fixed}
+/* 관중석 아래로 펼쳐진 잔디. 스크롤해도 제자리에 있고 카드가 그 위를 지나간다 */
+#setup {--stand:152px;--seats:url(./media/lands/stadium.svg);--line:var(--s3);--mint:#ffe27a;--ink:var(--s0);position:relative}
+#setup::before {content:"";position:fixed;z-index:-1;inset:0;background:radial-gradient(closest-side,#141b45c4,#141b4500) 50% 0/190px 66px no-repeat,var(--seats) 50% 0/100% var(--stand) no-repeat,url(./media/lands/pitch.svg) 0 calc(var(--stand) - 1px)/100% calc(100% - var(--stand) + 1px) no-repeat,var(--s1)}
 .league-wordmark {position:absolute;top:50%;left:5%;transform:translateY(-50%) skew(-10deg)}
 .league-wordmark span {font:900 clamp(11px,1.2vw,18px)/1 system-ui;letter-spacing:.38em;color:#ffe18d;display:flex;align-items:center;gap:10px}
 .league-wordmark span:before {content:"";width:23px;height:1em;background:repeating-linear-gradient(105deg,#ffbc4a 0 4px,transparent 4px 8px)}
 .league-wordmark h1 {margin:6px 0 0;font-size:clamp(48px,6.2vw,92px);line-height:1.12;letter-spacing:-.075em;font-weight:1000;color:#fff;text-shadow:0 3px #87b8f5,0 7px #203878,0 10px 16px #040a22}
 #setup .league-select-shell {margin:0 0 12px}
-#setup #leagueChooser {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#setup #leagueChooser {display:grid;grid-template-columns:repeat(5,minmax(0,150px));justify-content:center;gap:7px}
 #setup #leagueChooser .league-banner {
-  min-width:0;min-height:0;height:76px;display:flex;flex-direction:row;gap:10px;
-  align-items:center;justify-content:center;padding:5px;border-radius:14px;box-shadow:none;
-  background:#2b2152;border:0;
+  min-width:0;min-height:0;height:104px;display:flex;flex-direction:column;gap:5px;
+  position:relative;isolation:isolate;align-items:center;justify-content:center;padding:8px 5px 20px;border:0;border-radius:0;box-shadow:none;overflow:visible;
+  --flag:polygon(0 0,100% 0,100% calc(100% - 15px),50% 100%,0 calc(100% - 15px));clip-path:var(--flag);background:var(--s4);transition:height .22s cubic-bezier(.3,1.5,.5,1);
 }
+@media (min-width:600px) {#setup {--stand:184px;--seats:url(./media/lands/stadium-wide.svg)}}
+/* 봉에 걸린 삼각 깃발. 테두리는 깃발 모양을 그대로 따라간다 */
+#setup #leagueChooser {position:relative;align-items:start}
+#setup #leagueChooser::before {content:"";position:absolute;z-index:1;left:-5px;right:-5px;top:-5px;height:8px;border-radius:9px;background:linear-gradient(#ffe9ae,#e0a044 45%,#8a5420);box-shadow:0 3px 0 #0003}
+#setup #leagueChooser .league-banner::before {content:"";position:absolute;z-index:-1;inset:0 2.5px 3.5px;clip-path:var(--flag);background:linear-gradient(#0005,#0000 11px),linear-gradient(90deg,#ffffff14,#0000 22% 78%,#0002),linear-gradient(var(--s2),var(--s1))}
 #setup #leagueChooser .league-banner::after,#setup #leagueChooser :is(.league-banner-rule,.league-mark,.league-banner-slots),#setup #leagueChooser .league-banner-name::after {display:none}
 #setup #leagueChooser .league-crest {width:42px;height:42px}
 #setup #leagueChooser .league-banner-name {align-self:center;color:#e5ecff;font-size:clamp(14px,1.5vw,21px);letter-spacing:-.03em}
 #setup #leagueChooser .league-banner.active {
-  background:color-mix(in srgb,var(--league-accent) 62%,#2b2152);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--league-accent) 70%,#fff);
+  height:116px;background:color-mix(in srgb,var(--league-accent) 40%,#fff);box-shadow:none;
 }
+#setup #leagueChooser .league-banner.active::before {background:linear-gradient(#0004,#0000 11px),linear-gradient(90deg,#fff3,#0000 24% 76%,#0002),linear-gradient(color-mix(in oklab,var(--league-accent) 82%,#fff),color-mix(in oklab,var(--league-accent) 72%,#000))}
 #setup #leagueChooser .active .league-banner-name {color:#fff}
-#setup .panel {min-width:0;border-radius:20px;background:#231a45;border:0}
-#setup .panel h2,.roster-title {font-size:18px;letter-spacing:-.035em;color:#f4f7ff;font-weight:850;display:flex;align-items:center;gap:9px;margin:0 0 10px}
-#setup .panel h2:before,.roster-title:before {content:"";display:block;width:4px;height:17px;border-radius:2px;background:#8f7bff}
-#setup #deckHelp {font-size:13px;color:#b9abde;line-height:1.55;margin:4px 0 12px;word-break:keep-all}
+#setup .panel {min-width:0;border-radius:20px;background:none;border:0}
+#setup .settings {background:linear-gradient(#ffffff1c,#0000 130px),color-mix(in srgb,var(--s1) 94%,transparent);box-shadow:inset 0 2px 0 #ffffff33,0 5px 0 var(--s0)}
+#setup .panel h2,.roster-title {font-size:18px;letter-spacing:-.035em;color:#fff;font-weight:850;text-shadow:0 1px 3px var(--s0);display:flex;align-items:center;gap:9px;margin:0 0 10px}
+#setup .panel h2:before,.roster-title:before {content:"";display:block;width:4px;height:17px;border-radius:2px;background:#ffcd68}
+#setup #deckHelp {font-size:13px;color:var(--t1);text-shadow:0 1px 2px var(--s0);line-height:1.55;margin:4px 0 12px;word-break:keep-all}
 .pool-tools {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:13px}
 #setup :is(.pool-tools input,select,.settings input:not(.switch)) {min-width:0;min-height:38px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:6px 10px;font-size:14px}
 #setup #deckCards>[data-filtered] {display:none!important}
 #setup #deckCards {gap:10px 9px;grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}
 #setup #deckCards .char-tile {border-radius:12px!important;transition:transform .14s,opacity .14s}
 #setup .settings {align-self:start}
-.roster {padding-bottom:16px;border-bottom:2px solid #3a2d68;margin-bottom:16px}
+.roster {padding-bottom:16px;border-bottom:2px solid var(--s2);margin-bottom:16px}
 .roster-title:before {background:#ffcd68}
+#setup .deck-count {color:var(--mint)}
 #rosterCount {margin-left:auto;color:var(--mint);font-variant-numeric:tabular-nums}
 #lineup {display:grid;grid-template-columns:repeat(var(--capacity,4),minmax(0,1fr));gap:6px}
-#lineup>* {height:77px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:0;background:#17102e;border-radius:12px}
-#lineup>span {color:#6b5aa6;border:0;font-size:24px}
-#lineup>button {border:0;background:#4a3a80}
+#lineup>* {height:77px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative;padding:0;border-radius:14px}
+#lineup>span {color:#ffffff8c;border:2px dashed #ffffff66;font-size:24px}
+#lineup>button {border:0;background:linear-gradient(var(--s4),var(--s3));box-shadow:inset 0 1.5px 0 #ffffff42,0 3px 0 #0000004d}
 #lineup button::after {content:"×";position:absolute;right:3px;top:0;color:#dafbff;font-size:14px}
 #lineup .char-emoji,#lineup .character-sprite {float:none;margin:0;width:100%;min-height:0!important;height:52px!important;font-size:52px!important}
 #lineup b {font-size:11px;max-width:96%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .launch-row {display:grid;grid-template-columns:1fr 1.35fr;gap:7px;margin-top:10px}
 .launch-row button {min-height:48px;font-weight:850}
-#setup #randomDeck {background:#3f63e8;border:4px solid #6d8bff;border-radius:18px;color:#fff}
-#setup #startBtn {font-size:16px;letter-spacing:.01em;background:#4a3a80;border:4px solid #5d4c98;border-radius:18px;color:#fff;box-shadow:none}
-#setup #startBtn:enabled {background:#e8584c;border-color:#ff8a78;color:#fff;box-shadow:none}
+.launch-row button {border-radius:18px}
+#setup #startBtn {font-size:16px;letter-spacing:.01em}
 #setup #startBtn::after {content:"";display:inline-block;border:6px solid transparent;border-left:8px solid currentColor;margin-left:10px}
 @media(min-width:901px) {
   #setup .setup-grid {grid-template-columns:minmax(0,1fr) clamp(320px,30vw,420px);align-items:start}
@@ -58,7 +65,8 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
   .league-wordmark h1 {font-size:clamp(35px,9.6vw,58px)}
   .league-wordmark span {font-size:10px;letter-spacing:.27em;gap:4px}
   #setup #leagueChooser {gap:4px}
-  #setup #leagueChooser .league-banner {height:67px;flex-direction:column;gap:3px;padding:2px}
+  #setup #leagueChooser .league-banner {height:76px;flex-direction:column;gap:3px;padding:9px 2px 14px;--flag:polygon(0 0,100% 0,100% calc(100% - 12px),50% 100%,0 calc(100% - 12px))}
+  #setup #leagueChooser .league-banner.active {height:84px}
   #setup #leagueChooser .league-crest {width:28px;height:28px}
   #setup #leagueChooser .league-banner-name {font-size:clamp(10px,2.96vw,14px)}
   #setup .league-select-shell {margin-bottom:8px}
@@ -67,8 +75,8 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
   #setup #deckCards {grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px 7px}
   #setup .roster {
     position:fixed;bottom:0;left:0;right:0;z-index:80;display:grid;grid-template-columns:1fr;
-    border:0;border-radius:20px 20px 0 0;box-shadow:0 -4px 0 #3a2d68;
-    padding:7px 10px calc(8px + env(safe-area-inset-bottom));margin:0;background:#231a45;
+    border:0;--rise:20px;isolation:isolate;
+    padding:7px 10px calc(8px + env(safe-area-inset-bottom));margin:0;
   }
   #setup .roster-title {display:none}
   #lineup>* {height:47px}
@@ -80,6 +88,19 @@ body:has(#setup.active) {background:linear-gradient(#4a3f9e,#2b2152 70%);backgro
 @media(max-width:900px) and (orientation:landscape) {
   #setup .roster {grid-template-columns:1fr 1fr;align-items:center;gap:8px}
   #setup .launch-row {margin:0}
+}
+/* 낮은 가로 화면: 깃발을 눕히고 제목과 찾기를 한 줄에 놓아 카드 자리를 넓힌다 */
+@media (max-height:480px) and (min-width:600px) {
+  #setup {--stand:112px}
+  #setup .page-head {height:40px;margin:0 0 6px;padding:0}
+  #setup #leagueChooser .league-banner {height:56px;flex-direction:row;gap:8px;padding:6px 4px 14px;--flag:polygon(0 0,100% 0,100% calc(100% - 9px),50% 100%,0 calc(100% - 9px))}
+  #setup #leagueChooser .league-banner.active {height:62px}
+  #setup #leagueChooser .league-crest {width:24px;height:24px}
+  #setup .setup-grid > .panel:first-child {display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;padding-top:4px}
+  #setup .panel h2 {margin:0}
+  #setup #deckHelp {margin:0;grid-row:2}
+  #setup .pool-tools {grid-area:1/2/3/3;margin:0}
+  #setup :is(#noCards,#deckCards) {grid-column:1/-1;margin-top:8px}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
   #setup #deckCards .char-tile:not(.league-slot-blocked):hover {transform:translateY(-4px)}

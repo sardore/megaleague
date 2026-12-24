@@ -10,7 +10,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t)
 export function createLakeShow(canvas, host) {
   const stage = createLake(canvas), { cam, state } = stage, { tween, wait, to } = host;
   let top = 0, aim = null, pull = null, chase = null, actors = [], idle = 0, resting = [];
-  const show = { pace: 1 };
+  const show = { pace: 1, get water() { return stage.deep; } };
   const kick = v => { state.shake = Math.max(state.shake, v); };
   function frame(dt) {
     state.shake *= Math.exp(-dt * 7);

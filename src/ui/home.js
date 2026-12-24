@@ -24,6 +24,11 @@ export function rememberTeam(deck, league = null) {
   const teams = { ...savedTeams(), last: ids, ...(league ? { [league]: [...deck] } : {}) };
   try { localStorage.setItem(TEAM_KEY, JSON.stringify(teams)); } catch { /* 저장이 막히면 기본 팀이 선다 */ }
 }
+/** 지금 화면이 놓인 장소. 탭·지갑·판의 색과 땅이 여기서 나온다(lands.css). 전투는 상대에 따라 다르다. */
+export const setLand = land => { document.body.dataset.land = land; };
+/** 모드에서 연 창은 닫거나 다른 화면으로 갈 때까지 그 모드의 땅이다. 이름은 모드 그림과 같다. */
+export const setModalLand = scene => { byId("modal").dataset.land = scene; };
+const LANDS = { collect: "crystal", draw: "shore", setup: "turf", game: "arena" };
 const homeTeam = () => (savedTeams().last || FIRST_TEAM).filter(cardOf).slice(0, 4);
 
 export const standHTML = (c, extra = "") => `<div class="stand ${gradeTierClass(c)}" ${extra} data-info-card="stand" data-card-id="${c.id}" role="button" tabindex="0" aria-label="${c.name} 정보">${pictogramHTML("default", c.id)}</div>`;
@@ -41,6 +46,7 @@ export function syncWallet() {
 function renderHome() {
   const team = homeTeam(), best = team.map(cardOf).sort((a, b) => parseFloat(b.grade) - parseFloat(a.grade))[0], tier = gradeTierClass(best), view = byId("homeView");
   const scenery = SCENERY_BY_GRADE[tier] || "meadow";
+  setLand(scenery);
   if (view.dataset.scenery !== scenery) {
     view.dataset.scenery = scenery;
     byId("home").className = `screen info-scene ${tier}${byId("home").classList.contains("active") ? " active" : ""}`;
@@ -55,6 +61,8 @@ function renderHome() {
 /** 화면이 바뀔 때마다 한 번. 화면을 켜고 끄는 일은 NavigationApplication 이 한다. */
 export async function enterScreen(id) {
   document.body.dataset.screen = id;
+  if (LANDS[id]) setLand(LANDS[id]);
+  delete byId("modal").dataset.land;
   for (const tab of byId("tabs").children) tab.setAttribute("aria-current", String(tab.dataset.nav === id));
   leaveDraw?.();
   leaveDraw = null;

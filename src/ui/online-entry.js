@@ -1,3 +1,5 @@
+import { setModalLand } from "./home.js";
+import { modeHeadHTML } from "./mode-scenes.js";
 import { sessionRuntime } from "../online/session-model.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { state_ui_deck, onlineLeagueEntryHTML, bindOnlineLeagueEntryControls } from "./deck.js";
@@ -63,7 +65,8 @@ export function initializeUiOnlineEntry() {
       const root = document.getElementById("modalContent");
       if (!root) return false;
       const onlineLeague = state_ui_deck.LeagueFormatOwner.definition(state_ui_deck.leagueSelection);
-      root.innerHTML = `<h2>온라인 대전</h2>${onlineLeagueEntryHTML()}<div class="choice-list online-entry-actions"><button id="openAutoMatch" class="primary">${onlineLeague.label} 자동 매칭</button><button id="openRoomCode">방 코드 대전</button>${systems.__megaSpectatorR18 ? '<button id="openSpectatorList">진행 중 경기 관전</button>' : ""}</div><details style="margin-top:12px"><summary>온라인 연결 설정</summary><label class="tiny">WSS relay endpoint <input id="onlineRelayEndpoint" value="${escapeAttribute(sessionRuntime.configuredEndpoint)}" placeholder="wss://example.com/online" style="width:min(100%,430px)"></label><div class="choice-list" style="margin-top:8px"><button id="saveOnlineRelay">relay 주소 저장</button></div><p class="tiny muted">기본값은 CP32 공개 WSS relay입니다. 개발·대체 endpoint는 URL 또는 이 기기 설정으로만 덮어씁니다.</p><p id="onlineRuntimeIdentity" class="tiny muted"></p></details><p data-online-runtime-status class="tiny"></p>`;
+      setModalLand("online");
+      root.innerHTML = `${modeHeadHTML("online", "온라인 대전")}${onlineLeagueEntryHTML()}<div class="choice-list online-entry-actions"><button id="openAutoMatch" class="primary">${onlineLeague.label} 자동 매칭</button><button id="openRoomCode">방 코드 대전</button>${systems.__megaSpectatorR18 ? '<button id="openSpectatorList">진행 중 경기 관전</button>' : ""}</div><details style="margin-top:12px"><summary>온라인 연결 설정</summary><label class="tiny">WSS relay endpoint <input id="onlineRelayEndpoint" value="${escapeAttribute(sessionRuntime.configuredEndpoint)}" placeholder="wss://example.com/online" style="width:min(100%,430px)"></label><div class="choice-list" style="margin-top:8px"><button id="saveOnlineRelay">relay 주소 저장</button></div><p class="tiny muted">기본값은 CP32 공개 WSS relay입니다. 개발·대체 endpoint는 URL 또는 이 기기 설정으로만 덮어씁니다.</p><p id="onlineRuntimeIdentity" class="tiny muted"></p></details><p data-online-runtime-status class="tiny"></p>`;
       bindOnlineLeagueEntryControls(root);
       document.getElementById("openAutoMatch").onclick = event => {
         const button = event.currentTarget;

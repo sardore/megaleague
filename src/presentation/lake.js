@@ -54,6 +54,7 @@ export function createLake(canvas) {
   }
   function drawWater() {
     const line = Math.round(cam.hy * H), L = air.light, sky0 = bytes(L.sky[0]), deep = mix(mix(sky0, bytes(L.sky[1]), .35), [6, 34, 66], .5), fo = focal(), mist = mix(bytes(L.haze), "#ffffff", .3), abyss = mix(deep, [2, 10, 36], .5);
+    air.deep = deep;
     g.fillStyle = css(mix(sky0, deep, .4)); g.fillRect(0, line - 1, W, H - line + 1);
     // 줄마다 그 줄이 놓인 수면의 거리를 구해, 그 자리의 물결 기울기만큼 비친 그림을 민다
     for (let y = 0, step; y < H - line; y += step) {
@@ -221,5 +222,5 @@ export function createLake(canvas) {
     if (state.tint > .003) screen(() => { const f = g.createRadialGradient(W / 2, cam.hy * H, 0, W / 2, cam.hy * H, Math.max(W, H) * .7); f.addColorStop(0, css(TONES[state.tone], .34 * state.tint)); f.addColorStop(1, css(TONES[state.tone], 0)); g.fillStyle = f; g.fillRect(0, 0, W, H); });
     if (state.flash > .003) { g.fillStyle = css(mix("#fffdf4", TONES[state.tone], .2), state.flash); g.fillRect(0, 0, W, H); }
   }
-  return { cam, state, resize, draw, project: P, get size() { return { W, H, k, F }; } };
+  return { cam, state, resize, draw, project: P, get size() { return { W, H, k, F }; }, get deep() { return air.deep; } };
 }

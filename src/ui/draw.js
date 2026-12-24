@@ -10,6 +10,11 @@ import { bindStands, syncWallet } from "./home.js";
 /* 뽑기 화면. 몇 명을 뽑을지, 결과와 저장, 시간의 흐름을 맡고 보여 주는 일은 물수제비 장면(show)에 맡긴다.
    결과는 손을 댄 순간 정해져 저장되며, 어떻게 던지는지는 확률과 상관없다. */
 const cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id);
+/** 0~255 RGB 의 oklch 색상각 */
+const hueOf = rgb => {
+  const [r, g, b] = rgb.map(v => (v / 255) ** 2.2), l = Math.cbrt(.4122 * r + .5363 * g + .0515 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), s = Math.cbrt(.0883 * r + .2817 * g + .63 * b);
+  return Math.atan2(.026 * l + .7828 * m - .8087 * s, 1.978 * l - 2.4286 * m + .4506 * s) * 180 / Math.PI;
+};
 const lerp = (a, b, t) => a + (b - a) * t, out = t => 1 - (1 - t) ** 3;
 
 export function open(root) {
@@ -17,7 +22,7 @@ export function open(root) {
   root.innerHTML = `<canvas class="draw-stage" tabindex="0" role="button" aria-label="뽑기"></canvas><div class="draw-face" hidden></div>
     <div class="draw-dock"><div class="draw-count" role="group" aria-label="뽑을 수">${[1, 10].map(n => `<button data-n="${n}">${n}명</button>`).join("")}</div>
       <div class="pity"><span>4☆ 이상 확정까지</span><b></b><i><u></u></i></div></div>
-    <div class="draw-sheet" hidden></div>`;
+    <div class="draw-sheet" data-land="water" hidden></div>`;
   const $ = s => root.querySelector(s), sheet = $(".draw-sheet"), dock = $(".draw-dock"), face = $(".draw-face"), canvas = $(".draw-stage");
   let count = box.tickets >= 10 ? 10 : 1, alive = true, last = 0, tweens = [], pulls = [], best = null;
 
@@ -63,6 +68,7 @@ export function open(root) {
     const c = cardOf(best.card), solo = host.solo, tier = best.grade;
     sheet.innerHTML = `<div class="draw-name ${gradeTierClass(c)}"><b>${c.name}</b><span class="grade-stars" aria-label="${tier}성">${"★".repeat(Math.floor(tier))}${tier % 1 ? '<i class="half">★</i>' : ""}</span>${solo ? mark(best) : ""}</div>${solo ? "" : `<div class="draw-grid">${pulls.map((p, i) => `<div class="draw-cell" style="--i:${i}">${tileHTML(p, p.isNew ? "is-new" : "", "")}${mark(p)}</div>`).join("")}</div>`}
       <div class="draw-buttons"><button class="again" ${host.able ? "" : "disabled"}><span class="ticket"><i></i><b>${count}</b></span>다시 뽑기</button><button class="done">확인</button></div>`;
+    sheet.style.setProperty("--h", hueOf(show.water));   // 결과 창은 지금 이 시각의 호수 속이다
     sheet.hidden = false;
     syncWallet();
     sheet.querySelector(".done").onclick = sheet.querySelector(".again").onclick = reset;

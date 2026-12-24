@@ -51,7 +51,7 @@
 @keyframes fall{to{transform:translateY(33.3333%)}}
 /* 구름 그림자가 땅을 훑고 지나간다 */
 .shade{left:0;top:58%;width:100%;height:42%;overflow:hidden}
-.shade::before{content:"";position:absolute;inset:0;width:60%;background:radial-gradient(closest-side,#120a3a59,#0000);animation:shade 26s linear infinite}
+.shade::before{content:"";position:absolute;inset:0;width:60%;background:radial-gradient(closest-side,color-mix(in srgb,var(--s0) 35%,transparent),#0000);animation:shade 26s linear infinite}
 @keyframes shade{from{transform:translateX(-110%)}to{transform:translateX(190%)}}
 .birds{left:0;top:14%;width:13%;fill:#4a3f86a8;animation:birdsFly 38s linear -9s infinite}
 .dunes .birds{fill:#a8622ccc}.canyon .birds{fill:#8f3050cc}
@@ -66,7 +66,7 @@
 .page .info-arc{--r:min(41vw,calc(var(--fig)*1.12));position:absolute;left:50%;top:calc(var(--top) - var(--r));width:calc(var(--r)*2);height:calc(var(--r) + 30px);box-sizing:border-box;transform:translateX(-50%);border:2px solid #ffffffa6;border-bottom:0;border-radius:var(--r) var(--r) 0 0}
 .page .info-stars{display:flex;justify-content:center;gap:2px;margin-top:4px;font-size:19px;line-height:1;color:#ffd45c}
 .page .info-stars i{font-style:normal}
-.page .info-stars .half{background:linear-gradient(90deg,#ffd45c 50%,#54458c 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.page .info-stars .half{background:linear-gradient(90deg,#ffd45c 50%,#0000004d 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
 
 /* 풍경마다 떠다니는 것: 꽃가루·모래·눈·불티·별빛 */
 .page .info-motes i{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:var(--s,5px);height:var(--s,5px);border-radius:50%;background:var(--mote);opacity:0;animation:moteUp var(--t,9s) linear infinite;animation-delay:calc(var(--y)*-.31s)}
@@ -82,12 +82,12 @@
 .grade-t45 .info-motes i{animation-name:moteGlint;border-radius:0;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
 
 /* 정보 카드 */
-.page .info-sheet{position:relative;box-sizing:border-box;width:min(100% - 20px,460px);min-height:calc(100dvh - var(--top) - 10px);margin:var(--top) auto 0;padding:0 18px 92px;border-radius:22px 22px 0 0;background:#2b2152;animation:sheetIn .34s var(--ui-ease)}
+.page .info-sheet{position:relative;box-sizing:border-box;min-height:calc(100dvh - var(--top));margin-top:var(--top);padding:0 max(18px,50% - 230px) 92px;animation:sheetIn .34s var(--ui-ease)}
 @keyframes sheetIn{from{opacity:0;transform:translate(var(--from,0),26px)}}
 .page .card-info-head{margin:0;text-align:center;--tile-scene:none}
 .page .card-info-portrait{position:absolute;left:0;right:0;bottom:calc(100% - var(--fig)*.17);height:auto;padding:0;overflow:visible;pointer-events:none}
-.page .card-info-portrait::before{content:"";position:absolute;left:50%;bottom:calc(var(--fig)*-.05);width:calc(var(--fig)*.86);height:calc(var(--fig)*.17);transform:translateX(-50%);border-radius:50%;background:#1a1236}
-.page .card-info-portrait .char-emoji{position:relative;width:auto;height:1em;padding:0;letter-spacing:0;filter:drop-shadow(0 6px 0 #1a123640);font-size:var(--fig) !important;overflow:visible}
+.page .card-info-portrait::before{content:"";position:absolute;left:50%;bottom:calc(var(--fig)*-.05);width:calc(var(--fig)*.86);height:calc(var(--fig)*.17);transform:translateX(-50%);border-radius:50%;background:var(--s0)}
+.page .card-info-portrait .char-emoji{position:relative;width:auto;height:1em;padding:0;letter-spacing:0;filter:drop-shadow(0 6px 0 color-mix(in srgb,var(--s0) 25%,transparent));font-size:var(--fig) !important;overflow:visible}
 .page .card-info-portrait .character-sprite{position:relative;height:calc(var(--fig)*1.15)}
 .page .card-info-title{padding:calc(var(--fig)*.17 + 10px) 0 0;background:none}
 .page .card-info-head h3{justify-content:center;margin:0;font-size:27px}
@@ -100,14 +100,14 @@
 .page .card-info-head + .card-info-section{margin-top:16px}
 .page .card-info-head + .card-info-section > b{display:none}
 .page .card-info-stats{flex-wrap:nowrap;gap:0}
-.page .card-info-stats span{flex:1 1 0;display:flex;flex-direction:column-reverse;align-items:center;padding:2px 0;border-radius:0;background:none;color:#b9abde;font-size:12.5px;font-weight:600}
-.page .card-info-stats span + span{border-left:1px solid #4d3f83}
+.page .card-info-stats span{flex:1 1 0;display:flex;flex-direction:column-reverse;align-items:center;padding:2px 0;border-radius:0;background:none;color:var(--t2);font-size:12.5px;font-weight:600}
+.page .card-info-stats span + span{border-left:1px solid var(--s3)}
 .page .card-info-stats span b{color:#fff;font-size:23px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}
-.page .tiny{font-size:14px;line-height:1.55}
+.page .tiny{font-size:14px;line-height:1.55;word-break:keep-all;text-wrap:pretty}
 .page .skill-line{padding:12px 14px;margin-top:8px;border-radius:14px}
 .page .skill-heading b{font-size:16px}
-.card-info-tooltip.page .card-info-close{position:fixed;left:50%;right:auto;bottom:max(18px,env(safe-area-inset-bottom));width:54px;height:54px;transform:translateX(-50%);background:#fff;color:#2b2152;font-size:28px;font-weight:700;box-shadow:0 0 0 4px #2b2152;z-index:2}
-.page .info-sheet::after{content:"";position:fixed;left:0;right:0;bottom:0;height:96px;width:min(100% - 20px,460px);margin:auto;background:linear-gradient(#2b215200,#2b2152 72%);pointer-events:none}
+.card-info-tooltip.page .card-info-close{position:fixed;left:50%;right:auto;bottom:max(18px,env(safe-area-inset-bottom));width:54px;height:54px;transform:translateX(-50%);background:#fff;color:var(--s1);font-size:28px;font-weight:700;box-shadow:0 0 0 4px var(--s1);z-index:2}
+.page .info-sheet::after{content:"";position:fixed;left:0;right:0;bottom:0;height:96px;background:linear-gradient(transparent,var(--s1) 78%);pointer-events:none}
 
 /* 가로: 풍경의 해(가운데)가 캐릭터 뒤(왼쪽 26%)에 오도록 그림을 넓혀 민다 */
 @media (min-aspect-ratio:1/1){
@@ -117,11 +117,11 @@
   .scenery{--w:max(148vw,150dvh);left:26%;bottom:auto;top:calc((100dvh - var(--w)/1.5)*.66)}
   .scenery .l-floes{animation:none}
   .page .info-arc{--r:min(22vw,calc(var(--fig)*1.12));left:26%;height:var(--r);mask:linear-gradient(#000 72%,transparent)}
-  .page .info-sheet{flex:none;width:min(44vw,600px);min-height:0;margin:auto max(3vw,calc(26vw - 340px)) auto auto;animation-name:pageIn;padding:0 clamp(16px,2vw,30px) 26px;border-radius:26px;box-shadow:0 14px 0 #120a2e40}
+  .page .info-sheet{flex:none;display:grid;align-content:center;width:max(46vw,360px);min-height:100dvh;margin:0 0 0 auto;animation-name:pageIn;padding:14px max(20px,4vw,env(safe-area-inset-right)) 22px max(20px,3vw)}
   .page .info-sheet::after{display:none}
   .card-info-tooltip.page .card-info-close{left:20px;right:auto;top:20px;bottom:auto;width:46px;height:46px;transform:none}
   .page .card-info-portrait{position:fixed;left:0;right:48%;bottom:calc(100dvh - var(--top) - var(--fig)*.06)}
-  .page .card-info-portrait::before{background:#120a2e59}
+  .page .card-info-portrait::before{background:color-mix(in srgb,var(--s0) 35%,transparent)}
   .page .card-info-title{padding-top:22px}
 }
 @media (min-aspect-ratio:1/1) and (min-height:700px){

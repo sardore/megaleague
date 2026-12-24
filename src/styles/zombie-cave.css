@@ -71,9 +71,6 @@
 }
 
 /* 메뉴 */
-.boss-select-shell.zombie { --boss: #1f5a4c; }
-.boss-select-shell.zombie .boss-select-desc { color: #e6fff0; }
-.boss-select-shell.zombie .boss-mode-buttons .primary { background: #35a56a; box-shadow: inset 0 0 0 3px #6fd69a; }
 
 /* 로비의 던전 전환 */
 .boss-kind-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 4px 0 10px; }
@@ -117,8 +114,9 @@ body.zombie-cave-active::before {
 html:has(body.zombie-cave-active)::after {
   z-index: -3;
   background: no-repeat bottom / 100% auto;
-  -webkit-mask-image: linear-gradient(180deg, transparent 6%, #000 34%);
-  mask-image: linear-gradient(180deg, transparent 6%, #000 34%);
+  /* 장면은 폭과 같은 높이라 세로 화면에서는 중간에서 끝난다. 그 윗변에서도 빛이 잘리지 않게 스민다 */
+  mask: linear-gradient(transparent 6%, #000 34%), linear-gradient(transparent, #000 45%) 50% 100% / 100% 100vw no-repeat;
+  mask-composite: intersect;
   animation: zcSceneIn .9s ease both;
 }
 @keyframes zcSceneIn { from { opacity: 0; } }

@@ -1,4 +1,4 @@
-import { rewardHTML } from "../ui/home.js";
+import { rewardHTML, setLand, setModalLand } from "../ui/home.js";
 import { TimerManager } from "../runtime/timers.js";
 import { bossSearchChooseR32 } from '../ai/boss-planner.js';
 import { bossResolveSuppressionR36, bossRotateClocksR36, bossChooseAIController } from '../ai/boss-tactics.js';
@@ -24,7 +24,7 @@ import { afterAction, processPendingTraitChoice, scheduleAI } from "../ui/action
 import { renderBaseActions, state_ui_action_panel } from "../ui/action-panel.js";
 import { scheduleLocalAutoTurnTimer, state_ui_battle_state } from "../ui/battle-state.js";
 import { figureHTML } from "../ui/character-figures.js";
-import { modeSceneHTML } from "../ui/mode-scenes.js";
+import { modeHeadHTML } from "../ui/mode-scenes.js";
 import { renderDeckPicker } from "../ui/deck-picker.js";
 import { otherFormId, setSetupFormState, startBgm, state_ui_deck } from "../ui/deck.js";
 import { invaderCards, isInvaderCardId, openInvaderPortal } from "../ui/invaders.js";
@@ -597,6 +597,7 @@ function bossRefreshOnlineLobby() {
   const kind = bossActiveKind(),
     title = document.getElementById("bossLobbyTitle");
   if (title) title.textContent = `${raidKindInfo(kind).lobby} 온라인 대기실`;
+  setModalLand(raidKindInfo(kind).scene);
   document.querySelectorAll("[data-boss-kind]").forEach(button => {
     button.classList.toggle("on", button.dataset.bossKind === kind);
     button.disabled = state_ui_deck.p2p.role !== "host" || !!state_ui_deck.p2p.battleStarted;
@@ -1423,6 +1424,7 @@ export function renderRaidBattleStatus() {
   document.body.classList.toggle("boss-raid-active", !!state_ui_battle_state.game?.bossRaid);
   const caveGame = isZombieCave(state_ui_battle_state.game) ? state_ui_battle_state.game : null;
   document.body.classList.toggle("zombie-cave-active", !!caveGame);
+  if (document.body.dataset.screen === "game") setLand(caveGame ? "cave" : state_ui_battle_state.game?.bossRaid ? "boss" : "arena");
   if (caveGame?.bossRaid.cave.region) document.body.dataset.zcRegion = caveGame.bossRaid.cave.region;else delete document.body.dataset.zcRegion;
   document.body.style.setProperty("--zc-depth", caveGame ? String(Math.min(1, (caveGame.bossRaid.cave.depth - 1) / 20)) : "0");
   document.body.style.setProperty("--zc-hue", `${ZOMBIE_REGIONS[caveGame?.bossRaid.cave.region]?.hue || 0}deg`);
@@ -1490,6 +1492,7 @@ function showBossDeckPicker(count = 4, online = false) {
   if (!root) return;
   const currentInvader = bossCurrentInvader();
   const kindInfo = raidKindInfo(bossActiveKind());
+  setModalLand(kindInfo.scene);
   root.innerHTML = `<div class="boss-lobby"><h2 id="bossLobbyTitle">${online ? `${kindInfo.lobby} 온라인 대기실` : kindInfo.solo}</h2>${online ? `<div id="bossKindSwitch" class="boss-kind-switch" role="group" aria-label="던전 선택"><button type="button" data-boss-kind="timeora">보스전</button><button type="button" data-boss-kind="zombie">좀비굴</button></div>` : ""}<div id="bossDeckStatus" class="boss-lobby-status"></div><div id="bossDeckGrid" class="deck-grid"></div><div class="deck-actions"><button id="bossDeckBack">뒤로</button><button id="bossDeckConfirm" class="primary">${online ? "준비 완료" : kindInfo.start}</button></div></div>`;
   const draw = () => {
     const drawScroll = typeof captureOnlineLobbyScroll === "function" ? captureOnlineLobbyScroll("boss") : null;
@@ -1908,7 +1911,8 @@ function showRaidMenu(kind = "timeora") {
   bossMatchUiAllowed = false;
   bossLobbyKind = info.id;
   BossLobbyApplication.resetDraft(`${info.id}-menu-open`);
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell ${info.id}"><h2>${info.menuLabel}</h2><div class="boss-select-card"><div class="mode-art">${modeSceneHTML(info.scene)}</div><div class="boss-select-text"><div class="boss-select-title">${info.headline}</div><div class="boss-difficulty">${info.badge()}</div><div class="boss-select-desc">${info.rules}<br><b>사용 불가: 타임오러</b></div></div></div><div class="boss-mode-buttons"><button id="raidSolo" class="primary">솔로 · 캐릭터 4명</button><button id="raidMulti">온라인 협동 · 각자 2명</button>${info.id === "timeora" ? '<button id="raidSpectate">진행 중 보스전 관전</button>' : ""}</div></div>`;
+  setModalLand(info.scene);
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell ${info.id}">${modeHeadHTML(info.scene, info.menuLabel, `<div class="boss-select-title">${info.headline}</div><div class="boss-difficulty">${info.badge()}</div>`)}<div class="boss-select-desc">${info.rules}<br><b>사용 불가: 타임오러</b></div><div class="boss-mode-buttons"><button id="raidSolo" class="primary">솔로 · 캐릭터 4명</button><button id="raidMulti">온라인 협동 · 각자 2명</button>${info.id === "timeora" ? '<button id="raidSpectate">진행 중 보스전 관전</button>' : ""}</div></div>`;
   document.getElementById("raidSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,
