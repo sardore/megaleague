@@ -1,3 +1,4 @@
+import { enterGame } from '../helpers/enter.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -156,6 +157,7 @@ test('current index + actual relay source: lobby resume, start, battle reconnect
     await Promise.all([host.page.goto(APP, { waitUntil: 'domcontentloaded' }), guest.page.goto(APP, { waitUntil: 'domcontentloaded' })]);
     expect(new URL(APP).searchParams.get('relay')).toBe(RELAY);
 
+    await Promise.all([enterGame(host.page), enterGame(guest.page)]);
     await Promise.all([
       waitInteractiveTarget(host.page, '#onlineBtn'),
       waitInteractiveTarget(guest.page, '#onlineBtn'),

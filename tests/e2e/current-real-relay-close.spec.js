@@ -1,3 +1,4 @@
+import { enterGame } from '../helpers/enter.js';
 import { test, expect, chromium } from '@playwright/test';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -58,6 +59,7 @@ test('paired online lobby close returns home without a black screen', async () =
   const guest = await launchClient('guest');
   try {
     await Promise.all([host.page.goto(APP, { waitUntil: 'domcontentloaded' }), guest.page.goto(APP, { waitUntil: 'domcontentloaded' })]);
+    await Promise.all([enterGame(host.page), enterGame(guest.page)]);
     await Promise.all([waitInteractiveTarget(host.page, '#onlineBtn'), waitInteractiveTarget(guest.page, '#onlineBtn')]);
 
     const roomCode = await pairByRoomCode(host.page, guest.page);

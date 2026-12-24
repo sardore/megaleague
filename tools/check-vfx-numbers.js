@@ -1,6 +1,6 @@
 // 모든 카드의 모든 기술을 실제 연출까지 실행하고, 캐릭터마다 화면에 뜬 피해·회복 숫자의 합이
 // 실제 HP·실드 변화와 같은지 확인한다. 같은 피해를 공용 숫자와 기술 전용 연출이 두 번 그리면 합이 커진다.
-// 사용: node tools/check-vfx-numbers.js [카드id...]
+// 사용: node tools/check-vfx-numbers.js [--shard=1/4] [카드id...]
 import { build } from 'esbuild';
 import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -15,7 +15,8 @@ const server = http.createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const launch = process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {};
 const browser = await chromium.launch(launch);
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const [part, parts] = (process.argv.find(a => a.startsWith('--shard='))?.slice(8) || '1/1').split('/').map(Number);
 let failures = 0, total = 0;
 try {
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
@@ -23,7 +24,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.waitForFunction(() => window.wellerFixture && window.probe?.playVisuals);
-  const plan = await page.evaluate(only => Megaleague.CARDS.filter(c => (!only.length || only.includes(c.id))).flatMap(c => c.skills.map(s => [c.id, s.id])), only);
+  const plan = (await page.evaluate(only => Megaleague.CARDS.filter(c => (!only.length || only.includes(c.id))).flatMap(c => c.skills.map(s => [c.id, s.id])), only)).filter((_, i) => i % parts === part - 1);
+  console.log(`${plan.length} skills in shard ${part}/${parts}`);
   for (const [cardId, skillId] of plan) {
     total++;
     const r = await page.evaluate(async ([cardId, skillId, debug]) => {

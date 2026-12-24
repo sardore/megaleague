@@ -42,6 +42,7 @@ async function main(){
     await prepareChrome(androidUrl);const cdp=await cdpConnect();
     const identity=await androidSummary(cdp);if(identity.build!=='CP32-ACTIVE-WRAPPER-CUTOVER-R1-20260805T2220KST')throw new Error(`ANDROID_BUILD_IDENTITY_MISMATCH:${identity.build}`);
     const roomCode=await createRoomHost(peer.client.page);
+    await waitSelector(cdp,'#title.ready');await tap(cdp,'#title');await waitSelector(cdp,'#onlineBtn');
     await tap(cdp,'#onlineBtn');await tap(cdp,'#openRoomCode');await tap(cdp,'#p2pGuest');await tap(cdp,'#roomCodeInput');run('shell','input','text',roomCode);await tap(cdp,'#joinRoom');
     await Promise.all([waitForLobby(peer.client.page),waitSelector(cdp,'#onlineRoomDeck')]);
     record('room-pair.json',{ok:true,roomCode});
