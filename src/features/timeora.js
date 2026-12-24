@@ -60,10 +60,11 @@ export function initializeFeaturesTimeora() {
   state_features_timeora.timeVisualChain = Promise.resolve();
   state_features_timeora.timeVisualSerial = 0;
   state_features_timeora.timeClockTraitSuppression = new TimeClockTraitSuppressionPolicy();
-  for (const eventName of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "touchstart", "touchend", "keydown", "keyup", "keypress", "wheel", "input", "change", "submit", "dragstart", "contextmenu"]) {
+  // touchstart·wheel 은 브라우저가 문서 전체에서는 막지 못하게 하므로 넣지 않는다. 누르기는 pointerdown·click 에서 막힌다.
+  for (const eventName of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "touchend", "keydown", "keyup", "keypress", "input", "change", "submit", "dragstart", "contextmenu"]) {
     document.addEventListener(eventName, e => {
       if (!state_features_timeora.timeInputLocked) return;
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
     }, true);
