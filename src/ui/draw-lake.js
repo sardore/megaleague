@@ -52,10 +52,13 @@ export function createLakeShow(canvas, host) {
   const lanes = (n, wide) => n === 1 ? [0] : Array.from({ length: n }, (_, j) => (j / (n - 1) * 2 - 1) * wide);
   /** 가라앉은 캐릭터가 설 자리 [x, z]. 카메라가 지나갈 길 양옆에 두 줄로 늘어선다 */
   const seats = n => Array.from({ length: n }, (_, j) => [(j % 2 ? 1 : -1) * (.92 + Math.floor(j / 2) * .2), 1 + Math.floor(j / 2) * 1.7 + j % 2 * .5]);
-  const wideOf = n => n < 2 ? 0 : Math.min(2.3, .42 * (n - 1) + .3), leadWide = n => n < 2 ? 0 : (n - 1) * .82;
+  const wideOf = n => n < 2 ? 0 : Math.min(2.3, .42 * (n - 1) + .3);
+  /** 마지막에 함께 솟는 캐릭터들의 자리 [x, z]. 첫째가 앞줄 가운데에 서고, 다섯부터는 뒷줄이 앞줄 사이로 보인다 */
+  const front = n => n > 4 ? Math.ceil(n / 2) : n, leadWide = n => (front(n) - 1) * 1.08;
+  const team = n => { const f = front(n), slot = (j, m) => (j % 2 ? 1 : -1) * Math.ceil(j / 2) + (m % 2 ? 0 : -.5); return Array.from({ length: n }, (_, j) => j < f ? [slot(j, f) * 1.08, 0] : [(slot(j - f, n - f) + ((n - f - f) % 2 ? 0 : .5)) * 1.2, 3]); };
 
   function rise(a, quick) {   // 연잎이 떠오르고 캐릭터가 물 위로 솟아 그 위에 선다
-    a.hidden = false; a.lit = 1; a.white = quick ? .8 : 1; a.pad = { x: a.x, z: a.z, r: a.size * .52, turn: -1.1, p: a.x * 3, grow: 0 };
+    a.hidden = false; a.white = quick ? .8 : 1; a.pad = { x: a.x, z: a.z, r: a.size * .52, turn: -1.1, p: a.x * 3, grow: 0 };
     splash(a.x, a.z, a.tone, quick ? .7 : 1.7);
     tween(.3, t => { a.white = (quick ? .8 : 1) * (1 - t); });
     const high = quick ? .75 : 1.5, d = quick ? .52 : .86;
@@ -76,7 +79,7 @@ export function createLakeShow(canvas, host) {
     sfxNoise(.22, { filterType: "bandpass", frequency: 1300, volume: .16 }); wind(.9);
     for (let i = 0, held = 0; i <= top; i++) {
       const going = state.stones.filter(s => s.a.k >= i), stay = going.filter(s => s.a.k === i), last = i === top, n = going.length;
-      const free = lanes(n, wideOf(n)), ends = last ? lanes(n, leadWide(n) / 2).map(x => [x, 0]) : seats(stay.length), order = [...going].sort((a, b) => a.x - b.x);
+      const free = lanes(n, wideOf(n)), ends = last ? team(n) : seats(stay.length), order = [...going].sort((a, b) => a.x - b.x);
       const lead = going.at(-1).a.k === i ? going[0] : going.find(s => s.a.k > i) || going[0], d = (i ? .78 + i * .04 : .68) + (held ? .4 : 0), dark = i === 3;
       const from = state.t, linger = held ? .5 : i ? .26 : 0;   // 튀는 물과 방금 솟은 캐릭터를 잠깐 지켜보고 뒤쫓는다
       chase = () => { const hurry = linger ? inOut(clamp((state.t - from) / linger - .55)) : 1; return { ...eye(lead.z, 0), z: lead.z - (host.solo ? 1.75 : 2.5), x: lead.x * (host.solo ? .55 : .2), y: .78 + [0, 0, -.08, -.2, .5][i] + lead.y * .34, wide: .9, rate: (host.solo ? 13 : 9) * Math.max(.12, hurry) }; };
@@ -98,8 +101,8 @@ export function createLakeShow(canvas, host) {
   }
   async function finale(stones) {
     const big = top >= 3, tone = TONES[top]; state.tone = top;
-    chase = null; aim = { ...eye(LANDS[top], 5 + leadWide(stones.length) * .9), rate: 3.2 };
-    const deeps = stones.map(s => { Object.assign(s.a, { x: s.x, z: LANDS[top] }); return { x: s.x, z: LANDS[top], r: .3, a: 0, tone }; }); state.deeps = deeps;
+    chase = null; aim = { ...eye(LANDS[top], 5 + leadWide(stones.length) * .9), ...(stones.length > 4 ? { y: 2.5, hy: .34 } : {}), rate: 3.2 };
+    const deeps = stones.map(s => { Object.assign(s.a, { x: s.x, z: s.z }); return { x: s.x, z: s.z, r: .3, a: 0, tone }; }); state.deeps = deeps;
     if (big) sfxTone(48, 1.1, { type: "sine", endFreq: 88, volume: .3 });
     const hold = .42 + top * .16; deeps.forEach(d => to(d, { a: 1, r: 1.5 + top * .16 }, hold, inOut)); kick(big ? .35 : .1);
     for (let i = 0; i < 3; i++) stones.forEach(s => state.rings.push({ x: s.x, z: s.z, t: -hold * i / 3, life: .9, r: 1.2, tone }));
@@ -107,7 +110,8 @@ export function createLakeShow(canvas, host) {
     burst(stones.map(s => s.a), deeps); await wait(big ? 1.05 : .72); host.reveal();
   }
   function burst(list, deeps, quick) {
-    const big = top >= 3; deeps.forEach(d => to(d, { a: .7 }, .12).then(() => to(d, { a: .3 }, 1.2)));
+    const big = top >= 3; state.actors = list;   // 앞서 솟은 캐릭터는 카메라가 물러설 때 걸리지 않게 거둔다
+    deeps.forEach(d => to(d, { a: .7 }, .12).then(() => to(d, { a: .3 }, 1.2)));
     to(state, { tint: [.2, .45, .6, .8, .9][top] }, .1).then(() => to(state, { tint: .1 }, .9));
     if (!host.calm()) { const f = [.1, .18, .3, .8, 1][top]; tween(big ? .6 : .35, t => { state.flash = f * (1 - t) ** 2; }); kick([.25, .4, .6, 1.2, 1.5][top]); }
     for (const a of list) {
@@ -121,25 +125,25 @@ export function createLakeShow(canvas, host) {
   }
   function finish() {
     show.pace = 1; chase = null; state.stones = []; state.rings = []; state.bits = []; state.day = DAYS[top]; state.tone = top;
-    const lead = actors.filter(a => a.k === top), xs = lanes(lead.length, leadWide(lead.length) / 2), deeps = lead.map((a, i) => { a.x = xs[i]; a.z = LANDS[top]; return { x: a.x, z: a.z, r: 1.8, a: .4, tone: TONES[top] }; });
+    const lead = actors.filter(a => a.k === top), seat = team(lead.length), deeps = lead.map((a, i) => { a.x = seat[i][0]; a.z = LANDS[top] + seat[i][1]; return { x: a.x, z: a.z, r: 1.8, a: .4, tone: TONES[top] }; });
     state.deeps = deeps; Object.assign(cam, eye(LANDS[top], 5.6)); burst(lead, deeps, true); host.reveal();
   }
   function settle(best) {
     const { W, H, F } = stage.size, solo = host.solo, side = W > H && !solo, free = side ? 1 : 1 - host.sheetHeight / H, n = actors.filter(a => a.k === top).length, size = solo ? 1.5 : 1.2;
-    const s = Math.min(W * (side ? .44 : .92) / (leadWide(n) + size * 1.5), H * free * (solo ? .29 : .36) / size, solo ? W * .44 / size : 1e9), feet = side ? .74 : free * .82, hy = side ? .42 : free * .5;
+    const s = Math.min(W * (side ? .44 : .92) / (leadWide(n) + size * 1.5), H * free * (solo ? .29 : .36) / size, solo ? W * .44 / size : 1e9), feet = side ? .74 : free * .82, hy = (side ? .42 : free * .5) * (n > 4 ? .66 : 1);   // 뒷줄이 있으면 더 높은 곳에서 내려다본다
     aim = { x: 0, z: LANDS[top] - F / s, y: (feet - hy) * H / s, hy, cx: side ? .23 : .5, wide: 1, rate: host.calm() ? 60 : 3 };
     const a = actors.find(a => a.p === best), w = a.size * s;
     return { left: aim.cx * W + a.x * s - w / 2, top: feet * H - w, width: w, height: w };
   }
   function ready() {
     Object.assign(state, { day: DAYS[0], actors: [], rings: [], bits: [], deeps: [], flash: 0, tint: 0, shake: 0, ledge: true });
-    show.pace = 1; actors = []; chase = pull = null; idle = 0; lay(host.count || 1); aim = home(); Object.assign(cam, aim, host.calm() ? {} : { z: aim.z - .5 });
+    show.pace = 1; actors = []; chase = pull = null; idle = 0; lay(host.count); aim = home(); Object.assign(cam, aim, host.calm() ? {} : { z: aim.z - .5 });
   }
 
   /* ── 조작 ─────────────────────────────────────── */
   const go = () => { if (!host.commit()) { pull = null; kick(.2); } };
   return Object.assign(show, {
-    frame, ready, start, finish, settle, go, held: false,
+    frame, ready, start, finish, settle, go,
     count(n) { idle = 0; lay(n); },
     resize() { stage.resize(); if (host.mode === "ready") { aim = home(); Object.assign(cam, aim); } },
     down(e) { pull = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: 0, y: 0, far: 0, trace: [[performance.now(), e.clientY]] }; },

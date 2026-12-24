@@ -188,9 +188,9 @@ export function createLake(canvas) {
   }
   function drawActor(a) {
     if (!a.art || a.hidden || !seen(a.z)) return;
-    const [x, y, s] = P(a.x, a.y, a.z), [, sea] = P(a.x, a.wet ? 0 : .03, a.z), size = a.size * s, w = size * (1 + a.squash * .2), h = size * (1 - a.squash * .24), foot = a.art.foot;
-    g.save(); g.beginPath(); g.rect(0, 0, W, a.y < .02 ? sea : H); g.clip();   // 물 밑의 몸은 보이지 않는다
-    if (a.y < .3 && !a.wet) { g.fillStyle = "rgba(4,16,40,.36)"; g.beginPath(); g.ellipse(x, sea, w * .38, w * .07, 0, 0, TAU); g.fill(); }
+    const [x, y, s] = P(a.x, a.y, a.z), [, sea] = P(a.x, .03, a.z), size = a.size * s, w = size * (1 + a.squash * .2), h = size * (1 - a.squash * .24), foot = a.art.foot;
+    g.save(); g.imageSmoothingQuality = "high"; g.beginPath(); g.rect(0, 0, W, a.y < .02 ? sea : H); g.clip();   // 물 밑의 몸은 보이지 않는다
+    if (a.y < .3) { g.fillStyle = "rgba(4,16,40,.36)"; g.beginPath(); g.ellipse(x, sea, w * .38, w * .07, 0, 0, TAU); g.fill(); }
     if (a.halo > .01) screen(() => glowAt(x, y - h * .5, size * 1.15, mix(a.tone, "#ffffff", .2), .55 * a.halo));
     const put = (img, al, op = "source-over") => { if (al <= .003) return; g.save(); g.globalAlpha = Math.min(1, al); g.globalCompositeOperation = op; g.drawImage(img, x - w / 2, y - h * foot, w, h); g.restore(); };
     put(a.art.color, 1); put(a.art.rim, .3, "screen"); put(a.art.light, a.white); g.restore();
@@ -206,7 +206,7 @@ export function createLake(canvas) {
   }
 
   function draw(dt) {
-    slow = Math.max(0, slow + (dt > .03 ? 1 : -1)); if (slow > 40 && crisp > .5) { crisp *= .78; slow = 0; resize(); }   // 버거운 기기에서는 해상도를 낮춘다
+    slow = Math.max(0, slow + (dt > .03 ? 1 : -1)); if (slow > 40 && dpr > 1.2) { crisp *= .78; slow = 0; resize(); }   // 버거운 기기에서는 해상도를 낮춘다
     state.t += dt; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const q = state.shake * 8 * k; g.translate(Math.sin(state.t * 71) * q, Math.cos(state.t * 83) * q);
     drawAir(); drawWater(); const l = lightOf(); for (const f of koi) drawKoi(f, l); drawDeeps(); drawRings(dt);

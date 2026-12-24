@@ -5,33 +5,28 @@ import { TONES, bakeActor } from "../presentation/actor-art.js";
 import { gradeTierClass } from "./cards.js";
 import { tileHTML } from "./collect.js";
 import { createLakeShow } from "./draw-lake.js";
-import { createStadiumShow } from "./draw-stadium.js";
 import { bindStands, syncWallet } from "./home.js";
 
-/* 뽑기 화면. 몇 명을 뽑을지, 결과와 저장, 시간의 흐름을 맡고 보여 주는 일은 장면(show)에 맡긴다.
-   결과는 손을 댄 순간 정해져 저장되며, 어떻게 끌거나 던지는지는 확률과 상관없다.
-   장면은 { resize, ready, frame, down, move, up, go, start, finish, settle } 을 갖춘다. */
-const SHOWS = { lake: ["호수", createLakeShow], stadium: ["경기장", createStadiumShow] }, PLACE = "megaleague.drawPlace";
+/* 뽑기 화면. 몇 명을 뽑을지, 결과와 저장, 시간의 흐름을 맡고 보여 주는 일은 물수제비 장면(show)에 맡긴다.
+   결과는 손을 댄 순간 정해져 저장되며, 어떻게 던지는지는 확률과 상관없다. */
 const cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id);
 const lerp = (a, b, t) => a + (b - a) * t, out = t => 1 - (1 - t) ** 3;
-const remember = v => { try { return v ? localStorage.setItem(PLACE, v) : localStorage.getItem(PLACE); } catch { return null; } };
 
 export function open(root) {
   const box = collection();
   root.innerHTML = `<canvas class="draw-stage" tabindex="0" role="button" aria-label="뽑기"></canvas><div class="draw-face" hidden></div>
-    <div class="draw-place" role="group" aria-label="장소">${Object.entries(SHOWS).map(([id, [name]]) => `<button data-place="${id}">${name}</button>`).join("")}</div>
     <div class="draw-dock"><div class="draw-count" role="group" aria-label="뽑을 수">${[1, 10].map(n => `<button data-n="${n}">${n}명</button>`).join("")}</div>
       <div class="pity"><span>4☆ 이상 확정까지</span><b></b><i><u></u></i></div></div>
     <div class="draw-sheet" hidden></div>`;
-  const $ = s => root.querySelector(s), sheet = $(".draw-sheet"), dock = $(".draw-dock"), face = $(".draw-face"), places = $(".draw-place");
-  let canvas = $(".draw-stage"), count = box.tickets >= 10 ? 10 : 1, alive = true, last = 0, tweens = [], pulls = [], best = null, show = null;
+  const $ = s => root.querySelector(s), sheet = $(".draw-sheet"), dock = $(".draw-dock"), face = $(".draw-face"), canvas = $(".draw-stage");
+  let count = box.tickets >= 10 ? 10 : 1, alive = true, last = 0, tweens = [], pulls = [], best = null;
 
   const tween = (d, fn, ease = t => t) => new Promise(done => tweens.push({ t: 0, d: Math.max(.001, d), fn, ease, done }));
   const host = {
     mode: "ready", tween, wait: d => tween(d, () => {}), clear() { tweens = []; },
     to(target, values, d, ease = out) { const from = Object.fromEntries(Object.keys(values).map(k => [k, target[k]])); return tween(d, t => { for (const k in values) target[k] = lerp(from[k], values[k], t); }, ease); },
     calm: () => matchMedia("(prefers-reduced-motion:reduce)").matches,
-    get able() { return box.tickets >= count; }, get alive() { return alive; }, get sheetHeight() { return sheet.offsetHeight; }, get solo() { return pulls.length === 1; },
+    get able() { return box.tickets >= count; }, get count() { return count; }, get sheetHeight() { return sheet.offsetHeight; }, get solo() { return pulls.length === 1; },
     /** 뽑기권을 쓰고 결과를 정한다. 모자라면 false */
     commit() {
       if (host.mode !== "ready") return false;
@@ -41,9 +36,8 @@ export function open(root) {
       host.mode = "fly";
       root.dataset.mode = document.body.dataset.drawing = "fly";
       root.classList.toggle("solo", pulls.length === 1);
-      const actors = pulls.map(p => ({ p, k: GRADES.indexOf(p.grade), art: null, tone: TONES[GRADES.indexOf(p.grade)], hop: 0, squash: 0, lit: 0, rim: 1, halo: 0, white: 0, alpha: 1 }));
-      host.loaded = false;
-      host.ready = Promise.all(actors.map(a => bakeActor(a.p.card).catch(() => bakeActor("unknown")).then(art => { a.art = art; }).catch(() => {}))).then(() => { host.loaded = true; });
+      const actors = pulls.map(p => ({ p, k: GRADES.indexOf(p.grade), art: null, tone: TONES[GRADES.indexOf(p.grade)], squash: 0, halo: 0, white: 0 }));
+      host.ready = Promise.all(actors.map(a => bakeActor(a.p.card).catch(() => bakeActor("unknown")).then(art => { a.art = art; }).catch(() => {})));
       show.start(actors, GRADES.indexOf(best.grade));
       if (host.calm()) finish();
       return true;
@@ -55,9 +49,9 @@ export function open(root) {
     if (!alive) return;
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
-    if (document.hidden || !show || !canvas.clientWidth) return;
+    if (document.hidden || !canvas.clientWidth) return;
     const run = tweens; tweens = [];
-    for (const w of run) { w.t += dt * (show.pace ?? 1); w.fn(w.ease(Math.min(1, w.t / w.d))); if (w.t >= w.d) w.done(); else tweens.push(w); }
+    for (const w of run) { w.t += dt * show.pace; w.fn(w.ease(Math.min(1, w.t / w.d))); if (w.t >= w.d) w.done(); else tweens.push(w); }
     show.frame(dt);
   }
 
@@ -96,21 +90,15 @@ export function open(root) {
     dock.querySelector(".pity b").textContent = PITY - box.misses;
     dock.querySelector(".pity u").style.width = box.misses / (PITY - 1) * 100 + "%";
   }
-  function move(id) {   // 장소를 바꾼다
-    const next = canvas.cloneNode(); canvas.replaceWith(next); canvas = next;
-    show = SHOWS[id][1](canvas, host); show.resize(); reset();
-    for (const b of places.children) b.setAttribute("aria-pressed", String(b.dataset.place === id));
-    canvas.onpointerdown = e => { if (host.mode === "fly" && !show.held) return finish(); if (host.mode !== "show") { canvas.setPointerCapture(e.pointerId); show.down(e); } };
-    canvas.onpointermove = e => show.move(e);
-    canvas.onpointerup = e => show.up(e);
-    canvas.onpointercancel = () => show.up(null);
-    canvas.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); if (host.mode === "fly" && !show.held) finish(); else if (host.mode !== "show") show.go(); };
-  }
-  dock.onclick = e => { const b = e.target.closest("[data-n]"); if (b) { count = +b.dataset.n; sync(); show.count?.(count); } };
-  places.onclick = e => { const b = e.target.closest("[data-place]"); if (b) { remember(b.dataset.place); move(b.dataset.place); } };
-  Object.defineProperty(host, "count", { get: () => count });
+  const show = createLakeShow(canvas, host);
+  canvas.onpointerdown = e => { if (host.mode === "fly") finish(); else if (host.mode === "ready") { canvas.setPointerCapture(e.pointerId); show.down(e); } };
+  canvas.onpointermove = e => show.move(e);
+  canvas.onpointerup = e => show.up(e);
+  canvas.onpointercancel = () => show.up(null);
+  canvas.onkeydown = e => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); if (host.mode === "fly") finish(); else if (host.mode === "ready") show.go(); };
+  dock.onclick = e => { const b = e.target.closest("[data-n]"); if (b) { count = +b.dataset.n; sync(); show.count(count); } };
   const watch = new ResizeObserver(() => { if (!canvas.clientWidth) return; show.resize(); if (host.mode === "show") settle(); });
-  move(SHOWS[remember()] ? remember() : "lake");
+  show.resize(); reset();
   watch.observe(root);
   requestAnimationFrame(frame);
   return () => { alive = false; watch.disconnect(); delete document.body.dataset.drawing; delete root.dataset.mode; root.classList.remove("solo"); root.replaceChildren(); };

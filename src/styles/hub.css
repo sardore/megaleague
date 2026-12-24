@@ -127,10 +127,6 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw]):not(.online
 .draw-stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
 .draw-stage:active{cursor:grabbing}
 [data-mode=show] .draw-stage{pointer-events:none}
-.draw-place{position:absolute;left:calc(12px + var(--rail,0px));top:calc(10px + env(safe-area-inset-top));display:flex;gap:2px;padding:3px;border-radius:999px;background:#1b1338e6;transition:opacity .2s}
-.draw-place button{min-height:30px;margin:0;padding:0 13px;border:0;border-radius:999px;background:none;color:#b9abde;font-size:13.5px;font-weight:900}
-.draw-place button[aria-pressed=true]{background:#4a3a80;color:#fff}
-#draw[data-mode] .draw-place{opacity:0;pointer-events:none}
 .draw-face{position:absolute}
 .draw-face[hidden]{display:none}
 .draw-face .stand{width:100%;height:100%;margin:0;animation:none}
