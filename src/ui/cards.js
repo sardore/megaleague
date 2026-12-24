@@ -338,14 +338,28 @@ export function installCardTooltipInteractions() {
   addEventListener("resize", () => positionCardTooltip(state_ui_cards.cardTooltipState.anchor));
   addEventListener("scroll", () => positionCardTooltip(state_ui_cards.cardTooltipState.anchor), true);
 }
-export function unitEnergyHudHTML(u) {
-  if (cardHasCapability(u, "dualActor")) {
-    let beast = energyStore(u, "beast"),
-      rider = energyStore(u, "rider");
-    if (!beast.length && !rider.length) return "";
-    return `<div class="unit-energy-hud"><span class="energy-owner">빙마</span>${storeHTML(beast)}<span class="energy-owner">기수</span>${storeHTML(rider)}</div>`;
+/* 늘어난 에너지는 캐릭터에게서 솟아 제 칸에 꽂힌다(gain). 반쪽 둘이 하나가 되면 빈 위쪽이 채워진다(join).
+   카드는 수시로 다시 그려지므로 언제 들어왔는지를 기억해 두고 이어서 보여 준다. */
+const energySeen = new Map(), ENERGY_ARRIVAL_MS = 520;
+function energyArrivals(key, store) {
+  const now = performance.now(), prev = energySeen.get(key), look = store.map(e => e.c + e.a).join();
+  if (prev?.look !== look) {
+    const sum = { R: 0, W: 0, B: 0 }, marks = [];
+    for (const e of store) sum[e.c] += e.a;
+    if (prev) for (const c in sum) for (let i = store.length - 1, more = sum[c] - prev.sum[c]; i >= 0 && more > 0; i--) {
+      if (store[i].c !== c) continue;
+      marks[i] = store[i].a > more ? "join" : "gain";
+      more -= store[i].a;
+    }
+    energySeen.set(key, { look, sum, marks, at: now });
   }
-  return u.energy?.length ? `<div class="unit-energy-hud">${storeHTML(u.energy)}</div>` : "";
+  const { marks, at } = energySeen.get(key), age = Math.round(now - at);
+  return age < ENERGY_ARRIVAL_MS ? marks.map(how => ({ how, age })) : [];
+}
+export function unitEnergyHudHTML(u) {
+  const rows = cardHasCapability(u, "dualActor") ? [["빙마", energyStore(u, "beast")], ["기수", energyStore(u, "rider")]] : [["", u.energy || []]];
+  const pips = rows.map(([owner, store]) => (owner && `<span class="energy-owner">${owner}</span>`) + storeHTML(store, energyArrivals(u.uid + owner, store))).join("");
+  return rows.some(([, store]) => store.length) ? `<div class="unit-energy-hud">${pips}</div>` : "";
 }
 export function escapeUIHTML(value) {
   return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");

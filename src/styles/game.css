@@ -397,15 +397,20 @@
         font-weight: 800;
         border: 1px solid #7b8490;
       }
+      .e {
+        --edge: #000a;
+        background: var(--pip);
+      }
       .e.R {
-        background: var(--r);
+        --pip: var(--r);
       }
       .e.W {
-        background: var(--w);
+        --pip: var(--w);
         color: #222;
       }
       .e.B {
-        background: var(--b);
+        --pip: var(--b);
+        --edge: var(--t1);
       }
       .energy button.e {
         width: 38px;

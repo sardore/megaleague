@@ -11,7 +11,7 @@ export function skillPressed(g, uid, button, spend) {
   if (still()) return;
   const icon = button.querySelector(".skill-icon"), box = button.getBoundingClientRect(), color = button.style.getPropertyValue("--el");
   const goal = icon?.getClientRects().length ? middle(icon) : { x: box.left + 24, y: box.top + 24 };
-  const pips = [...(battlefieldCardForUid(g, uid)?.querySelectorAll(".unit-energy-hud .e") || [])].slice(0, spend);
+  const pips = [...(battlefieldCardForUid(g, uid)?.querySelectorAll(".unit-energy-hud .e:not(.half)") || [])].slice(0, spend);
   pips.forEach((pip, i) => {
     const from = middle(pip), ghost = document.createElement("i"), look = getComputedStyle(pip);
     ghost.className = "energy-flight";

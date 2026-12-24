@@ -169,8 +169,12 @@ export function costPipsHTML(text) {
   const pip = x => /^[RWB]/.test(x) ? `<i class="pip ${x}" aria-hidden="true"></i>` : x === "*" ? `<i class="pip any" aria-hidden="true"></i>` : `<span>${x}</span>`;
   return `<span class="cost" aria-label="코스트 ${t}">${(t.match(/[RWB]or[RWB]|\S/g) || []).map(pip).join("")}</span>`;
 }
-export function storeHTML(store) {
-  return store.length ? store.map(e => `<span class="e ${e.c}">${e.c}${e.a === 0.5 ? "½" : ""}</span>`).join("") : '<span class="muted">없음</span>';
+/** arrivals[i]: 방금 들어온 칸의 움직임 { how: "gain" | "join", age: ms } */
+export function storeHTML(store, arrivals = []) {
+  return store.length ? store.map((e, i) => {
+    const half = e.a === 0.5, now = arrivals[i];
+    return `<span class="e ${e.c}${half ? " half" : ""}${now ? ` ${now.how}` : ""}"${now ? ` style="--age:${-now.age}ms"` : ""}>${e.c}${half ? "½" : ""}</span>`;
+  }).join("") : '<span class="muted">없음</span>';
 }
 export function energyHTML(u, actor = null) {
   return storeHTML(energyStore(u, actor));

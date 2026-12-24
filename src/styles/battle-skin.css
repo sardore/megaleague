@@ -145,7 +145,27 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .field-card .unit-plate {padding-bottom:18px}
 #game .field-card .unit-hud {position:relative !important}
 #game .field-card .unit-energy-hud {position:absolute !important;left:0;right:0;top:100%;max-height:none !important}
-#game .unit-energy-hud .e {width:11px !important;height:11px !important;flex:0 0 11px !important;margin:0 2px;border-radius:2px !important;font-size:0 !important;border:1px solid #000a !important;transform:rotate(45deg)}
+#game .unit-energy-hud .e {width:11px !important;height:11px !important;flex:0 0 11px !important;margin:0 2px;border-radius:2px !important;font-size:0 !important;border:1px solid var(--edge) !important;transform:rotate(45deg)}
+/* 반쪽은 아래만 차 있고 위는 빈 테두리로 남는다. 45도로 돌려 두었으므로 135deg 가 화면의 아래쪽이다 */
+#game .unit-energy-hud .e {--half:linear-gradient(135deg,#0000 45%,var(--edge) 48% 52%,var(--pip) 55%) border-box no-repeat}
+#game .unit-energy-hud .e.half {
+  --ghost:color-mix(in srgb,var(--pip) 55%,var(--edge));
+  border-color:var(--ghost) var(--edge) var(--edge) var(--ghost) !important;background:var(--half);
+}
+#game .unit-energy-hud .e.gain {animation:pip-gain .52s var(--age) both}
+#game .unit-energy-hud .e.join {animation:pip-join .52s var(--age) both}
+@keyframes pip-gain {
+  from {translate:0 54px;scale:2.1;opacity:0;filter:brightness(2.4)}
+  25% {opacity:1}
+  62% {translate:0 0;scale:1.5;filter:brightness(1.9);animation-timing-function:ease-out}
+  78% {scale:.88}
+}
+@keyframes pip-join {
+  0%,52% {scale:1;background:var(--half)}
+  53% {background:var(--pip);filter:brightness(2.4)}
+  66% {scale:1.7;filter:brightness(1.9)}
+  82% {scale:.9}
+}
 
 /* 후열 */
 #game .side .bench .battle-unit-card.bench-card,
@@ -160,6 +180,8 @@ body.zombie-cave-active #game .stage-scene {display:none}
 #game .side .bench .battle-unit-card.bench-card .unit-nameplate {grid-area:1/2;width:auto !important;margin:0 !important;padding:0 !important;text-align:left !important}
 #game .side .bench .battle-unit-card.bench-card > .unit-hud {grid-area:2/2;width:100% !important;margin:0 !important;padding:0 !important}
 #game .side .bench .battle-unit-card.bench-card .unit-bar {border-radius:99px !important}
+#game .side .bench .battle-unit-card.bench-card .unit-energy-hud {align-items:center;height:12px;max-height:none !important;margin:0 !important;padding:0 !important}
+#game .side .bench .battle-unit-card.bench-card .unit-energy-hud .e {width:9px !important;height:9px !important;min-width:0 !important;flex-basis:9px !important}
 /* 작은 얼굴: 후열 · 교체 버튼 · 턴 순서 */
 #game .side .bench .battle-unit-card.bench-card :is(.char-emoji,.character-sprite),
 #game #actionButtons button[data-command=switch] :is(.char-emoji,.character-sprite),
@@ -334,7 +356,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
 @keyframes skill-ready {from {transform:scale(1.03,.97)} to {transform:translateY(3px) scale(1.09,.91)}}
 .energy-flight {position:fixed;z-index:9000;width:12px;height:12px;border:1px solid;border-radius:2px;rotate:45deg;pointer-events:none;filter:drop-shadow(0 0 6px #fff)}
 .skill-flash {position:fixed;z-index:8999;pointer-events:none;border-radius:10px;border:2px solid #fff;background:color-mix(in srgb,var(--el) 45%,#fff8);opacity:0}
-@media (prefers-reduced-motion:reduce) {.forecast-bar.sure,#game .field-card.skill-ready .unit-actor {animation:none}}
+@media (prefers-reduced-motion:reduce) {.forecast-bar.sure,#game .field-card.skill-ready .unit-actor,#game .unit-energy-hud .e {animation:none !important}}
 
 /* 로그: 내 차례엔 마지막 한두 줄, 기다리는 동안엔 남는 자리를 채운다 */
 @media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
@@ -358,7 +380,7 @@ body.zombie-cave-active #game .stage-scene {display:none}
   #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   #game .side .slot .field-card .unit-nameplate {font-size:15px !important}
 }
-#game .unit-energy-hud .e.B,.pip.B {border-color:var(--t1) !important}
+.pip.B {border-color:var(--t1) !important}
 .pip.any {border:1.5px solid #c9d2df}
 #game .unit-effect-badge {border-radius:999px !important;border:0 !important;box-shadow:none !important;text-shadow:none !important;font-weight:700 !important}
 
