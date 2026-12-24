@@ -30,7 +30,6 @@ import { systems } from "../runtime/systems.js";
 import { openGatherGainsOverflow } from "../ui/action-choices.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
 import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
-import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { localTeamFor } from "../ui/setup.js";
 export function initializeFeaturesTimeora() {
@@ -52,7 +51,6 @@ export function initializeFeaturesTimeora() {
     timeControl: true
   });
   registerCardDefinition(state_features_timeora.TIMEORA_CARD);
-  state_ui_cards.CARD_EMOJI_MAP.timeora = ["⏳️"];
 
   // timeTraitGame declared with core turn state above.
   state_features_timeora.timeInputLocked = false;

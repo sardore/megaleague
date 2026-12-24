@@ -15,7 +15,7 @@ import { card, resolvePlusStarChoice, skillOf } from "../engine/entities.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
-import { cardEmoji } from "../ui/cards.js";
+import { figureHTML } from "../ui/character-figures.js";
 import { state_ui_deck } from "../ui/deck.js";
 export function initializeCatalogCards() {
   state_catalog_cards.C = (id, name, hp, role, trait, skills, extra = {}) => {
@@ -1226,7 +1226,7 @@ export function initializeCatalogCards() {
         formId: def.formGroup ? def.id : null,
         plusStar,
         displayName,
-        glyph: typeof cardEmoji === "function" ? cardEmoji(def.id) : "",
+        glyph: figureHTML(def.id),
         rarity,
         maxHP: Number(effectiveUnit?.maxHp ?? def.maxHp ?? 0),
         currentHP: effectiveUnit?.hp == null ? null : Number(effectiveUnit.hp),

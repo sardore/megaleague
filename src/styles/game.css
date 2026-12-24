@@ -3824,22 +3824,6 @@
     isolation:isolate !important;
     background:transparent !important;
   }
-  .battle-unit-card[data-boss-red-timeora="true"] .char-emoji .figure > span,
-  .battle-unit-card.boss-red-live-card .char-emoji .figure > span {
-    position:relative !important;
-    z-index:3 !important;
-    filter:
-      sepia(.82)
-      saturate(7.5)
-      hue-rotate(316deg)
-      brightness(1.04)
-      contrast(1.02)
-      drop-shadow(0 0 2px #ff6677)
-      drop-shadow(0 0 5px rgba(255,24,61,.58)) !important;
-    text-shadow:
-      0 0 3px #ff6375,
-      0 0 7px rgba(255,18,56,.48) !important;
-  }
   .battle-unit-card[data-boss-red-timeora="true"] .unit-nameplate,
   .battle-unit-card.boss-red-live-card .unit-nameplate {
     position:relative !important;
@@ -3999,7 +3983,7 @@
       background:var(--boss,#8c2744);
     }
     .boss-select-title { position:relative; display:flex; align-items:center; gap:12px; font-size:22px; font-weight:1000; color:#fff; }
-    .boss-red-hourglass { display:inline-grid; place-items:center; filter:sepia(1) saturate(9) hue-rotate(315deg) brightness(1.02); }
+    .boss-red-hourglass { display:inline-grid; place-items:center; }
     .boss-difficulty { position:relative; display:inline-flex; margin-top:8px; padding:5px 10px; border-radius:999px; color:#fff; background:#17102e; font-weight:900; }
     .boss-select-desc { position:relative; margin-top:11px; color:#ffe9ee; line-height:1.55; }
     .boss-mode-buttons { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
@@ -4027,8 +4011,8 @@
     @keyframes bossIntroNoise { 50% { transform:translateY(2px); opacity:.65; } }
     .boss-intro-core { position:relative; z-index:2; text-align:center; }
     .boss-intro-hourglasses { display:flex; justify-content:center; gap:14px; font-size:58px; }
-    .boss-intro-hourglasses span { filter:sepia(1) saturate(10) hue-rotate(315deg) brightness(.98); text-shadow:0 0 28px #ff1c36; animation:bossHourglassRise .85s ease both; }
-    .boss-intro-hourglasses span:nth-child(2){animation-delay:.1s}.boss-intro-hourglasses span:nth-child(3){animation-delay:.2s}.boss-intro-hourglasses span:nth-child(4){animation-delay:.3s}
+    .boss-intro-hourglasses > span { filter:drop-shadow(0 0 14px #ff1c36); animation:bossHourglassRise .85s ease both; }
+    .boss-intro-hourglasses > span:nth-child(2){animation-delay:.1s}.boss-intro-hourglasses > span:nth-child(3){animation-delay:.2s}.boss-intro-hourglasses > span:nth-child(4){animation-delay:.3s}
     @keyframes bossHourglassRise { from { opacity:0; transform:translateY(42px) rotate(-18deg) scale(.7); } to { opacity:1; transform:none; } }
     .boss-intro-title { margin-top:15px; font-size:clamp(26px,7vw,58px); font-weight:1000; letter-spacing:.08em; color:#ff5364; text-shadow:0 0 14px #a60016,0 0 42px rgba(255,20,44,.62); animation:bossTitlePulse .8s ease .35s both; }
     .boss-intro-sub { margin-top:7px; color:#e9b8bf; letter-spacing:.2em; font-weight:800; }
@@ -4168,9 +4152,6 @@
     }
     .red-timeora-card .char-emoji::before {
       display:none!important;
-    }
-    .red-timeora-card .char-emoji .figure > span {
-      filter:sepia(.82) saturate(7.5) hue-rotate(316deg) brightness(1.04) drop-shadow(0 0 2px #ff5d70) drop-shadow(0 0 5px rgba(237,0,52,.52))!important;
     }
     @keyframes redTimeoraBattleGlow {
       from{opacity:.38;transform:scale(.98)}
@@ -4897,14 +4878,6 @@
   body.boss-raid-active .boss-phase-readout {
     color: var(--text) !important;
     text-shadow: none !important;
-  }
-
-  /* 붉은색은 타임오러 캐릭터 표식과 붉은 공용 시계에만 남긴다. */
-  body.boss-raid-active .red-timeora-card .char-emoji .figure > span,
-  body.boss-raid-active .red-timeora-card .char-picto-core,
-  body.boss-raid-active .boss-red-live-card .char-emoji .figure > span {
-    filter: sepia(.82) saturate(7.5) hue-rotate(316deg) brightness(1.04)
-      drop-shadow(0 0 2px #ff6677) drop-shadow(0 0 5px rgba(255,24,61,.58)) !important;
   }
 
   /* 운명의 시계로 특성이 정지된 필드 유닛(시계 주인 제외)은 진영·턴·타깃 상태와 무관하게 같은 규칙 하나로 채도가 낮아진다.

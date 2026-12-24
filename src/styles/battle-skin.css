@@ -93,12 +93,9 @@ body.zombie-cave-active #game .stage-scene {display:none}
 /* 전장 상태 배지는 캐릭터 왼쪽 위 */
 #game .side .slot .field-card .unit-effect-badges {position:absolute !important;left:4px;right:4px;top:4px;z-index:3;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-start !important;margin:0 !important}
 
-/* 몸통 + 소품 */
-.figure {position:relative;top:calc(var(--lift,0)*-1em);display:inline-block;line-height:1;font-size:1em}
-.figure > span {display:block;line-height:1}
-.fig-body {position:relative;z-index:1}
-.fig-prop {position:absolute;left:50%;top:50%;z-index:2;transform:translate(-50%,-50%) translate(calc(var(--px) * 1em),calc(var(--py) * 1em)) rotate(var(--pr)) scale(var(--ps))}
-.fig-prop.back {z-index:0}
+/* 임시 그림: 글자 크기를 따르는 정사각형 */
+.figure {display:inline-block;width:1em;height:1em;line-height:0;letter-spacing:0;vertical-align:-.12em}
+.figure img {display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 
 /* 현재 차례·대상 */
 #game .side .slot .field-card.active-turn .unit-nameplate {margin-left:-7px !important;padding:3px 16px 3px 7px !important;background:var(--turn) !important;color:#2a1a05 !important;text-shadow:none !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,0 100%)}

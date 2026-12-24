@@ -1,50 +1,7 @@
-// 캐릭터 한 명을 "몸통 + 소품"으로 배치한다. 소품은 몸통 기준 위치(em)·크기·각도를 갖고 앞/뒤에 놓인다.
-// 표에 없는 캐릭터는 이모지 하나를 그대로 쓴다. [소품, x, y, 크기, 각도, 뒤면 1]
-const FIGURES = Object.freeze({
-  stareel: ['🐍', ['🌟', .34, -.36, .42, 12]],
-  mole: ['🐹', ['🏹', .4, .12, .66, -12]],
-  mantis: ['🦗', ['⚔️', 0, -.16, .92, 0, 1]],
-  frog: ['🐸', ['💣', .38, .26, .5, 8]],
-  mushroom: ['🍄', ['🛡️', -.34, .2, .58, -8]],
-  bee: ['🐝', ['🩺', -.3, .28, .5, -10]],
-  ember: ['🦊', ['🔥', .36, -.12, .72, 14, 1]],
-  wayli: ['🐋', ['💦', .28, -.44, .5, 10, 1]],
-  huve: ['⛰️', ['☄️', .3, -.4, .62, 0]],
-  windupMouse: ['🐭', ['⚙️', .42, .06, .58, 0, 1]],
-  birdKnight: ['🐦', ['⚔️', .36, .16, .56, 6]],
-  snakeArmor: ['🐍', ['🛡️', -.3, .24, .56, -8]],
-  phantomMuner: ['🎩', ['🃏', .36, .22, .56, 14]],
-  magSnail: ['🐌', ['♨️', .1, -.44, .52, 0, 1]],
-  thornJellyfish: ['🪼', ['⚡', .36, -.18, .52, 10]],
-  megaWing: ['🪽', ['💨', -.4, .26, .56, 0]],
-  iruma: ['🌼', ['🌱', .36, .32, .5, 10]],
-  iceknight: ['🐎', ['❄️', -.36, -.28, .5, 0]],
-  awakenedIruma: ['🌸', ['🌿', -.36, .26, .62, -24, 1], ['✨', .38, -.34, .44, 0]],
-  dragonfish: ['🐉', ['🐟', .38, .32, .46, -8]],
-  silvrae: ['🐉', ['🛡️', -.34, .22, .58, -8]],
-  flameflower: ['🔥', ['🪶', .34, .1, .62, 18, 1]],
-  lunari: ['🌒', ['🪶', .36, .18, .6, 16]],
-  ruby: ['💎', ['🔥', 0, -.2, 1.02, 0, 1]],
-  kingprawn: ['🦐', ['👑', -.12, -.5, .48, -10]],
-  angel: ['🪽', ['✨', .34, -.34, .46, 0]],
-  grange: ['🏜️', ['☀️', .32, -.42, .5, 0, 1]],
-  flappis: ['🪽', ['🌪️', -.36, .1, .74, 0, 1]],
-  eterna: ['🪼', ['🩸', .4, .24, .44, 8]],
-  toxious: ['🐉', ['☣️', .38, .28, .44, 8]],
-  abigate: ['🐚', ['🌀', .14, -.18, .92, 0, 1]],
-  jungles: ['🌳', ['🌿', -.36, .32, .54, -16]],
-  circuit: ['🔩', ['⚡', .3, -.22, .66, 10]],
-  jetski: ['🛥️', ['🌊', 0, .3, .82, 0]],
-  aquamarine: ['💎', ['🌊', .26, .28, .66, 0]],
-  galewing: ['🪽', ['💨', -.4, .28, .54, 0]],
-  axshrimp: ['🦐', ['🪓', .38, -.04, .62, 14]],
-  heroncaptain: ['🧊', ['🪶', .36, -.22, .6, 20]]
-});
+import { CHARACTER_ART, CHARACTER_ART_VERSION } from "./character-art.js";
 
-const part = (emoji, cls, style) => `<span class="${cls}" style="${style}">${emoji}</span>`;
-export function figureHTML(cardId, emojis) {
-  const [body, ...props] = FIGURES[cardId] || [emojis[0]];
-  const lift = Math.max(0, ...props.map(([, , y, s]) => y + s / 2 - .5));   // 몸통보다 아래로 나온 소품만큼 올려 발을 땅에 맞춘다
-  return `<span class="figure" style="--lift:${lift.toFixed(2)}">${props.map(([e, x, y, s, r, back]) =>
-    part(e, `fig-prop${back ? ' back' : ''}`, `--px:${x};--py:${y};--ps:${s};--pr:${r}deg`)).join('')}${part(body, 'fig-body', '')}</span>`;
+// 일러스트가 없는 캐릭터·좀비·소환수·보스의 임시 그림. 크기는 글자 크기(1em)를 따른다.
+export function figureHTML(id) {
+  const file = CHARACTER_ART.has(id) ? id : "unknown";
+  return `<span class="figure"><img src="./assets/media/characters/${file}.svg?v=${CHARACTER_ART_VERSION}" alt="" decoding="sync" draggable="false"></span>`;
 }

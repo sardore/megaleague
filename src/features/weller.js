@@ -3,7 +3,6 @@ import { addHpProtectionBarrier, clearAttackDecreases, registerScheduledAction, 
 import { applyHpZeroEffect, applyStatus, dealDamage, queueVisual, traitsActive } from '../engine/combat.js';
 import { card, cardHasCapability } from '../engine/entities.js';
 import { log } from '../presentation/audio.js';
-import { state_ui_cards } from '../ui/cards.js';
 import { registerCardDefinition } from '../ui/deck.js';
 
 export function initializeFeaturesWeller() {
@@ -18,7 +17,6 @@ export function initializeFeaturesWeller() {
         { description: '점액막: HP 보호막 보유 중 받는 피해 50% 감소·상대 단일 대상 기술 유도·기술 사용 및 후퇴 불가.' },
         { consumedField: 'graveUpConsumed', description: '그레이브업: HP 0이면 언데드 4턴+HP 보호막 160, 차례마다 보호막 -40, 줄어든 만큼 HP 회복. 1회만.' }
       ] }));
-  state_ui_cards.CARD_EMOJI_MAP.weller = ['🧟', '🪦'];
 }
 
 export function triggerGraveUp(g, unit) {

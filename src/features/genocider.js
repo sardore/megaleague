@@ -17,7 +17,6 @@ import { log, queueCombatNotice } from "../presentation/audio.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
 import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
-import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { createGenoSiphonParticles } from "../ui/invaders.js";
 import { finalizeChosenPlayerAction } from "../ui/payment.js";
@@ -46,7 +45,6 @@ export function initializeFeaturesGenocider() {
     tags: ["transdimensional-invader"]
   });
   registerCardDefinition(state_features_genocider.GENOCIDER_CARD);
-  state_ui_cards.CARD_EMOJI_MAP.genocider = ["💣", "☠️"];
 
   /* R49 generic reactive-energy trait lifecycle.
      A card opts in only through card.reactiveEnergyMaxHp; mutation owners never know card ids. */

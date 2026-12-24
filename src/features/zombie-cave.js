@@ -5,7 +5,6 @@ import { aliveUnits, costGap, initializeDeployment } from '../engine/energy.js';
 import { RNG, card, freshOnceUseState, makeUnit, registerRuntimeSkillContainer } from '../engine/entities.js';
 import { revealUnit } from '../engine/execution.js';
 import { log, queueCombatNotice } from '../presentation/audio.js';
-import { state_ui_cards } from '../ui/cards.js';
 
 /*
  * 좀비굴: 좀비가 끝없이 쏟아지는 협동 던전. 목표는 최대한 깊은 층.
@@ -202,14 +201,6 @@ function defineZombies() {
   /* 플레이어블 캐릭터가 좀비가 되어 나온다. 어떤 캐릭터인지는 입장 때 정한다. */
   ZOMBIE_TABLE.push({ id: PLAYABLE_ROW, from: 3, weight: level => Math.min(60, 14 + level * 2.2) });
   ZOMBIE_TABLE.push({ id: 'weller', from: 10, weight: level => Math.min(12, 5 + (level - 10) * 0.5) });
-
-  const emoji = {
-    zc_walker: ['🧟'], zc_runner: ['🧟‍♂️', '💨'], zc_hound: ['🐕', '🦴'], zc_rotter: ['🤢'],
-    zc_shield: ['🧟', '🛡️'], zc_spitter: ['🧪'], zc_brute: ['🦍'], zc_ghoul: ['👹'],
-    zc_bloater: ['🎈', '💥'], zc_wight: ['💀', '🕯️'], zc_carrier: ['🦠'], zc_howler: ['😱'],
-    zc_stalker: ['🥷', '🧟'], zc_leech: ['🧛'], zc_shocker: ['⚡', '🧟'], zc_butcher: ['🪓'], zc_plaguelord: ['☣️', '👑'], zc_necro: ['☠️'], zc_juggernaut: ['🗿'], zc_hexer: ['🔮', '💀']
-  };
-  Object.assign(state_ui_cards.CARD_EMOJI_MAP, emoji);
 }
 
 export function initializeFeaturesZombieCave() {

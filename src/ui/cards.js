@@ -9,7 +9,6 @@ import { undeadAuraHTML } from '../presentation/weller.js';
 
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_ui_cards = {
-  CARD_EMOJI_MAP: undefined,
   cardTooltipState: undefined
 };
 import { state_catalog_cards } from "../catalog/cards.js";
@@ -24,70 +23,6 @@ import { shieldLayerHTML } from "../features/foxious.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
 import { combatInt, costPipsHTML, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
-  state_ui_cards.CARD_EMOJI_MAP = {
-    hermit: ["🐚"],
-    stareel: ["🌟", "🐍"],
-    mole: ["🏹", "🐹"],
-    boar: ["🐗"],
-    mantis: ["⚔️", "🦗"],
-    fang: ["🦷"],
-    frog: ["💣", "🐸"],
-    turtle: ["🐢"],
-    mushroom: ["🛡️", "🍄"],
-    bee: ["🩺", "🐝"],
-    tail: ["🕊️"],
-    ember: ["🔥", "🦊"],
-    snail: ["🐌"],
-    chameleon: ["🦎"],
-    cloud: ["🌩️"],
-    hawk: ["🦅"],
-    wayli: ["💦", "🐋"],
-    bkeno: ["🌋"],
-    huve: ["⛰️", "☄️"],
-    master: ["🍃"],
-    tube: ["🛟"],
-    bush: ["🌿"],
-    sandcastle: ["🏰"],
-    frost: ["🧊"],
-    windupMouse: ["🐭", "⚙️"],
-    cupcake: ["🧁"],
-    stakeToad: ["🐸"],
-    cherryberry: ["🍒"],
-    birdKnight: ["🐦", "⚔️"],
-    helmetShark: ["🦈"],
-    snakeArmor: ["🐍", "🛡️"],
-    phantomMuner: ["🎩", "🃏"],
-    magSnail: ["♨️", "🐌"],
-    thornJellyfish: ["⚡", "🫧"],
-    sunflower: ["🌻"],
-    megaWing: ["💨", "🪽"],
-    sweetna: ["🍬"],
-    iruma: ["🌼", "🌱"],
-    iceknight: ["❄️", "🐎"],
-    awakenedIruma: ["🌸", "🌿", "✨"],
-    dragonfish: ["🐉", "🐟"],
-    silvrae: ["🛡️", "🐉"],
-    flameflower: ["🔥", "🪶"],
-    lunari: ["🌒", "🪶"],
-    horizintal: ["🌅"],
-    ruby: ["🔥", "💎"],
-    kingprawn: ["👑", "🦐"],
-    yggdrasil: ["🌳"],
-    angel: ["✨", "🪽"],
-    grange: ["☀️", "🏜️"],
-    flappis: ["🌪️", "🪽"],
-    eterna: ["🩸", "🪼"],
-    toxious: ["☣️", "🐉"],
-    abigate: ["🌀", "🐚"],
-    jungles: ["🌳", "🌿"],
-    circuit: ["⚡", "🔩"],
-    jetski: ["🌊", "🛥️"],
-    aquamarine: ["💎", "🌊"],
-    galewing: ["💨", "🪽"],
-    axshrimp: ["🪓", "🦐"],
-    heroncaptain: ["🧊", "🪶"],
-    shuvi: ["🩸"]
-  };
   state_ui_cards.cardTooltipState = {
     element: null,
     anchor: null,
@@ -106,15 +41,11 @@ export function initializeUiCards() {
     suppressCard: null
   };
 }
-export function cardEmoji(cardId = "") {
-  const parts = state_ui_cards.CARD_EMOJI_MAP[cardId] || ["❔"];
-  return figureHTML(cardId, parts);
-}
 export function pictogramHTML(kind = "default", cardId = "") {
   const sprite = characterSpriteHTML(cardId, kind);
   if (sprite) return sprite;
   const cls = kind === "small" || kind === "portrait" ? "small" : "";
-  return `<div class="char-emoji ${cls}" data-card-image="${cardId}" role="img" aria-label="${cardId || "캐릭터"} 이모지">${cardEmoji(cardId)}</div>`;
+  return `<div class="char-emoji ${cls}" data-card-image="${cardId}" role="img" aria-label="${cardId || "캐릭터"} 그림">${figureHTML(cardId)}</div>`;
 }
 export function scheduledInfoHTML(u, ownerTeam = null) {
   if (!u?.scheduledAction) return "";
@@ -170,7 +101,7 @@ export function cardTooltipHTML(c, u = null) {
     surface: "tooltip",
     sourceRevision: state_ui_battle_state.game?.networkRevision || 0
   });
-  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub"><span class="info-grade">${c.grade} · </span>${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">🐉 드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
+  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub"><span class="info-grade">${c.grade} · </span>${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
   if (cardHasCapability(c, "timeControl")) {
     const clock = u && state_ui_battle_state.game && findUnit(state_ui_battle_state.game, u.uid) === u ? timeClockMiniHTML(u, state_ui_battle_state.game) : "";
     html = html.replace('</div><div class="card-info-section"><b>특성</b>', `</div>${clock}<div class="card-info-section"><b>특성</b>`);

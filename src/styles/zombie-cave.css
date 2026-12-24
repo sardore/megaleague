@@ -94,7 +94,7 @@
     radial-gradient(circle, rgba(70, 200, 96, .3), transparent 42%),
     conic-gradient(from 0deg, transparent, rgba(70, 200, 96, .16), transparent 32%);
 }
-.zombie-cave-intro .boss-intro-hourglasses span { filter: none; text-shadow: 0 0 28px #4fd26a; }
+.zombie-cave-intro .boss-intro-hourglasses > span { filter: drop-shadow(0 0 14px #4fd26a); }
 .zombie-cave-intro .boss-intro-title { color: #a5f0b2; text-shadow: 0 0 26px rgba(79, 210, 106, .7); }
 
 /* 결과 */

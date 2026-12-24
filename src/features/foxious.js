@@ -17,7 +17,6 @@ import { log } from "../presentation/audio.js";
 import { positionFx, visualNode } from "../presentation/coordinates.js";
 import { systems } from "../runtime/systems.js";
 import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
-import { state_ui_cards } from "../ui/cards.js";
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { executeChosenPlayerAction, openManualPayment } from "../ui/payment.js";
 import { openChoice } from "../ui/results.js";
@@ -33,7 +32,6 @@ export function initializeFeaturesFoxious() {
     traits: []
   });
   registerCardDefinition(state_features_foxious.FOXIOUS_CARD);
-  state_ui_cards.CARD_EMOJI_MAP.foxious = ["💥", "🐉"];
   state_features_foxious.FOX_CYCLE = {
     W: "B",
     B: "R",

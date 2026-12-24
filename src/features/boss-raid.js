@@ -22,7 +22,7 @@ import { systems } from "../runtime/systems.js";
 import { afterAction, processPendingTraitChoice, scheduleAI } from "../ui/action-choices.js";
 import { renderBaseActions, state_ui_action_panel } from "../ui/action-panel.js";
 import { scheduleLocalAutoTurnTimer, state_ui_battle_state } from "../ui/battle-state.js";
-import { state_ui_cards } from "../ui/cards.js";
+import { figureHTML } from "../ui/character-figures.js";
 import { characterTileClass, characterTileInner, syncTileGrid, tileKeyAttr } from "../ui/tiles.js";
 import { otherFormId, setSetupFormState, setupFormState, startBgm, state_ui_deck } from "../ui/deck.js";
 import { invaderCards, isInvaderCardId } from "../ui/invaders.js";
@@ -52,7 +52,6 @@ export function initializeFeaturesBossRaid() {
     hiddenUntilRevealed: false
   });
   registerRuntimeSkillContainer([RED_TIMEORA_CARD]);
-  state_ui_cards.CARD_EMOJI_MAP.red_timeora = ["⏳️"];
   bossRaidSelection = [];
   bossPlusStarSelection = null;
   bossRaidNetwork = null;
@@ -466,7 +465,7 @@ const RAID_KINDS = Object.freeze({
     title: "붉은 시간의 군단",
     lobby: "붉은 레이드",
     menuLabel: "보스전",
-    icon: "⏳",
+    art: "red_timeora",
     solo: "솔로 레이드 덱 편성",
     start: "보스전 시작",
     enemySide: "붉은 시간 군단",
@@ -479,7 +478,7 @@ const RAID_KINDS = Object.freeze({
     title: "좀비굴",
     lobby: "좀비굴",
     menuLabel: "좀비굴",
-    icon: "🧟",
+    art: "weller",
     solo: "좀비굴 덱 편성",
     start: "탐험 시작",
     enemySide: "좀비 떼",
@@ -916,7 +915,7 @@ function bossPlayIntro() {
     const el = document.createElement("div");
     const info = raidKindInfo(raidKindOf(state_ui_battle_state.game));
     el.className = `boss-raid-intro ${info.id === "zombie" ? "zombie-cave-intro" : ""}`;
-    el.innerHTML = `<div class="boss-intro-core"><div class="boss-intro-hourglasses">${`<span>${info.icon}</span>`.repeat(4)}</div><div class="boss-intro-title">${info.title}</div><div class="boss-intro-sub">${info.id === "zombie" ? "ZOMBIE CAVE · DEPTH RUN" : "SHARED CLOCK RAID"}</div></div>`;
+    el.innerHTML = `<div class="boss-intro-core"><div class="boss-intro-hourglasses">${`<span>${figureHTML(info.art)}</span>`.repeat(4)}</div><div class="boss-intro-title">${info.title}</div><div class="boss-intro-sub">${info.id === "zombie" ? "ZOMBIE CAVE · DEPTH RUN" : "SHARED CLOCK RAID"}</div></div>`;
     let done = false,
       backgrounded = false,
       endingTimer = 0,
@@ -1691,7 +1690,7 @@ function bossAbortPendingStart(reason = "boss-start-aborted") {
 function bossMatchStatus(text) {
   const s = bossRaidNetwork;
   if (!bossMatchUiAllowed || !s || !s.active || s.matched) return false;
-  document.getElementById("modalContent").innerHTML = `<div class="boss-lobby"><h2>레이드 동료 탐색</h2><div class="boss-lobby-status">${text}</div><div style="display:grid;place-items:center;padding:26px"><span class="${bossActiveKind() === "zombie" ? "zombie-cave-icon" : "boss-red-hourglass"}" style="font-size:64px">${raidKindInfo(bossActiveKind()).icon}</span></div><div class="choice-list"><button id="bossMatchCancel">매칭 취소</button></div></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="boss-lobby"><h2>레이드 동료 탐색</h2><div class="boss-lobby-status">${text}</div><div style="display:grid;place-items:center;padding:26px"><span class="${bossActiveKind() === "zombie" ? "zombie-cave-icon" : "boss-red-hourglass"}" style="font-size:64px">${figureHTML(raidKindInfo(bossActiveKind()).art)}</span></div><div class="choice-list"><button id="bossMatchCancel">매칭 취소</button></div></div>`;
   document.getElementById("bossMatchCancel").onclick = bossCancelMatchmaking;
   document.getElementById("modal").classList.add("open");
   return true;
@@ -1952,7 +1951,7 @@ function showBossRaidMenu() {
   bossMatchUiAllowed = false;
   bossLobbyKind = "timeora";
   BossLobbyApplication.resetDraft("boss-menu-open");
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell"><h2>보스전</h2><div class="boss-select-card"><div class="boss-select-title"><span class="boss-red-hourglass">⏳</span><span>붉은 시간의 군단</span></div><div class="boss-difficulty">난이도 4.5</div><div class="boss-select-desc">동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="bossSolo" class="primary">솔로 · 캐릭터 4명</button><button id="bossMulti">온라인 협동 · 각자 2명</button><button id="bossSpectate">진행 중 보스전 관전</button></div><button id="bossMenuClose">닫기</button></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell"><h2>보스전</h2><div class="boss-select-card"><div class="boss-select-title"><span class="boss-red-hourglass">${figureHTML("red_timeora")}</span><span>붉은 시간의 군단</span></div><div class="boss-difficulty">난이도 4.5</div><div class="boss-select-desc">동기화된 붉은 타임오러 4명이 하나의 공용 시계를 사용합니다. 처치할 때마다 희귀도 기반 보상 3개 중 하나를 선택합니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="bossSolo" class="primary">솔로 · 캐릭터 4명</button><button id="bossMulti">온라인 협동 · 각자 2명</button><button id="bossSpectate">진행 중 보스전 관전</button></div><button id="bossMenuClose">닫기</button></div>`;
   document.getElementById("bossSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,
@@ -2011,7 +2010,7 @@ function showZombieCaveMenu() {
   bossLobbyKind = "zombie";
   BossLobbyApplication.resetDraft("zombie-menu-open");
   const best = zombieBestDepth();
-  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell zombie-cave-shell"><h2>좀비굴</h2><div class="boss-select-card zombie-cave-card"><div class="boss-select-title"><span class="zombie-cave-icon">🧟</span><span>끝없이 쏟아지는 지하</span></div><div class="boss-difficulty">${best ? `최고 기록 지하 ${best}층` : "아직 기록 없음"}</div><div class="boss-select-desc">다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="zombieSolo" class="primary">솔로 · 캐릭터 4명</button><button id="zombieMulti">온라인 협동 · 각자 2명</button></div><button id="zombieMenuClose">닫기</button></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="boss-select-shell zombie-cave-shell"><h2>좀비굴</h2><div class="boss-select-card zombie-cave-card"><div class="boss-select-title"><span class="zombie-cave-icon">${figureHTML("weller")}</span><span>끝없이 쏟아지는 지하</span></div><div class="boss-difficulty">${best ? `최고 기록 지하 ${best}층` : "아직 기록 없음"}</div><div class="boss-select-desc">다양한 좀비가 쉬지 않고 입장합니다. 한 칸이 비면 입장 카운트다운이 돌고, 0이 되면 다음 좀비가 들어옵니다. 3마리 처치마다 한 층 내려가며 보상 3개 중 하나를 고릅니다.<br>좀비는 10턴을 살아남으면 매 턴 공격력이 오르고, 일부 좀비는 쌓아 둔 능력치를 지웁니다.<br><b>사용 불가: 타임오러</b></div></div><div class="boss-mode-buttons"><button id="zombieSolo" class="primary">솔로 · 캐릭터 4명</button><button id="zombieMulti">온라인 협동 · 각자 2명</button></div><button id="zombieMenuClose">닫기</button></div>`;
   document.getElementById("zombieSolo").onclick = () => {
     bossAbortMatchmaking({
       showMenu: false,

@@ -12,7 +12,7 @@ import { card, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillDefH
 import { dmChooseMemoryOption, dmCostLabel, dmLocalTurn } from "./dragon-memory.js";
 import { log, normalizeGameNumberText } from "../presentation/audio.js";
 import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
-import { escapeUIHTML, state_ui_cards } from "../ui/cards.js";
+import { escapeUIHTML } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { displaySideFor } from "../ui/setup.js";
 export function initializeFeaturesElixian() {
@@ -36,7 +36,6 @@ export function initializeFeaturesElixian() {
     tags: ["support", "aroma"]
   });
   registerCardDefinition(state_features_elixian.ELIXIAN_CARD);
-  state_ui_cards.CARD_EMOJI_MAP.elixian = ["🦋", "💗"];
 }
 export function elixianHealAmount(g, target, base) {
   let amount = Math.max(0, Math.round(Number(base) || 0)),

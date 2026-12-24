@@ -17,6 +17,7 @@ import { log } from "../presentation/audio.js";
 import { positionFx, visualNode, state_presentation_coordinates } from "../presentation/coordinates.js";
 import { systems } from "../runtime/systems.js";
 import { playerChooseTarget } from "../ui/action-choices.js";
+import { figureHTML } from "../ui/character-figures.js";
 import { combatInt, energyAmountText, energyHTML, state_ui_battle_state } from "../ui/battle-state.js";
 import { displaySideFor } from "../ui/setup.js";
 export function initializeFeaturesSummons() {
@@ -29,7 +30,6 @@ export function initializeFeaturesSummons() {
       maxEnergy: 4,
       traits: [],
       summonBehavior: "support",
-      summonIcon: "🦜",
       summonColor: "#d4ed62",
       skills: [state_catalog_cards.S("healingWing", "힐링윙", "*", "아군 하나 HP20 회복.", "ally", [{
         type: "summonHeal",
@@ -59,7 +59,6 @@ export function initializeFeaturesSummons() {
       maxEnergy: 4,
       traits: [],
       summonBehavior: "constrict",
-      summonIcon: "🐍",
       summonColor: "#155d35",
       skills: [state_catalog_cards.S("constrict", "조이기", "R", "70D 후 잔여 에너지 전부 제거, 그 절반만큼 대상 최근 에너지 제거.", "enemy", [{
         type: "summonConstrict",
@@ -76,7 +75,6 @@ export function initializeFeaturesSummons() {
       maxEnergy: 4,
       traits: [],
       summonBehavior: "rage",
-      summonIcon: "🐆",
       summonColor: "#2b7d42",
       resetDeathBaselineOnTurn: true,
       skills: [state_catalog_cards.S("rageClaw", "분노발톱", "***-", "최근 아군 사망 수 n에 따라 Cost max(0,3-n), 80+60nD.", "enemy", [{
@@ -411,7 +409,7 @@ export function summonPanelHTML(g, t, u) {
     skill = behavior === "support" ? "힐링윙 / 쪼아먹기" : behavior === "constrict" ? "조이기" : behavior === "rage" ? `분노발톱 · 사망 ${n} · Cost ${"*".repeat(Math.max(0, 3 - n)) || "없음"} · ${80 + 60 * n}D` : (def.skills || []).map(x => x.name).join(" / ") || "없음",
     cur = normalizePendingSummonTurns(g),
     state = cur?.u.uid === u.uid ? "현재 행동 중" : (g.pendingSummonTurns || []).some(q => q.summonUid === u.uid) ? "행동 대기" : "정글즈 차례 후 행동";
-  return `<div class="summon-card ${u.dead ? "dead" : ""}" data-zone="field" data-team="${t}" data-slot="summon:${u.uid}" data-uid="${u.uid}"><div class="summon-head"><span class="summon-emoji">${cardCapability(u, "summonIcon", "◆")}</span>${u.name}</div><div class="summon-detail"><span>HP ${combatInt(u.hp)}/${u.maxHp}</span><span>E ${e}</span><span>상태 ${sts}</span><span>${skill}</span><span class="summon-ready">${state}</span></div></div>`;
+  return `<div class="summon-card ${u.dead ? "dead" : ""}" data-zone="field" data-team="${t}" data-slot="summon:${u.uid}" data-uid="${u.uid}"><div class="summon-head"><span class="summon-emoji">${figureHTML(def.id)}</span>${u.name}</div><div class="summon-detail"><span>HP ${combatInt(u.hp)}/${u.maxHp}</span><span>E ${e}</span><span>상태 ${sts}</span><span>${skill}</span><span class="summon-ready">${state}</span></div></div>`;
 }
 export function pointForUid(arena, uid) {
   return state_presentation_coordinates.VfxCoordinateOwner.point(arena, state_presentation_coordinates.battleVisualElement(uid));

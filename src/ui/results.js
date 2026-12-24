@@ -19,7 +19,8 @@ import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { startBattle } from "./action-choices.js";
 import { combatInt, state_ui_battle_state } from "./battle-state.js";
-import { cardEmoji, hideCardTooltip } from "./cards.js";
+import { hideCardTooltip } from "./cards.js";
+import { figureHTML } from "./character-figures.js";
 import { characterTileClass, characterTileInner } from "./tiles.js";
 import { poolForLeague, stopBgm, state_ui_deck } from "./deck.js";
 import { render, syncGrandFieldBackground } from "./payment.js";
@@ -128,7 +129,7 @@ export function initializeUiResults() {
   });
   state_ui_results.ResultContributionPresentationOwner = Object.freeze({
     teamHTML(section) {
-      const rows = section.rows.map(row => `<div class="result-contribution-row" data-result-uid="${row.unit.uid}" data-result-team="${section.teamId}"><span class="result-character">${cardEmoji(row.unit.card)} ${state_catalog_cards.EffectiveCardPresentationOwner.resolve(card(row.unit), row.unit, {
+      const rows = section.rows.map(row => `<div class="result-contribution-row" data-result-uid="${row.unit.uid}" data-result-team="${section.teamId}"><span class="result-character">${figureHTML(row.unit.card)} ${state_catalog_cards.EffectiveCardPresentationOwner.resolve(card(row.unit), row.unit, {
         surface: "result",
         sourceRevision: state_ui_battle_state.game?.networkRevision || 0
       }).displayName}</span><span class="result-raw">${combatInt(row.raw)}</span><span class="result-percent">${row.percent}%</span><span class="result-bar" aria-hidden="true"><i style="width:${row.percent}%"></i></span></div>`).join("");
