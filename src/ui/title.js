@@ -4,7 +4,7 @@ import { createVista } from "../presentation/vista.js";
 /* 시작 화면. 들어온 시각의 하늘에서 시작해 하루가 천천히 흐른다.
    누르면 시간이 다음 해돋이까지 감기며 다가가고, 떠오른 빛 속에서 홈이 열린다. */
 const CYCLE = 96, RUSH = 1.15, DAWN = .266;
-const near = (day, at) => Math.exp(-(((day - at) / .05) ** 2)), ease = t => t * t * (3 - 2 * t);
+const near = (day, at) => Math.exp(-(((day - at) / .05) ** 2)), ease = t => t * t * (3 - 2 * t), clamp01 = t => Math.max(0, Math.min(1, t));
 
 export function initializeTitle() {
   const root = document.getElementById("title");
@@ -21,9 +21,9 @@ export function initializeTitle() {
   function tick(at) {
     const dt = Math.min(.05, (at - last) / 1000 || 0); last = at; clock += dt;
     slow = dt > .026 ? slow + 1 : Math.max(0, slow - .5);
-    if (slow > 45 && quality > .5) { quality *= .78; slow = 0; resize(); }   // 버거운 기기에서는 해상도를 낮춘다
+    if (slow > 45 && quality > .5 && !rush) { quality *= .78; slow = 0; resize(); }   // 버거운 기기에서는 해상도를 낮춘다
     if (rush) {
-      const t = Math.min(1, (clock - rush.at) / RUSH);
+      const t = clamp01((performance.now() - rush.at) / 1000 / RUSH);
       vista.draw((rush.from + (rush.to - rush.from) * ease(t)) % 1, clock, 1 + .5 * t ** 2.6);
       if (t >= 1) return open();
     } else {
@@ -34,7 +34,7 @@ export function initializeTitle() {
   }
   function press() {
     if (rush) return;
-    rush = { at: clock, from: day, to: day < DAWN - .02 ? DAWN : 1 + DAWN };
+    rush = { at: performance.now(), from: day, to: day < DAWN - .02 ? DAWN : 1 + DAWN };
     root.classList.add("pressed");
     if (calm) return open();
     light.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1 }], { duration: RUSH * 1000, easing: "ease-in", fill: "forwards" });

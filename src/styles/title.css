@@ -1,6 +1,6 @@
 /* 시작 화면. 풍경은 src/presentation/vista.js 가 캔버스에 그린다 */
 #title{position:fixed;inset:0;z-index:100000;overflow:hidden;cursor:pointer;background:#1c2560;color:#fff;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;outline:0}
-#title.open{background:none}
+#title.open{background:none;pointer-events:none}
 #title.open>:not(i){display:none}
 body:has(#title:not(.open)){overflow:hidden}
 body:has(#title:not(.open)) .app{visibility:hidden}
