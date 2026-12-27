@@ -207,6 +207,9 @@ function ensureOnlineChatUI() {
     button.setAttribute("aria-label", "온라인 채팅 열기");
     button.title = "온라인 채팅";
     document.body.appendChild(button);
+    /* 행동창 높이는 기술 수에 따라 달라진다. 단추가 늘 그 바로 위에 뜨게 한다. */
+    const actions = document.getElementById("actions");
+    if (actions) new ResizeObserver(() => document.body.style.setProperty("--actions-h", `${Math.round(actions.getBoundingClientRect().height)}px`)).observe(actions);
     button.onclick = () => {
       onlineChatPanelOpen = !onlineChatPanelOpen;
       onlineChatUnread = 0;

@@ -14,7 +14,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
+import { activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
@@ -991,13 +991,16 @@ export function executeMutualEnergyTrade(g, actor, target, effect, skill, ctx) {
     sourceInstanceId: actor.uid
   });
   g.deferWinner = true;
+  // 에너지를 빼면 이클립스 조건이 깨지므로 무효 여부는 기술이 닿는 순간에 정한다.
+  const nullified = attackNullified(target, g), outcome = {};
   let attack = dealDamage(g, actor, target, {
       amount: Number(effect?.baseDamage || 0),
+      outcome,
       compositeDamageGroupId: `${actionIdentity}:${effect?.type || "energy-trade"}`
     }, skill, ctx.sim),
     removed = removeTargetEnergyByPlan(target, requested, action.interactionPlan),
     selfDirect = Number(effect?.selfDamagePerEnergy ?? effect?.perEnergyDamage ?? 0) * removed,
-    enemyDirect = Number(effect?.perEnergyDamage ?? 0) * removed;
+    enemyDirect = nullified || outcome.evaded ? 0 : Number(effect?.perEnergyDamage ?? 0) * removed;
   actor.energyDisrupt += removed;
   const sourceLabel = skill?.name || "에너지 교환",
     selfDamage = applyShieldFirstFixedDamage(g, actor, selfDirect, `${sourceLabel} 반동`),

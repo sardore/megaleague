@@ -4,7 +4,7 @@ import { specIsHostMatch, specStartHostBroadcast } from '../features/spectators.
 import { aiReason, maskedStateFor } from "../ai/search.js";
 import { chooseAI } from "../ai/specialists.js";
 import { forcedRuleAction, legalActions, prepareCurrentTurn, unitAt } from "../engine/actions.js";
-import { findUnit, heal, nonAttackDamage, traitsActive } from "../engine/combat.js";
+import { attackNullified, findUnit, heal, nonAttackDamage, traitsActive } from "../engine/combat.js";
 import { applyBloomAllocation, collectTargetEnergyEntries, previewNaturalGatherProposal } from "../engine/effects.js";
 import { allEnergy, energyStore, gainEnergy, gainTraitEnergyNow, status, totalEnergy } from "../engine/energy.js";
 import { card, cardHasCapability, newGame, skillOf } from "../engine/entities.js";
@@ -241,7 +241,7 @@ export function openTargetEnergyInteraction(actions, target) {
         n = selected.reduce((sum, entry) => sum + Number(entry?.a || 0), 0);
       if (transfer) preview.textContent = selected.length ? `선택 ${selected.map(e => `${e.c}${e.a === 0.5 ? "½" : ""}`).join(" + ")} · ${energyAmountText(n)} 강탈` : "강탈할 에너지 하나를 선택하세요.";else {
         const selfDamage = Number(effect.selfDamagePerEnergy ?? effect.perEnergyDamage ?? 0) * n,
-          enemyDamage = Number(effect.perEnergyDamage ?? 0) * n;
+          enemyDamage = attackNullified(target, state_ui_battle_state.game) ? 0 : Number(effect.perEnergyDamage ?? 0) * n;
         preview.textContent = `에너지 ${energyAmountText(n)} 제거 · 자신 ${combatInt(selfDamage)} / 대상 ${combatInt(enemyDamage)} 피해`;
       }
       confirm.disabled = transfer && picked.size !== maxPicks;

@@ -663,8 +663,12 @@ export function activeShieldProtector(g, target) {
 export function eclipseBlocks(target, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   return cardHasCapability(target, "eclipse") && target.eclipseEligible && traitsActive(target, g) && Math.abs(totalEnergy(target) - target.turns) < 0.001;
 }
+/** 공격기술 피해가 통째로 무효인 상태. 기술의 본 피해든 딸린 피해든 모두 이 판정을 따른다. */
+export function attackNullified(target, g) {
+  return target.fireWingUntil != null || eclipseBlocks(target, g);
+}
 export function attackMitigation(g, target, amount) {
-  return target.fireWingUntil != null || eclipseBlocks(target, g) ? 0 : reduceAllDamage(target, amount, g);
+  return attackNullified(target, g) ? 0 : reduceAllDamage(target, amount, g);
 }
 export function applyAttackReductionAndImmunity(g, target, amount) {
   const after = attackMitigation(g, target, amount);
@@ -900,6 +904,7 @@ export function dealDamage(g, actor, target, effect, skill, sim = false) {
   if (faultBoundary) actionFaultHit("damage-before");
   const evadeChance = attackEvasionChance(target, g);
   if (attackEvaded(g, target, sim)) {
+    if (effect.outcome) effect.outcome.evaded = true;
     if (faultBoundary) actionFaultHit("damage-after");
     return 0;
   }

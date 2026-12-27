@@ -6,7 +6,7 @@ export const state_ai_search = {
 };
 import { actionHeuristic } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
-import { activeIruma, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
+import { activeIruma, attackNullified, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
 import { aliveUnits, allEnergy, canPay, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
@@ -29,9 +29,10 @@ export function initializeAiSearch() {
       if (!tar) return 0;
       const n = Number(action?.interactionAmount || 0),
         baseDamage = Number(profile?.baseDamage || 0),
-        perEnergyDamage = Number(profile?.perEnergyDamage || 0),
-        selfDamagePerEnergy = Number(profile?.selfDamagePerEnergy || perEnergyDamage),
-        mean = baseDamage * (g.variance ? 0.83 : 1),
+        blocked = attackNullified(tar, g),
+        perEnergyDamage = blocked ? 0 : Number(profile?.perEnergyDamage || 0),
+        selfDamagePerEnergy = Number(profile?.selfDamagePerEnergy || profile?.perEnergyDamage || 0),
+        mean = (blocked ? 0 : baseDamage) * (g.variance ? 0.83 : 1),
         targetTotal = Number(tar.hp || 0) + Number(tar.shield || 0),
         kill = mean + perEnergyDamage * n >= targetTotal,
         selfDies = selfDamagePerEnergy * n >= Number(u.hp || 0),
@@ -544,7 +545,7 @@ export function chooseAICore(g, t, s, quick = false) {
           mean = Number(profile.baseDamage || 0) * (g.variance ? 0.83 : 1),
           per = Number(profile.perEnergyDamage || 0),
           selfPer = Number(profile.selfDamagePerEnergy || per);
-        return mean + per * n >= tar.hp + tar.shield && selfPer * n < u.hp;
+        return !attackNullified(tar, g) && mean + per * n >= tar.hp + tar.shield && selfPer * n < u.hp;
       });
       if (!safeKill && (totalEnergy(u) < 5 || gatherPotential(u) > 0)) a = gather;
     }

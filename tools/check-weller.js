@@ -156,5 +156,30 @@ await check('curse consumes all attack decreases and preserves positive attack b
    return [...document.querySelectorAll('.arena .battle-unit-card[data-zone="field"]')].map(el=>[el.dataset.team+el.dataset.slot,getComputedStyle(el).filter]);});
   const by=Object.fromEntries(r);assert.equal(by.P0,'none');assert.equal(by.P1,'saturate(0.33)','ally without trait text');assert.equal(by.A1,'saturate(0.33)');
  });
+ /* 새 기술이 피해를 어떤 길로 넣든, 피해를 막는 상태는 모두 막아야 한다. 막지 않은 대조군이 실제로 맞는지도 함께 본다. */
+ await check('모든 공격기: 이클립스·화염날개·무적·회피가 딸린 피해와 예약 공격까지 막는다',async page=>{
+  const r=await page.evaluate(()=>{
+   const leaks=[],landed=new Set(),full=()=>[{c:'R',a:3},{c:'W',a:3},{c:'B',a:3}],one=()=>[{c:'R',a:1},{c:'W',a:1},{c:'B',a:1}];
+   for(const {id} of probe.catalog.CARDS)for(const mode of ['none','eclipse','fireWing','invuln']){
+    const guard=t=>{if(mode==='fireWing')t.fireWingUntil=999;if(mode==='invuln')t.fullInvulnerableUntilOwnTurn=true;if(mode==='eclipse'){t.turns=3;t.energy=one();}};
+    const make=()=>{const fill=['mole','turtle','hermit','boar'].filter(x=>x!==id).slice(0,3),g=Megaleague.newGame([id,...fill],['angel',...fill],{mode:'ai',variance:false,seed:'guard'});
+     g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;for(const T of ['P','A'])for(const x of g.teams[T].field)x.speedDelayTurns=0;
+     const u=g.teams.P.field[0],t=g.teams.A.field[0];for(const k of ['energy','beastEnergy','riderEnergy'])if(u[k])u[k]=full();
+     t.energy=one();t.turns=9;t.eclipseEligible=mode==='eclipse';guard(t);probe.battle.game=g;return {g,u,t};};
+    const tries={};
+    for(const base of Megaleague.legalActions(make().g,'P',0)){
+     if(base.type!=='skill'||base.target&&(base.target.team!=='A'||base.target.slot!==0)||(tries[base.skill]=(tries[base.skill]||0)+1)>4)continue;
+     const {g,u,t}=make(),a={...base};if(probe.card(u).skills.find(s=>s.id===a.skill)?.effects.some(e=>e.type==='mutualEnergyTrade'))a.interactionAmount=3;
+     const hp=t.hp+t.shield;Megaleague.execute(g,'P',0,a);probe.timeCommitPendingTurnAdvance(g);
+     for(let k=0;k<16&&u.scheduledAction&&!u.dead;k++){const [T,s]=g.order[g.turn],L=Megaleague.legalActions(g,T,s),x=L.find(a=>a.type==='scheduled')||L.find(a=>a.type==='gather')||L[0];
+      guard(t);if(x)Megaleague.execute(g,T,s,x);else probe.execution.endTurn(g,T,s,false);probe.timeCommitPendingTurnAdvance(g);guard(t);}
+     const lost=hp-t.hp-t.shield;if(lost>0){if(mode==='none')landed.add(id+'.'+a.skill);else leaks.push(`${id}.${a.skill} ${mode} ${lost}`);}
+    }}
+   const {g,u,t}=(()=>{const g=Megaleague.newGame(['huve','mole','turtle','boar'],['shuvi','mole','turtle','boar'],{mode:'ai',variance:false,seed:'dodge'});g.order=[['P',0],['A',0],['P',1],['A',1]];g.turn=0;g.turnSerial=0;g.preparedKey=null;const u=g.teams.P.field[0],t=g.teams.A.field[0];u.speedDelayTurns=0;u.energy=full();t.energy=one();return {g,u,t};})();
+   g.rng.next=()=>0;const skill=probe.card(u).skills.find(s=>s.id==='smackdown'),hp=t.hp,own=u.hp;
+   probe.effectApply(g,u,t,skill.effects[0],skill,{team:'P',slot:0,sim:false,action:{interactionAmount:2}});
+   return {leaks:[...new Set(leaks)],landed:landed.size,dodge:hp-t.hp,recoil:own-u.hp};});
+  assert.deepEqual(r.leaks,[]);assert.ok(r.landed>90,String(r.landed));assert.equal(r.dodge,0);assert.equal(r.recoil,60);
+ });
  console.log(`${passed} Weller checks passed`);
 }finally{await browser.close();server.close();}
