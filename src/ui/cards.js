@@ -1,4 +1,8 @@
-import { SCENERY_BY_GRADE, mountScenery, preloadScenery } from "../presentation/scenery.js";
+import { liveCard } from "./live-card.js";
+import { closeCardPage, openCardPage } from "./motion.js";
+import { SCENERY_BY_GRADE } from "../presentation/scenery.js";
+import { noteHTML, noteSwapHTML } from "./skill-notes.js";
+import { preloadCard } from "./card-canvas.js";
 import { raidCardForUnit, formatRaidCardTooltip } from "../features/boss-raid.js";
 import { characterSpriteHTML } from "./character-sprites.js";
 import { figureHTML } from "./character-figures.js";
@@ -101,7 +105,7 @@ export function cardTooltipHTML(c, u = null) {
     surface: "tooltip",
     sourceRevision: state_ui_battle_state.game?.networkRevision || 0
   });
-  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub"><span class="info-grade">${c.grade} · </span>${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${effectiveView.traitDescription}</div></div>` : ""}<div class="card-info-section"><b>기술</b>${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description}</div></div>`).join("")}</div>`;
+  let html = `<div class="card-info-head ${gradeTierClass(c, effectiveView)}"><div class="card-info-portrait" aria-hidden="true">${pictogramHTML("portrait", effectiveView.effectiveCharacterId || c.id)}</div><div class="card-info-title"><h3 class="card-title-line"><span>${effectiveView.displayName}</span><span class="tiny">${effectiveView.rarity}</span></h3><div class="card-info-sub"><span class="info-grade">${c.grade} · </span>${c.role}${c.tags?.includes("dragon") ? ' · <span class="dragon-mark">드래곤</span>' : ""}${location ? ` · ${location.zone === "field" ? "필드" : location.zone === "bench" ? "후열" : "퇴장"} ${location.slot + 1}` : ""}</div></div><button type="button" class="card-info-close" aria-label="설명 닫기">×</button></div>${liveStats}<div class="card-info-section"><b>기술</b>${noteSwapHTML}${effectiveView.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${noteHTML(sk.description)}</div></div>`).join("")}</div>${effectiveView.traitDescription && effectiveView.traitDescription !== "없음." ? `<div class="card-info-section"><b>특성</b><div class="tiny">${noteHTML(effectiveView.traitDescription)}</div></div>` : ""}`;
   if (cardHasCapability(c, "timeControl")) {
     const clock = u && state_ui_battle_state.game && findUnit(state_ui_battle_state.game, u.uid) === u ? timeClockMiniHTML(u, state_ui_battle_state.game) : "";
     html = html.replace('</div><div class="card-info-section"><b>특성</b>', `</div>${clock}<div class="card-info-section"><b>특성</b>`);
@@ -114,19 +118,17 @@ function cardInfoPageHTML(c, u) {
   const view = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }),
     stars = parseFloat(view.rarity || c.grade) || 0,
     row = `<div class="info-stars" role="img" aria-label="${stars}성">${"<i>★</i>".repeat(Math.floor(stars))}${stars % 1 ? '<i class="half">★</i>' : ""}</div>`;
-  return `<div class="info-scene ${gradeTierClass(c, view)}" aria-hidden="true"><div class="info-view" data-scenery="${sceneryOf(c, view)}"></div><div class="info-motes">${"<i></i>".repeat(12)}</div><div class="info-arc"></div></div><div class="info-sheet">${cardTooltipHTML(c, u).replace('<div class="card-info-sub">', `${row}$&`)}</div>`;
+  const tier = gradeTierClass(c, view), figure = pictogramHTML("portrait", view.effectiveCharacterId || c.id);
+  return `<div class="info-scene ${tier}" aria-hidden="true"><i class="rays"></i><div class="info-motes">${"<i></i>".repeat(12)}</div></div>
+  <div class="livecard-seat ${tier}"><div class="livecard" data-id="${view.effectiveCharacterId || c.id}" data-land="${sceneryOf(c, view)}" data-tier="${[2, 3, 3.5, 4, 4.5].findLastIndex(g => stars >= g) < 0 ? 0 : [2, 3, 3.5, 4, 4.5].findLastIndex(g => stars >= g)}" data-name="${escapeUIHTML(view.displayName)}" data-stars="${stars}"><div class="lc-flat">${figure}<div class="lc-plate"><b>${view.displayName}</b>${row}</div></div></div></div><div class="info-sheet">${cardTooltipHTML(c, u).replace('<div class="card-info-sub">', `${row}$&`)}</div>`;
 }
 function renderCardTooltip(tip, anchor, c, u) {
   const page = state_ui_cards.cardTooltipState.pinned && !anchor.closest("#game");
   tip.classList.toggle("page", page);
   tip.dataset.land = sceneryOf(c, state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }));   // 판은 그 캐릭터가 사는 땅이다
   if (!page) return void (tip.innerHTML = cardTooltipHTML(c, u));
-  const next = document.createElement("template"), old = tip.querySelector(".info-view");
-  next.innerHTML = cardInfoPageHTML(c, u);
-  // 같은 등급이면 풍경은 그대로 흐르고 정보 카드만 바뀐다
-  if (old && old.dataset.scenery === next.content.querySelector(".info-view").dataset.scenery) return tip.querySelector(".info-sheet").replaceWith(next.content.querySelector(".info-sheet"));
-  tip.replaceChildren(next.content);
-  mountScenery(tip.querySelector(".info-view"));
+  tip.innerHTML = cardInfoPageHTML(c, u);
+  liveCard(tip.querySelector(".livecard"), stepCardInfo);
 }
 /** 같은 목록에서 앞뒤 캐릭터로 넘긴다. */
 function stepCardInfo(step) {
@@ -135,7 +137,7 @@ function stepCardInfo(step) {
   const list = [...anchor.parentElement.querySelectorAll(":scope > [data-info-card]")].filter(x => x.offsetParent),
     next = list[(list.indexOf(anchor) + step + list.length) % list.length];
   if (!next || next === anchor) return;
-  showCardTooltip(next, true);
+  showCardTooltip(next, true, step);
   element.scrollTop = 0;
   element.style.setProperty("--from", `${step * 60}px`);
   next.scrollIntoView({ block: "nearest" });
@@ -152,7 +154,7 @@ export function ensureCardTooltip() {
   });
   let swipe = null;
   tip.addEventListener("touchstart", e => {
-    swipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    swipe = e.touches.length === 1 && !e.target.closest(".livecard") ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   }, { passive: true });
   tip.addEventListener("touchmove", e => {   // 옆으로 밀 때 브라우저 관성이 남으면 다음 터치가 먹히지 않는다
     if (swipe && e.cancelable && tip.classList.contains("page") && Math.abs(e.touches[0].clientX - swipe.x) > Math.abs(e.touches[0].clientY - swipe.y)) e.preventDefault();
@@ -210,7 +212,7 @@ export function positionCardTooltip(anchor) {
   tip.style.left = `${Math.round(left)}px`;
   tip.style.top = `${Math.round(top)}px`;
 }
-export function showCardTooltip(anchor, pinned = false) {
+export function showCardTooltip(anchor, pinned = false, step = 0) {
   if (!anchor) return;
   let uid = anchor.dataset.uid || "",
     cardId = anchor.dataset.cardId || (uid && state_ui_battle_state.game ? findUnit(state_ui_battle_state.game, uid)?.card : "") || "",
@@ -218,7 +220,7 @@ export function showCardTooltip(anchor, pinned = false) {
     c = cardDefinition(u?.card || cardId);
   if (!c) return;
   if (!u) u = state_catalog_cards.EffectiveCardPresentationOwner.syntheticUnitFromAnchor(anchor, c);
-  hideCardTooltip(false);
+  hideCardTooltip(false, true);
   let tip = ensureCardTooltip();
   state_ui_cards.cardTooltipState.anchor = anchor;
   state_ui_cards.cardTooltipState.pinned = pinned;
@@ -233,14 +235,16 @@ export function showCardTooltip(anchor, pinned = false) {
   tip.classList.toggle("pinned", pinned);
   if (tip.classList.contains("page")) positionCardTooltip(anchor);
   anchor.classList.add("card-tooltip-open");
+  if (tip.classList.contains("page")) openCardPage(tip, anchor, step);
   TimerManager.requestAnimationFrame(() => positionCardTooltip(anchor));
 }
-export function hideCardTooltip(clearState = true) {
+export function hideCardTooltip(clearState = true, quiet = false) {
   TimerManager.clear(state_ui_cards.cardTooltipState.longPressTimer);
   state_ui_cards.cardTooltipState.longPressTimer = 0;
   state_ui_cards.cardTooltipState.anchor?.classList.remove("card-tooltip-open");
   let tip = state_ui_cards.cardTooltipState.element;
   if (tip) {
+    if (!quiet && tip.classList.contains("page") && tip.classList.contains("open")) closeCardPage(tip, state_ui_cards.cardTooltipState.anchor);
     tip.classList.remove("open", "pinned", "page");
     if (clearState) tip.innerHTML = "";
   }
@@ -299,7 +303,7 @@ export function installCardTooltipInteractions() {
     state_ui_cards.cardTooltipState.startX = e.clientX;
     state_ui_cards.cardTooltipState.startY = e.clientY;
     state_ui_cards.cardTooltipState.longPressFired = false;
-    if (!cardEl.closest("#game")) preloadScenery(SCENERY_BY_GRADE[cardEl.className.match(/grade-t\d+/)?.[0]] || "meadow");   // 길게 누르는 동안 미리 받는다
+    if (!cardEl.closest("#game")) preloadCard(cardEl.dataset.cardId, SCENERY_BY_GRADE[cardEl.className.match(/grade-t\d+/)?.[0]] || "meadow");   // 길게 누르는 동안 미리 받는다
     state_ui_cards.cardTooltipState.longPressTimer = TimerManager.setTimeout(() => {
       state_ui_cards.cardTooltipState.longPressFired = true;
       state_ui_cards.cardTooltipState.suppressClickUntil = Date.now() + 900;
@@ -466,7 +470,7 @@ export function gradeTierClass(c, effectiveCard) {
 /* 싱글 리그는 필드가 1칸이라 남는 가로 공간에 이 캐릭터의 기술 목록을 미리 보여 준다. */
 function duelSkillListHTML(effectiveCard, bench) {
   if (bench || state_ui_battle_state.game?.league !== "duel" || !effectiveCard?.skills?.length) return "";
-  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${sk.description || ""}</div></div>`).join("")}</div>`;
+  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${noteHTML(sk.description || "", { mini: true })}</div></div>`).join("")}</div>`;
 }
 /* 죽은 유닛 카드는 사망을 일으킨 행동의 연출(기술·피해 표시)이 끝날 때까지 화면에 남겨 두고 서서히 사라지게 한다.
    연출은 카드 DOM에서 시전자·대상 위치를 찾으므로, 사망 즉시 카드를 지우면 치명타 기술 연출이 통째로 사라진다.

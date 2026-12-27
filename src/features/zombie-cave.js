@@ -101,7 +101,7 @@ function defineZombies() {
   zombie('zc_shield', '방패 좀비', 100, '방벽 근접', '방어 10. 실드 60으로 시작한다.', [
     hit('zc_bash', '방패치기', '**', '60D.', [{ type: 'damage', amount: 60 }]),
     self('zc_wall', '방벽', 'W**', '자신에게 HP 보호막 90(턴마다 30 감소).', [{ type: 'hpBarrier', amount: 90, decayPerTurn: 30 }], ['shield']),
-    self('zc_brace', '버티기', '*', '다음 두 공격 타격의 피해를 각각 30 감소(최대 2회).', [{ type: 'nextHitReduction', amount: 30, hits: 2 }], ['shield']),
+    self('zc_brace', '버티기', '*', '다음에 맞는 공격 2타의 피해 각각 -30.', [{ type: 'nextHitReduction', amount: 30, hits: 2 }], ['shield']),
     self('zc_fortress', '철옹성', 'W***', '자신에게 HP 보호막 180(턴마다 30 감소).', [{ type: 'hpBarrier', amount: 180, decayPerTurn: 30 }], ['shield'])
   ], { shield: 60, traitDefense: 10, grade: '3☆' }, { from: 4, weight: 6 });
 

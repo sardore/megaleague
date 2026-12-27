@@ -9,6 +9,7 @@ import { systems } from "../runtime/systems.js";
 import { processPendingTraitChoice, scheduleAI, startBattle } from "../ui/action-choices.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { initializeTitle } from "../ui/title.js";
+import { hasSavedBattle } from "../ui/battle-save.js";
 import { hideCardTooltip, installCardTooltipInteractions } from "../ui/cards.js";
 import { setComprehensiveComposition, setLeague, state_ui_deck } from "../ui/deck.js";
 import { render } from "../ui/payment.js";
@@ -50,7 +51,8 @@ export function initializeAppControls() {
   installCardTooltipInteractions();
   setLeague("mega");
   initializeHome();
-  initializeTitle();
+  if (hasSavedBattle()) document.getElementById("title")?.remove();   // 하던 배틀이 있으면 시작 화면을 건너뛴다
+  else initializeTitle();
 }
 export function activeFieldCapability(g, t, capability, requireTrait = true) {
   return g?.teams?.[t]?.field?.find(u => u && !u.dead && cardHasCapability(u, capability) && (!requireTrait || traitsActive(u))) || null;

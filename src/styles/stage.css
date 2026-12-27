@@ -1,0 +1,63 @@
+/* 전투 화면은 main 의 노을 경기장(battle-skin.css) 그대로다. 여기에는 그 위에 더한 것만 둔다. */
+#game,body:has(#game.active){--s0:#17102e;--s1:#231a45;--s2:#3a2d68;--s3:#54438a;--t2:#b9abde}
+#game{--ink:#fff;--ink2:#b9abde}
+
+/* ── 새로 들어온 에너지 ── */
+/* 반쪽은 아래만 차 있고 위는 빈 테두리로 남는다. 45도로 돌려 두었으므로 135deg 가 화면의 아래쪽이다 */
+#game .unit-energy-hud .e {--half:linear-gradient(135deg,#0000 45%,var(--edge) 48% 52%,var(--pip) 55%) border-box no-repeat}
+#game .unit-energy-hud .e.half {
+  --ghost:color-mix(in srgb,var(--pip) 55%,var(--edge));
+  border-color:var(--ghost) var(--edge) var(--edge) var(--ghost) !important;background:var(--half);
+}
+#game .unit-energy-hud .e.gain {animation:pip-gain .52s var(--age) both}
+#game .unit-energy-hud .e.join {animation:pip-join .52s var(--age) both}
+@keyframes pip-gain {
+  from {translate:0 54px;scale:2.1;opacity:0;filter:brightness(2.4)}
+  25% {opacity:1}
+  62% {translate:0 0;scale:1.5;filter:brightness(1.9);animation-timing-function:ease-out}
+  78% {scale:.88}
+}
+@keyframes pip-join {
+  0%,52% {scale:1;background:var(--half)}
+  53% {background:var(--pip);filter:brightness(2.4)}
+  66% {scale:1.7;filter:brightness(1.9)}
+  82% {scale:.9}
+}
+
+.pip:is(.WorB,.RorB) {width:12px;height:12px;border-color:var(--t1)}
+
+/* ── 나가기 ── */
+html body .leave-battle{position:absolute;left:8px;top:6px;z-index:6;width:38px;height:38px;min-height:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#ffffffd9;color:#33405e;box-shadow:0 1px 3px #1b284933}
+html body .leave-battle[hidden]{display:none}
+.leave-battle::after{content:"";position:absolute;inset:-5px}
+.leave-battle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.600;stroke-linecap:round;stroke-linejoin:round}
+html body .leave-battle{left:2px;top:0;width:34px;height:34px;background:var(--s1);color:#fff;box-shadow:inset 0 0 0 2px var(--s3)}
+#game #turnStrip:not(.leave-battle[hidden] ~ *){margin-left:38px !important}
+@media (max-width:900px) and (orientation:landscape){html body .leave-battle{width:28px;height:28px}}
+#game .log-panel .side-head b{color:#fff !important}
+
+/* ── 어두운 단추 위의 기술 그림 설명 ── */
+#game .note{color:#efe9ff}
+#game .n-t{&.dmg,&.atk{--c:#ff8d96}&.heal{--c:#6fe3a4}&.guard{--c:#8fc0ff}&.bar{--c:#ff9ed1}&.burn{--c:#ffa36b}&.poison{--c:#cfa3ff}&.freeze{--c:#7fdcff}&.slow{--c:#c6cfe6}&.para{--c:#ffd75e}&.seal{--c:#cdc3ee}&.inv{--c:#ffd27a}&.ok{--c:#74e6d8}&.clock{--c:#c8aeff}}
+#game .n-who{&.foe{background:#7c2f49;color:#ffd5da}&.ally{background:#22604e;color:#cff7e2}&.me{background:#2f4b8c;color:#dbe7ff}&.any{background:#54438a;color:#eee8ff}}
+#game .n-to{background:#a99bd0}
+#game .n-fork > *,#game .n-table > :last-child > span{background:#ffffff1a}
+#game .n-fork .n-q{background:#5a4a94;color:#efe9ff}
+#game .n-fork > .per .n-q{background:#6a4fae;color:#f3ecff}
+#game :is(.n-when,.n-head,.n-table em){color:#c9bcf2}
+#game .n-limit{background:#17102e}
+#game .note .pip.any{border-color:#c6b9ec}
+
+/* ── 폰: 행동창이 커져도 캐릭터와 후열이 가려지지 않게 칸 높이를 화면에 맞춘다. 캐릭터 크기는 그대로다 ── */
+@media (max-width:900px) and (max-aspect-ratio:1/1){
+  html body #game{--rest:424px}
+  html body #game:has(.ai-side .bench-card){--rest:470px}
+  html body #game .side .slots{height:clamp(142px,calc((100dvh - var(--rest))/2),300px) !important;grid-template-rows:minmax(0,1fr) !important}
+  html body #game .side .slots > .slot,html body #game .side .slot > .battle-unit-card.field-card{height:100% !important;min-height:0 !important}
+  html body #game .side .slot .field-card .unit-stage{min-height:0 !important;--fig:min(96cqh,clamp(64px,14.1dvh,133px))}
+  html body #game .ai-side .slot .field-card .unit-stage{--fig:min(92cqh,clamp(59px,13dvh,124px))}
+}
+@media (max-width:900px){html body #game .unit-skill-list{display:none !important}}
+/* 쓸 수 있는 기술은 단추가 색을 띠므로 글씨는 흰색 */
+#game .skill-tile:not(:disabled) .note :is(.n-t,.n-when,.n-head,em){--c:#fff;color:#fff}
+#game .skill-tile:not(:disabled) .note :is(.n-who,.n-q,.n-fork > .per .n-q){background:#17102e73;color:#fff}

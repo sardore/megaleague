@@ -1,3 +1,4 @@
+import { noteHTML } from "./skill-notes.js";
 import { ownsCard } from "../app/collection.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 import { state_catalog_cards } from "../catalog/cards.js";
@@ -64,7 +65,7 @@ function renderSelector({
   const normalized = (Number(index) % list.length + list.length) % list.length;
   const card = list[normalized];
   const chosen = String(selectedId || "") === card.id;
-  const detailHTML = `<div class="invader-preview${chosen ? " portal-invader-selected" : ""}" data-card-id="${card.id}"><div class="invader-stage"><i class="portal-ring r1"></i><i class="portal-ring r2"></i><i class="portal-ring r3"></i><i class="portal-core"></i><div class="invader-art">${pictogramHTML("default", card.id)}</div></div><div class="invader-name"><h3>${card.name}</h3>${tileStarsHTML(card.grade)}<div class="invader-tag">${card.faction || "초차원의 침략자"}</div></div><div class="invader-preview-grid"><span><i>HP</i><b>${card.maxHp}</b></span><span><i>최대E</i><b>${card.maxEnergy}</b></span></div><section class="invader-sec"><h4>특성</h4><p>${card.trait || "없음"}</p></section><section class="invader-sec"><h4>기술</h4>${invaderSkillSummary(card)}</section></div>`;
+  const detailHTML = `<div class="invader-preview${chosen ? " portal-invader-selected" : ""}" data-card-id="${card.id}"><div class="invader-stage"><i class="portal-ring r1"></i><i class="portal-ring r2"></i><i class="portal-ring r3"></i><i class="portal-core"></i><div class="invader-art">${pictogramHTML("default", card.id)}</div></div><div class="invader-name"><h3>${card.name}</h3>${tileStarsHTML(card.grade)}<div class="invader-tag">${card.faction || "초차원의 침략자"}</div></div><div class="invader-preview-grid"><span><i>HP</i><b>${card.maxHp}</b></span><span><i>최대E</i><b>${card.maxEnergy}</b></span></div><section class="invader-sec"><h4>기술</h4>${invaderSkillSummary(card)}</section><section class="invader-sec"><h4>특성</h4><div class="tiny">${card.trait ? noteHTML(card.trait) : "없음"}</div></section></div>`;
   const actionsHTML = `<button id="invaderPortalApply" class="primary" type="button" ${ownsCard(card) ? "" : "disabled"}>${chosen ? "선택 유지" : "적용"}</button><button id="invaderPortalClear" type="button" ${selectedId ? "" : "disabled"}>선택 해제</button><button id="invaderPortalCancel" type="button">취소</button>`;
   const tiles = list.map((c, k) => {
     const tile = document.createElement("div");
@@ -114,7 +115,7 @@ export function currentSelectedInvader() {
   return state_ui_battle_state.selected.find(isInvaderCardId) || null;
 }
 function invaderSkillSummary(c) {
-  return (c?.skills || []).map(s => `<div class="invader-skill-row"><b>${s.name}</b> ${costPipsHTML(s.cost)}<div class="tiny">${s.desc || ""}</div></div>`).join("");
+  return (c?.skills || []).map(s => `<div class="invader-skill-row"><b>${s.name}</b> ${costPipsHTML(s.cost)}<div class="tiny">${noteHTML(s.desc || "")}</div></div>`).join("");
 }
 /**
  * 침략자를 고르는 창. 리그전 편성 · 온라인 방 · 보스 편성이 같은 것을 쓴다.

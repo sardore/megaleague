@@ -9,13 +9,13 @@ export function initializeFeaturesWeller() {
   const { C, S } = state_catalog_cards;
   registerCardDefinition(C('weller', '웰러', 160, '불사·저주 탱커',
     '점액막: HP 보호막 중 피해 50% 감소, 상대 단일 기술 집중, 기술·후퇴 불가. 그레이브업: HP 0이면 언데드 4턴+HP 보호막 160, 차례마다 보호막 -40, 줄어든 만큼 HP 회복. 1회만.', [
-      S('suppressedCurse', '억누른저주', 'RorB*', '공격력 -10, 자신 HP 보호막 60(턴마다 -20). 2번 더 -10 후 3번째에 감소 합×4 피해·해제.', 'enemy', [{ type: 'suppressedCurse' }], ['damage', 'debuff', 'delayed'], { vfxTheme: 'suppressedCurse' }),
-      S('graveDown', '그레이브다운', '****', '대상의 HP가 자신의 HP보다 낮으면 대상 HP를 0으로 만든다. 아니면 실패.', 'enemy', [{ type: 'graveDown' }], ['damage', 'execute'], { vfxTheme: 'graveDown' })
+      S('suppressedCurse', '억누른저주', 'RorB*', '공격 -10, HP 보호막 60(턴마다 -20). 2번 더 공격 -10, 3번째에 줄어든 공격 합×4 피해 후 해제.', 'enemy', [{ type: 'suppressedCurse' }], ['damage', 'debuff', 'delayed'], { vfxTheme: 'suppressedCurse' }),
+      S('graveDown', '그레이브다운', '****', '대상 HP가 내 HP보다 낮으면 0으로 만든다.', 'enemy', [{ type: 'graveDown' }], ['damage', 'execute'], { vfxTheme: 'graveDown' })
     ], { grade: '4☆', tags: ['zombie'], releaseOrder: 55,
       hpBarrierStance: { receivedDamageMultiplier: 0.5, tauntSingleTarget: true, blockSkill: true, blockRetreat: true }, graveUp: true,
       traitRules: [
-        { description: '점액막: HP 보호막 보유 중 받는 피해 50% 감소·상대 단일 대상 기술 유도·기술 사용 및 후퇴 불가.' },
-        { consumedField: 'graveUpConsumed', description: '그레이브업: HP 0이면 언데드 4턴+HP 보호막 160, 차례마다 보호막 -40, 줄어든 만큼 HP 회복. 1회만.' }
+        { description: '점액막: HP 보호막이 있으면 받는 피해 50% 감소, 상대 단일 기술을 끌어옴, 기술 사용·후퇴 불가.' },
+        { consumedField: 'graveUpConsumed', description: '그레이브업: HP가 0이 되면 언데드 4턴+HP 보호막 160. 차례마다 보호막 -40, 줄어든 만큼 HP 회복. 1회만.' }
       ] }));
 }
 

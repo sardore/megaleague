@@ -3,6 +3,7 @@ import { state_catalog_cards } from "../catalog/cards.js";
 import { sfxTone } from "../presentation/audio.js";
 import { SCENERY_BY_GRADE } from "../presentation/scenery.js";
 import { gradeTierClass, pictogramHTML, showCardTooltip } from "./cards.js";
+import { preloadCard } from "./card-canvas.js";
 import { setLand, syncWallet } from "./home.js";
 import { characterTileClass, characterTileInner } from "./tiles.js";
 
@@ -16,7 +17,7 @@ const starsHTML = g => `<span class="grade-stars" aria-label="${g}성">${"★".r
 /** 땅 위에 선 캐릭터. 아직 없으면 그 땅의 그림자로 보인다. */
 const dwellerHTML = (unit, box, i) => {
   const c = cardOf(unit.card);
-  return `<div class="dweller ${box.owns(unit.id) ? "" : "unowned"}" style="--i:${i}" data-info-card="collect" data-card-id="${c.id}" data-unit="${unit.id}" role="button" tabindex="0" aria-label="${c.name}"><span class="stand">${pictogramHTML("default", c.id)}</span><b>${c.name}</b></div>`;
+  return `<div class="dweller ${box.owns(unit.id) ? "" : "unowned"}" style="--i:${i}" data-info-card="collect" data-card-id="${c.id}" data-unit="${unit.id}" role="button" tabindex="0" aria-label="${c.name}"><span class="stand">${pictogramHTML("default", c.id, true)}</span><b>${c.name}</b></div>`;
 };
 
 /* 등급마다 땅이 하나다. 높은 등급일수록 위에 떠 있고, 내려가며 다음 땅의 하늘이 열린다. */
@@ -44,6 +45,7 @@ export function open(root) {
     if (!unit) return;
     tile.classList.add("picked");
     bar.dataset.land = tile.closest(".land").dataset.land;
+    preloadCard(unit.card, bar.dataset.land);
     const c = cardOf(unit.card), price = priceOf(unit.grade), short = box.shards < price;
     bar.innerHTML = `<div class="trade-art">${pictogramHTML("portrait", c.id)}</div><div class="trade-text"><b>${c.name}</b>${starsHTML(unit.grade)}</div><button class="trade-info">정보</button><button class="trade-buy" ${short ? "disabled" : ""}><span class="shard"><i></i><b>${short ? `${box.shards} / ${price}` : price}</b></span>데려오기</button>`;
     bar.querySelector(".trade-info").onclick = () => showCardTooltip(tile, true);

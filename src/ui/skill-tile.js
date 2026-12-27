@@ -1,4 +1,5 @@
 // 전투 하단의 기술 타일. 쓸 수 없는 기술도 늘 보여 주고, 무엇이 모자란지 적는다.
+import { noteHTML } from "./skill-notes.js";
 import { effectiveSkillCost, state_catalog_cards, skillRequirementsMet } from "../catalog/cards.js";
 import { hpBarrierStanceActive, skillVisualKind } from "../engine/combat.js";
 import { memoryOptions } from "../engine/effects.js";
@@ -113,7 +114,7 @@ export function skillTile({ g, t, u, sk, cost: actualCost = null, usable, select
   const lock = usable ? "" : `<span class="skill-lock">${lockReason(g, t, u, sk, actor, tokens, missing)}</span>`;
   button.innerHTML = `${iconHTML(sk, element)}<b class="skill-name">${normalizeGameNumberText(sk.name) || "기술"}</b>`
     + (power ? `<span class="skill-power ${power.kind}${power.text.length > 4 ? " long" : ""}">${power.text}</span>` : "")
-    + `<span class="skill-meta">${cost}${lock}</span><span class="tiny">${description.replace(/^\d+D\.\s*/, "")}</span>`;
+    + `<span class="skill-meta">${cost}${lock}</span><span class="tiny">${noteHTML(description, { tile: true })}</span>`;
   button.disabled = !usable;
   if (usable) button.onclick = onUse;
   return button;

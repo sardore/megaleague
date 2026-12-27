@@ -28,7 +28,6 @@
 
 /* 땅으로 된 판 */
 :is(.tabs,.trade,.draw-dock,.draw-sheet,.page .info-sheet,.modalbox,.card-info-tooltip:not(.page)){background:var(--grain) 50% 0/var(--span) auto,linear-gradient(var(--s2),var(--s1) 260px)}
-#game #actions{background:var(--grain) 50% 0/var(--span) auto,linear-gradient(#ffffff1c,#0000 130px),var(--s1) !important;box-shadow:inset 0 2px 0 #ffffff40,0 -3px 0 var(--s0) !important}
 /* 판의 윗선은 능선이다. 멀리 선 것이라 위로 갈수록 옅다 */
 :is(.draw-sheet,.page .info-sheet){isolation:isolate}
 :is(.tabs,.draw-sheet,.page .info-sheet,.roster)::before{content:"";position:absolute;z-index:-1;left:0;right:0;bottom:calc(100% - 1px);height:var(--rise,30px);background:linear-gradient(var(--s4),var(--s2) 85%);mask:var(--ridge) 50% 100%/calc(var(--rise,30px)*13) 100% repeat-x;pointer-events:none}
@@ -41,10 +40,10 @@
 }
 
 /* 누르는 것: 위는 빛을 받고 아래는 두께가 보인다. 큰 단추의 색상만 --b 로 바꾼다 */
-:is(.trade-buy,.draw-buttons .again,.primary,.launch-row button,#game #actions #actionButtons button[data-command=gather]):not(:disabled){
+:is(.trade-buy,.draw-buttons .again,.primary,.launch-row button):not(:disabled){
   --b:29;border:0 !important;color:#fff !important;text-shadow:0 1px 1px oklch(.4 .14 var(--b)/.7) !important;
   background:linear-gradient(oklch(.725 .165 var(--b)),oklch(.635 .195 var(--b)) 60%,oklch(.6 .195 var(--b))) !important;box-shadow:inset 0 2px 0 oklch(.87 .09 var(--b)),inset 0 -4px 0 oklch(.49 .17 var(--b)),0 3px 0 #0000004d !important}
-:is(#game #actions #actionButtons button[data-command=gather],.launch-row #randomDeck):not(:disabled){--b:264}
+.launch-row #randomDeck:not(:disabled){--b:264}
 .boss-select-shell.zombie .primary:not(:disabled){--b:156}
 .invader-selector-actions .primary:not(:disabled){--b:350}
 :is(.trade > button,.draw-buttons button,.online-entry-actions button,.boss-mode-buttons button,.deck-actions button,.launch-row button,.modalbox .choice-list button,#closeModal,.boss-kind-switch button,.invader-selector button:not(.primary)){background:linear-gradient(var(--s4),var(--s3));color:#fff;border:0;box-shadow:inset 0 1.5px 0 #ffffff42,inset 0 -3px 0 #00000038,0 3px 0 #0000004d}

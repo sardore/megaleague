@@ -1,3 +1,4 @@
+import { installMotion } from "./motion.js";
 import { collection } from "../app/collection.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { SCENERY_BY_GRADE, mountScenery } from "../presentation/scenery.js";
@@ -118,6 +119,7 @@ export function initializeHome() {
   };
   document.addEventListener("click", toCollect, true);
   document.addEventListener("keydown", toCollect, true);
+  installMotion();
   go("home");
   for (const id in SCREENS) load(id).catch(() => {});   // 시작 화면을 보는 동안 미리 받는다
 }

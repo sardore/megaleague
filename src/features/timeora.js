@@ -33,12 +33,12 @@ import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { localTeamFor } from "../ui/setup.js";
 export function initializeFeaturesTimeora() {
-  state_features_timeora.TIMEORA_CARD = state_catalog_cards.C("timeora", "타임오러", 280, "시간 제어·특성 정지 드래곤", "시간 가속: 에너지 모으기 첫 결과 유지 시 총 1.5E, 버리면 1회 재추첨. 타임프로텍트: 필드 중 자신·아군 방어 +20. 운명의 시계: 기술에 쓴 에너지 1E당 시침 +30°(자기 기술은 분침 +90°, 직전 적 기술 제외). 두 바늘이 겹치거나 반대면 시계 주인 외 특성 정지, 양측 동시 정렬 시 상쇄. 특성봉인·상대 정렬 중 시계 정지.", [state_catalog_cards.S("timeRecall", "타임리콜", "**", "대상 1명의 HP·상태이상을 2턴 전 자기 차례 시작 시점으로 복구. 실드·추가 HP바·에너지·최대 HP·사용 횟수·시계 유지. 전투 1회.", "anyCharacter", [{
+  state_features_timeora.TIMEORA_CARD = state_catalog_cards.C("timeora", "타임오러", 280, "시간 제어·특성 정지 드래곤", "시간 가속: 에너지 모으기 첫 결과를 유지하면 총 1.5E, 버리면 다시 1번 뽑기. 타임프로텍트: 자신·아군 방어 +20. 운명의 시계: 기술에 쓴 에너지 1개당 시침 +30°, 내 기술이면 분침도 +90°(직전 적 기술 제외). 두 바늘이 겹치거나 반대면 시계 주인 외 특성 정지. 양쪽이 동시에 맞으면 상쇄, 상대가 맞춘 동안 시계 정지.", [state_catalog_cards.S("timeRecall", "타임리콜", "**", "전투 1회. 대상 하나의 HP·상태이상만 2턴 전 차례 시작으로.", "anyCharacter", [{
     type: "timeRecall"
   }], ["support", "rewind"], {
     nonAttack: true,
     once: true
-  }), state_catalog_cards.S("hyperClock", "하이퍼클락", "WWorB*", "100D. 특성봉인 상태 또는 시침·분침이 일치/정반대면 160D. 특성봉인 시 코스트는 ***.", "enemy", [{
+  }), state_catalog_cards.S("hyperClock", "하이퍼클락", "WWorB*", "100D. 특성봉인이거나 두 바늘이 겹치거나 반대면 160D. 특성봉인이면 코스트 ***.", "enemy", [{
     type: "hyperClock"
   }], ["damage", "clock"])], {
     grade: "4.5☆",

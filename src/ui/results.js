@@ -1,3 +1,4 @@
+import { screenMotion } from "./motion.js";
 import { TimerManager } from "../runtime/timers.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 import { enterScreen, rewardHTML } from "./home.js";
@@ -161,6 +162,7 @@ export function initializeUiResults() {
   state_ui_results.NavigationApplication = (() => {
     const project = id => {
       hideCardTooltip();
+      const from = document.querySelector(".screen.active")?.id;
       state_ui_battle_state.$$(".screen").forEach(x => x.classList.toggle("active", x.id === id));
       if (id !== "game") stopBgm();
       if (id !== "game") {
@@ -173,7 +175,7 @@ export function initializeUiResults() {
         syncGrandFieldBackground(null);
       }
       systems.__megaSyncOnlineChatUI?.();
-      enterScreen(id);
+      Promise.resolve(enterScreen(id)).then(() => screenMotion(from, id));
       return true;
     };
     const request = (id, reason = "navigation") => {

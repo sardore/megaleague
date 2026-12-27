@@ -480,7 +480,10 @@ export function queueVisual(g, u, type, amount, meta = {}) {
   }
   return __result;
 }
+// 설명 글의 낱말로 고르면 어긋나는 기술은 연출 종류를 못 박아 둔다.
+const FIXED_VISUAL_KIND = { smackdown: "shield", parasiteBloom: "impact", parasiteBerry: "impact", holyLight: "energy", timeRecall: "shield" };
 export function skillVisualKind(skill, effects = []) {
+  if (FIXED_VISUAL_KIND[skill?.id]) return FIXED_VISUAL_KIND[skill.id];
   const text = `${skill?.name || ""} ${skill?.desc || ""}`;
   const types = effects.map(e => e.type);
   if (types.some(x => ["heal", "healAll", "queueHeal", "lifeRain"].includes(x)) || /회복|생명|라이프|치유/.test(text)) return "heal";

@@ -26,6 +26,7 @@ import { openFoxStrikeChoice } from "../features/foxious.js";
 import { openGenociderDisplosion } from "../features/genocider.js";
 import { normalizeGameNumberText } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
+import { saveBattleSoon, syncLeaveButton } from "./battle-save.js";
 import { afterAction, openMysticExtras, openTargetEnergyInteraction } from "./action-choices.js";
 import { combatInt, energyAmountText, state_ui_battle_state } from "./battle-state.js";
 import { openChoice } from "./results.js";
@@ -49,6 +50,8 @@ export function render() {
     paintChoiceTarget();
     state_runtime_state.StateFactory.updateActive(current);
     state_runtime_presentation.BattleRenderer.decorateDom();
+    syncLeaveButton();
+    saveBattleSoon();
   } finally {
     state_engine_actions.timeTraitGame = previous;
   }

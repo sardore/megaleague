@@ -16,15 +16,15 @@ import { escapeUIHTML } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { displaySideFor } from "../ui/setup.js";
 export function initializeFeaturesElixian() {
-  state_features_elixian.ELIXIAN_CARD = state_catalog_cards.C("elixian", "엘릭시안", 200, "회복·필드 지원", "잔향: 사망하면 같은 슬롯의 다음 출전 아군이 자기 차례 시작마다 HP 10을 영구 회복한다.", [state_catalog_cards.S("shiningWind", "샤이닝윈드", "RorB", "아군 전체 HP 20 회복, W½ 획득. 초과 회복은 대상별 최대 80 HP 보호막으로(감소 없음).", "self", [{
+  state_features_elixian.ELIXIAN_CARD = state_catalog_cards.C("elixian", "엘릭시안", 200, "회복·필드 지원", "잔향: 쓰러지면 같은 자리의 다음 아군이 차례마다 HP 10 회복.", [state_catalog_cards.S("shiningWind", "샤이닝윈드", "RorB", "아군 전체 HP 20 회복. 자신 W½ 획득. 넘친 회복은 최대 80 HP 보호막으로(줄어들지 않음).", "self", [{
     type: "elixianShiningWind"
-  }], ["heal", "hpProtectionBarrier", "energy"]), state_catalog_cards.S("aromaField", "아로마필드", "*", "자기 진영 능력치 증감을 0으로 초기화, 필드 전개: 아군 회복 +10, 상대 회복 -10·방어 -10. 필드 효과는 하나만 유지되어 새 필드가 기존 필드를 교체하고, 전개한 캐릭터가 후퇴하거나 쓰러지면 끝난다.", "self", [{
+  }], ["heal", "hpProtectionBarrier", "energy"]), state_catalog_cards.S("aromaField", "아로마필드", "*", "우리 진영 능력치 증감 0으로. 필드 전개: 아군 회복 +10, 상대 회복 -10·방어 -10.", "self", [{
     type: "elixianAromaField"
   }], ["field", "heal", "debuff"], {
     nonAttack: true
-  }), state_catalog_cards.S("multiArrow", "멀티애로", "W", "20D. 대상 등급이 자신보다 높으면 2회, 같거나 낮으면 3회 공격. 각 타격은 별도 판정.", "enemy", [{
+  }), state_catalog_cards.S("multiArrow", "멀티애로", "W", "20D. 대상 등급이 나보다 높으면 2회, 같거나 낮으면 3회 공격.", "enemy", [{
     type: "elixianMultiArrow"
-  }], ["damage", "multi"]), state_catalog_cards.S("lastGift", "라스트기프트", "**", "적 전체 냉동·마비 1턴. 남은 HP 전부를 선택한 아군에게 최대 HP까지 이전 후 사망, 잔향을 남김.", "allyOther", [{
+  }], ["damage", "multi"]), state_catalog_cards.S("lastGift", "라스트기프트", "**", "적 전체 냉동·마비 1턴. 남은 HP를 고른 아군에게 전부 넘기고 쓰러진다.", "allyOther", [{
     type: "elixianLastGift"
   }], ["heal", "status", "sacrifice"], {
     nonAttack: true
