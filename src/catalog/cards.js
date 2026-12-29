@@ -81,67 +81,67 @@ export function initializeCatalogCards() {
   }], ["damage", "status"])], {
     traitCrit: 0.33,
     paralyzeImmune: true
-  }), state_catalog_cards.C("mole", "화살두더지", 125, "안정 딜러", "없음.", [state_catalog_cards.S("shot", "흙화살", "R", "35D.", "enemy", [{
+  }), state_catalog_cards.C("mole", "화살두더지", 120, "안정 딜러", "없음.", [state_catalog_cards.S("shot", "흙화살", "R", "40D.", "enemy", [{
     type: "damage",
-    amount: 35
-  }], ["damage"]), state_catalog_cards.S("pierce", "관통화살", "R*", "70D. 대상 방어가 +면 5만 적용.", "enemy", [{
+    amount: 40
+  }], ["damage"]), state_catalog_cards.S("pierce", "관통화살", "R*", "70D. 대상 방어 +는 무시.", "enemy", [{
     type: "damage",
     amount: 70,
-    defCap: 5
+    defCap: 0
   }], ["damage"])]), state_catalog_cards.C("boar", "바위멧돼지", 150, "안정 딜러", "없음.", [state_catalog_cards.S("ram", "바위돌진", "B", "40D.", "enemy", [{
     type: "damage",
     amount: 40
-  }], ["damage"]), state_catalog_cards.S("quake", "지면강타", "BB*", "105D.", "enemy", [{
+  }], ["damage"]), state_catalog_cards.S("quake", "지면강타", "BB*", "110D.", "enemy", [{
     type: "damage",
-    amount: 105
-  }], ["damage"])]), state_catalog_cards.C("mantis", "쌍날사마귀", 115, "안정 딜러", "없음.", [state_catalog_cards.S("twin", "쌍날베기", "R*", "35D씩 2회.", "enemy", [{
+    amount: 110
+  }], ["damage"])]), state_catalog_cards.C("mantis", "쌍날사마귀", 110, "안정 딜러", "없음.", [state_catalog_cards.S("twin", "쌍날베기", "R*", "40D씩 2회.", "enemy", [{
     type: "damage",
-    amount: 35,
+    amount: 40,
     hits: 2
-  }], ["damage", "multi"])]), state_catalog_cards.C("fang", "유리송곳니", 85, "저HP 고화력", "실드가 없으면 공격 피해 +10.", [state_catalog_cards.S("bite", "유리이빨", "R", "45D.", "enemy", [{
+  }], ["damage", "multi"])]), state_catalog_cards.C("fang", "유리송곳니", 90, "저HP 고화력", "실드가 없으면 공격 피해 +10.", [state_catalog_cards.S("bite", "유리이빨", "R", "40D.", "enemy", [{
     type: "damage",
-    amount: 45
+    amount: 40
   }], ["damage"]), state_catalog_cards.S("shatter", "파쇄돌진", "RR*", "120D.", "enemy", [{
     type: "damage",
     amount: 120
   }], ["damage"])], {
     noShieldDamageBonus: 10
-  }), state_catalog_cards.C("frog", "폭탄개구리", 90, "저HP 고화력", "없음.", [state_catalog_cards.S("spark", "도화선", "R", "40D. 자신에게 고정 피해 5.", "enemy", [{
+  }), state_catalog_cards.C("frog", "폭탄개구리", 90, "저HP 고화력", "없음.", [state_catalog_cards.S("spark", "도화선", "R", "50D. 자신에게 고정 피해 10.", "enemy", [{
+    type: "damage",
+    amount: 50
+  }, {
+    type: "selfDamage",
+    amount: 10
+  }], ["damage"]), state_catalog_cards.S("blast", "폭발도약", "R**", "120D. 자신에게 고정 피해 20.", "enemy", [{
+    type: "damage",
+    amount: 120
+  }, {
+    type: "selfDamage",
+    amount: 20
+  }], ["damage"])]), state_catalog_cards.C("turtle", "철갑거북", 160, "방어 탱커", "방어 10.", [state_catalog_cards.S("bash", "등껍질치기", "B", "40D.", "enemy", [{
     type: "damage",
     amount: 40
-  }, {
-    type: "selfDamage",
-    amount: 5
-  }], ["damage"]), state_catalog_cards.S("blast", "폭발도약", "R**", "115D. 자신에게 고정 피해 15.", "enemy", [{
+  }], ["damage"]), state_catalog_cards.S("brace", "버티기", "W", "30D. 자신의 방어 +10(최대 20).", "enemy", [{
     type: "damage",
-    amount: 115
-  }, {
-    type: "selfDamage",
-    amount: 15
-  }], ["damage"])]), state_catalog_cards.C("turtle", "철갑거북", 160, "방어 탱커", "방어 10.", [state_catalog_cards.S("bash", "등껍질치기", "B", "45D.", "enemy", [{
-    type: "damage",
-    amount: 45
-  }], ["damage"]), state_catalog_cards.S("brace", "버티기", "W", "35D. 자신의 방어 +5(최대 20).", "enemy", [{
-    type: "damage",
-    amount: 35
+    amount: 30
   }, {
     type: "selfDefense",
-    amount: 5,
+    amount: 10,
     max: 20
   }], ["damage", "defense"])], {
     traitDefense: 10
-  }), state_catalog_cards.C("mushroom", "방패버섯", 120, "실드 탱커", "시작 실드 20.", [state_catalog_cards.S("bump", "방패밀기", "B", "25D.", "enemy", [{
+  }), state_catalog_cards.C("mushroom", "방패버섯", 120, "실드 탱커", "시작 실드 20.", [state_catalog_cards.S("bump", "방패밀기", "B", "30D.", "enemy", [{
     type: "damage",
-    amount: 25
+    amount: 30
   }], ["damage"]), state_catalog_cards.S("spores", "보호포자", "W*", "아군 하나에게 실드 20(실드 최대 50).", "ally", [{
     type: "shield",
     amount: 20,
     max: 50
   }], ["shield"])], {
     shield: 20
-  }), state_catalog_cards.C("bee", "꿀벌의사", 110, "회복 지원", "없음.", [state_catalog_cards.S("needle", "침찌르기", "R", "25D.", "enemy", [{
+  }), state_catalog_cards.C("bee", "꿀벌의사", 110, "회복 지원", "없음.", [state_catalog_cards.S("needle", "침찌르기", "R", "30D.", "enemy", [{
     type: "damage",
-    amount: 25
+    amount: 30
   }], ["damage"]), state_catalog_cards.S("honey", "응급꿀", "W*", "아군 하나 HP 40 회복.", "ally", [{
     type: "heal",
     amount: 40
@@ -150,22 +150,22 @@ export function initializeCatalogCards() {
     amount: 30
   }], ["damage"]), state_catalog_cards.S("pass", "날개전달", "*", "내 에너지 1개를 아군에게 전달.", "allyOther", [{
     type: "transferPaidEnergy"
-  }], ["support"])]), state_catalog_cards.C("ember", "잿불여우", 115, "상태이상 템포", "없음.", [state_catalog_cards.S("cinder", "불씨물기", "R*", "50D. 화상 2턴.", "enemy", [{
+  }], ["support"])]), state_catalog_cards.C("ember", "잿불여우", 110, "상태이상 템포", "없음.", [state_catalog_cards.S("cinder", "불씨물기", "R*", "50D. 화상 2턴.", "enemy", [{
     type: "damage",
     amount: 50
   }, {
     type: "status",
     status: "burn",
     duration: 2
-  }], ["damage", "status"])]), state_catalog_cards.C("snail", "늪달팽이", 145, "상태이상 템포", "상대가 직전 차례에 에너지를 모았으면 진흙탄 피해 +15.", [state_catalog_cards.S("mud", "진흙탄", "B*", "45D. 감속 2턴.", "enemy", [{
+  }], ["damage", "status"])]), state_catalog_cards.C("snail", "늪달팽이", 150, "상태이상 템포", "상대가 직전 차례에 에너지를 모았으면 진흙탄 피해 +20.", [state_catalog_cards.S("mud", "진흙탄", "B*", "40D. 감속 2턴.", "enemy", [{
     type: "damage",
-    amount: 45
+    amount: 40
   }, {
     type: "status",
     status: "slow",
     duration: 2
   }], ["damage", "status"])], {
-    gatheredTargetBonus: 15
+    gatheredTargetBonus: 20
   }), state_catalog_cards.C("chameleon", "색도마뱀", 120, "에너지 색 조작", "없음.", [state_catalog_cards.S("paint", "색칠혀", "W", "20D. 대상 에너지 1개를 R로 변경.", "enemy", [{
     type: "damage",
     amount: 20
@@ -178,7 +178,7 @@ export function initializeCatalogCards() {
   }, {
     type: "colorOne",
     color: "W"
-  }], ["damage", "energy"])]), state_catalog_cards.C("cloud", "먹구름", 130, "에너지 개수 조작", "기술을 쓰고 에너지가 0이면 피해 +15.", [state_catalog_cards.S("drizzle", "먹비", "B", "30D.", "enemy", [{
+  }], ["damage", "energy"])]), state_catalog_cards.C("cloud", "먹구름", 130, "에너지 개수 조작", "기술을 쓰고 에너지가 0이면 피해 +20.", [state_catalog_cards.S("drizzle", "먹비", "B", "30D.", "enemy", [{
     type: "damage",
     amount: 30
   }], ["damage"]), state_catalog_cards.S("drain", "검은소나기", "B**", "80D. 대상 에너지 1개 제거.", "enemy", [{
@@ -188,13 +188,13 @@ export function initializeCatalogCards() {
     type: "removeEnergy",
     amount: 1
   }], ["damage", "energy"])], {
-    emptyEnergyBonus: 15
-  }), state_catalog_cards.C("hawk", "추적매", 105, "연속 표적 기믹", "직전과 같은 대상을 공격하면 피해 +20. 교체하면 표식이 사라진다.", [state_catalog_cards.S("mark", "추적발톱", "R", "35D.", "enemy", [{
+    emptyEnergyBonus: 20
+  }), state_catalog_cards.C("hawk", "추적매", 110, "연속 표적 기믹", "직전과 같은 대상을 공격하면 피해 +20. 교체하면 표식이 사라진다.", [state_catalog_cards.S("mark", "추적발톱", "R", "30D.", "enemy", [{
     type: "damage",
-    amount: 35
-  }], ["damage"]), state_catalog_cards.S("dive", "급강하", "R*", "65D.", "enemy", [{
+    amount: 30
+  }], ["damage"]), state_catalog_cards.S("dive", "급강하", "R*", "70D.", "enemy", [{
     type: "damage",
-    amount: 65
+    amount: 70
   }], ["damage"])], {
     repeatTargetBonus: 20
   }), state_catalog_cards.C("wayli", "웨이리", 240, "무코스트 지속 딜러", "공방무시: 공격하거나 공격받을 때 양쪽의 공격력·방어력 무시.", [state_catalog_cards.S("waterbarrage", "물총세례", "", "30D.", "enemy", [{
@@ -1027,7 +1027,7 @@ export function initializeCatalogCards() {
   }], ["status"])], {
     grade: "2☆",
     tags: ["dessert"]
-  }), state_catalog_cards.C("stakeToad", "말뚝두꺼비", 150, "버티기 탱커", "텃세: 스스로 후퇴·교체 불가. 공격기를 받거나 쓸 때 방어 +10(최대 25).", [state_catalog_cards.S("tongueWhip", "혀채찍", "B", "30D+내 방어.", "enemy", [{
+  }), state_catalog_cards.C("stakeToad", "말뚝두꺼비", 150, "버티기 탱커", "텃세: 스스로 후퇴·교체 불가. 공격기를 받거나 쓸 때 방어 +10(최대 20).", [state_catalog_cards.S("tongueWhip", "혀채찍", "B", "30D+내 방어.", "enemy", [{
     type: "damage",
     amount: 30,
     selfDefenseBonus: true
@@ -1046,7 +1046,7 @@ export function initializeCatalogCards() {
     selfRetreatLock: true,
     defenseOnAttack: {
       amount: 10,
-      max: 25,
+      max: 20,
       label: "텃세"
     }
 }), state_catalog_cards.C("angler", "초롱아귀", 150, "감속 연계 딜러", "없음.", [state_catalog_cards.S("lureLight", "초롱불", "W", "20D. 감속 2턴.", "enemy", [{
@@ -1079,7 +1079,7 @@ export function initializeCatalogCards() {
     grade: "2☆",
     shield: 60,
     tags: ["water"]
-  }), state_catalog_cards.C("hornSeahorse", "나팔해마", 135, "공격 지원", "없음.", [state_catalog_cards.S("seaSpit", "물뿜기", "W", "30D.", "enemy", [{
+  }), state_catalog_cards.C("hornSeahorse", "나팔해마", 140, "공격 지원", "없음.", [state_catalog_cards.S("seaSpit", "물뿜기", "W", "30D.", "enemy", [{
     type: "damage",
     amount: 30
   }], ["damage"]), state_catalog_cards.S("chargeHorn", "돌격나팔", "W*", "아군 하나 공격 +10, HP 40 회복.", "ally", [{
@@ -1124,9 +1124,9 @@ export function initializeCatalogCards() {
     grade: "3☆",
     paralyzeImmune: true,
     tags: ["water"]
-  }), state_catalog_cards.C("plesio", "파도수장룡", 190, "전체 보호 탱커", "없음.", [state_catalog_cards.S("neckSweep", "목 휘두르기", "B*", "65D.", "enemy", [{
+  }), state_catalog_cards.C("plesio", "파도수장룡", 190, "전체 보호 탱커", "없음.", [state_catalog_cards.S("neckSweep", "목 휘두르기", "B*", "70D.", "enemy", [{
     type: "damage",
-    amount: 65
+    amount: 70
   }], ["damage"]), state_catalog_cards.S("tideVeil", "물의 장막", "W*", "아군 전체에게 HP 보호막 50(20씩 감소).", "self", [{
     type: "zBarrier",
     amount: 50,
@@ -1149,9 +1149,9 @@ export function initializeCatalogCards() {
   }, {
     type: "heal",
     amount: 60
-  }], ["heal"]), state_catalog_cards.S("hushWing", "고요한 날갯짓", "W*", "55D. 대상의 공격·방어 상승분 전부 제거.", "enemy", [{
+  }], ["heal"]), state_catalog_cards.S("hushWing", "고요한 날갯짓", "W*", "50D. 대상의 공격·방어 상승분 전부 제거.", "enemy", [{
     type: "damage",
-    amount: 55
+    amount: 50
   }, {
     type: "zStatReset",
     scope: "target"
@@ -1159,18 +1159,20 @@ export function initializeCatalogCards() {
     grade: "3☆",
     attackEvasionChance: 0.2,
     tags: ["wind"]
-  }), state_catalog_cards.C("twinRam", "쌍뿔산양", 160, "강화 연타 딜러", "없음.", [state_catalog_cards.S("hornGrind", "뿔갈기", "*", "자신 공격 +15.", "self", [{
+  }), state_catalog_cards.C("twinRam", "쌍뿔산양", 160, "강화 연타 딜러", "없음.", [state_catalog_cards.S("hornGrind", "뿔갈기", "*", "자신 공격 +20.", "self", [{
     type: "attackMod",
     target: "self",
-    amount: 15
-  }], ["buff"]), state_catalog_cards.S("twinHorn", "쌍뿔치기", "R**", "45D씩 2회.", "enemy", [{
+    amount: 20
+  }], ["buff"]), state_catalog_cards.S("twinHorn", "쌍뿔치기", "R**", "50D씩 2회.", "enemy", [{
     type: "damage",
-    amount: 45,
+    amount: 50,
     hits: 2
-  }], ["damage", "multi"]), state_catalog_cards.S("cliffLeap", "절벽도약", "R*", "75D. 준 피해의 1/4을 자신도 받는다.", "enemy", [{
+  }], ["damage", "multi"]), state_catalog_cards.S("cliffLeap", "절벽도약", "R*", "80D. 자신에게 고정 피해 20.", "enemy", [{
     type: "damage",
-    amount: 75,
-    recoilFraction: 0.25
+    amount: 80
+  }, {
+    type: "selfDamage",
+    amount: 20
   }], ["damage"])], {
     grade: "3☆"
   }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{

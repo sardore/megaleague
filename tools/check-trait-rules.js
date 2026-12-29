@@ -40,8 +40,8 @@ try {
       return 600 - e.hp;
     };
     for (const [card, skill, energy, base, bonus, prepare] of [
-      ['fang', 'bite', 'R', 45, 10], ['snail', 'mud', 'BR', 45, 15, (u, e) => { e.lastAction = 'gather'; }],
-      ['cloud', 'drizzle', 'B', 30, 15], ['hawk', 'mark', 'R', 35, 20, (u, e) => { u.lastTarget = e.uid; }],
+      ['fang', 'bite', 'R', 40, 10], ['snail', 'mud', 'BR', 40, 20, (u, e) => { e.lastAction = 'gather'; }],
+      ['cloud', 'drizzle', 'B', 30, 20], ['hawk', 'mark', 'R', 30, 20, (u, e) => { u.lastTarget = e.uid; }],
       ['sweetna', 'sugarswamp', 'RWB', 30, 20, (u, e) => { e.statuses.poison = 2; }]]) {
       is(`${card} 특성 켜짐`, hit(card, skill, energy, false, prepare), base + bonus);
       is(`${card} 특성봉인`, hit(card, skill, energy, true, prepare), base);

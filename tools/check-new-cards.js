@@ -298,7 +298,7 @@ try{
    return out;})()`);
   assert.deepEqual(r,{hp:120,grade:'2☆',costs:['R*','*'],dessert:true,clean:30,burned:70,extended:6,cleanAfterDust:0,selfBurn:0});
  });
- await check('stake toad: cannot retreat; +10 defense once per attack skill taken or used (cap 25), not from reflect; tongue whip adds defense; stake drive heals and shields defense x2 once',async page=>{
+ await check('stake toad: cannot retreat; +10 defense once per attack skill taken or used (cap 20), not from reflect; tongue whip adds defense; stake drive heals and shields defense x2 once',async page=>{
   const r=await page.evaluate(`(()=>{${setup('stakeToad')}
    const c=probe.card(u);const out={hp:c.maxHp,grade:c.grade,costs:c.skills.map(s=>s.cost)};
    u.energy=[{c:'R',a:2},{c:'W',a:2}];out.canRetreat=probe.energy.canSwitch(g,'P',u);
@@ -316,7 +316,7 @@ try{
    out.healed=u.hp-500;out.shield=u.shield;
    g.turn=0;g.turnSerial++;g.preparedKey=null;u.energy=[{c:'R',a:2}];out.driveAgain=Megaleague.legalActions(g,'P',0).some(a=>a.skill==='stakeDrive');
    return out;})()`);
-  assert.deepEqual(r,{hp:150,grade:'2☆',costs:['B','**'],canRetreat:false,switchLegal:false,afterTaken:10,afterNonAttack:10,whip:40,afterUsed:20,capped:25,drive:true,healed:50,shield:50,driveAgain:false});
+  assert.deepEqual(r,{hp:150,grade:'2☆',costs:['B','**'],canRetreat:false,switchLegal:false,afterTaken:10,afterNonAttack:10,whip:40,afterUsed:20,capped:20,drive:true,healed:40,shield:40,driveAgain:false});
  });
  await check('sea and land newcomers do exactly what their cards say through the normal action path',async page=>{
   const play=(id,sid,o={})=>page.evaluate(`(()=>{${setup(id)}
@@ -341,10 +341,10 @@ try{
   r=await play('plesio','tideVeil');assert.deepEqual(r.bars,[[50],[50]]);
   r=await play('plesio','abyssDive',{pick:foe});assert.equal(r.dmg,0);assert.ok(r.later,JSON.stringify(r));
   r=await play('moonOwl','moonGlow',{pick:mate,before:'({ally})=>{ally.hp=20;ally.statuses.poison=3;ally.statuses.burn=2}'});assert.equal(r.allyHp,80);assert.ok(!r.allySt.poison&&!r.allySt.burn);
-  r=await play('moonOwl','hushWing',{pick:foe,before:'({t})=>{t.attackMod=30;t.defenseMod=0}'});assert.deepEqual([r.dmg,r.tAtk],[55,0]);
-  r=await play('twinRam','hornGrind');assert.deepEqual([r.atk,r.cost],[15,1]);
-  r=await play('twinRam','twinHorn',{pick:foe,before:'({u})=>{u.attackMod=15}'});assert.equal(r.dmg,120);
-  r=await play('twinRam','cliffLeap',{pick:foe});assert.equal(r.dmg,75);assert.equal(r.hp,160-19);
+  r=await play('moonOwl','hushWing',{pick:foe,before:'({t})=>{t.attackMod=30;t.defenseMod=0}'});assert.deepEqual([r.dmg,r.tAtk],[50,0]);
+  r=await play('twinRam','hornGrind');assert.deepEqual([r.atk,r.cost],[20,1]);
+  r=await play('twinRam','twinHorn',{pick:foe,before:'({u})=>{u.attackMod=20}'});assert.equal(r.dmg,140);
+  r=await play('twinRam','cliffLeap',{pick:foe});assert.equal(r.dmg,80);assert.equal(r.hp,160-20);
  });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
