@@ -1,18 +1,17 @@
 /* 모험: 스테이지 길. 상대 덱과 판마다 하나씩인 규칙, 어디까지 깼는지를 맡는다. 화면은 ui/road.js. */
 const KEY = "megaleague.road";
-export const CHEST_TICKETS = 3;
-/* duel 은 세 장으로 한 칸, mega 는 네 장으로 두 칸 싸움이다. 처음 네 판은 한 칸이라 볼 것이 적다. */
+/* duel 은 세 장으로 한 칸, mega 는 네 장으로 두 칸 싸움이다. 처음 네 판은 한 칸이라 볼 것이 적다. chest 는 상자에 든 뽑기권 수다. */
 export const STAGES = [
   { id: "1-1", league: "duel", foes: ["snail", "frog", "ember"] },
   { id: "1-2", league: "duel", foes: ["turtle", "bee", "tail"] },
-  { id: "1-3", league: "duel", foes: ["mole", "boar", "birdKnight"], rule: "charged", chest: true },
-  { id: "1-4", league: "duel", foes: ["magSnail", "frost", "cherryberry"] },
-  { id: "1-5", league: "mega", foes: ["cherryberry", "snail", "magSnail", "bee"] },
-  { id: "1-6", league: "mega", foes: ["flameflower", "axshrimp", "mantis", "birdKnight"], rule: "half", chest: true },
+  { id: "1-3", league: "duel", foes: ["mole", "boar", "birdKnight"], rule: "charged", chest: 6 },
+  { id: "1-4", league: "duel", foes: ["ruby", "magSnail", "cherryberry"] },
+  { id: "1-5", league: "mega", foes: ["cherryberry", "sunflower", "magSnail", "birdKnight"] },
+  { id: "1-6", league: "mega", foes: ["flameflower", "axshrimp", "mantis", "birdKnight"], rule: "half", chest: 10 },
   { id: "1-7", league: "mega", foes: ["silvrae", "turtle", "magSnail", "mushroom"] },
   { id: "1-8", league: "mega", foes: ["flameflower", "cherryberry", "grange", "sunflower"], rule: "charged" },
-  { id: "1-9", league: "mega", foes: ["silvrae", "birdKnight", "flappis", "cloud"], rule: "ambush" },
-  { id: "1-10", league: "mega", foes: ["yggdrasil", "jungles", "flameflower", "cherryberry"], rule: "giant", chest: true, boss: true }
+  { id: "1-9", league: "mega", foes: ["silvrae", "shuvi", "magSnail", "turtle"], rule: "ambush" },
+  { id: "1-10", league: "mega", foes: ["yggdrasil", "jungles", "flameflower", "cherryberry"], rule: "giant", chest: 13, boss: true }
 ];
 const everyone = g => ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench]).filter(Boolean);
 const scaleHp = (u, by) => { u.maxHp = Math.round(u.maxHp * by); u.hp = Math.min(u.maxHp, Math.round(u.hp * by)); };

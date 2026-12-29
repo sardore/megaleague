@@ -340,15 +340,16 @@ export function openChoice(html, items) {
 export function severeDeckConflict(ids) {
   return ids.includes("flameflower") && (ids.includes("kingprawn") || ids.includes("iceknight"));
 }
-export function randomBattleDeck(r, league = "mega", composition = state_ui_deck.comprehensiveComposition, allow = () => true) {
+export function randomBattleDeck(r, league = "mega", composition = state_ui_deck.comprehensiveComposition, allow = null) {
   league = state_ui_deck.LeagueFormatOwner.normalizeLeague(league);
   composition = state_ui_deck.LeagueFormatOwner.normalizeComposition(composition);
-  let pool = poolForLeague(league, composition).filter(allow),
+  let pool = poolForLeague(league, composition).filter(allow || (() => true)),
     d = [];
   while (d.length < state_ui_deck.LeagueFormatOwner.deckSize(league)) {
     const valid = pool.filter(id => state_ui_deck.LeagueFormatOwner.fitsPattern([...d, id], league, composition)),
       compatible = state_ui_deck.LeagueFormatOwner.free(league) ? valid.filter(id => !severeDeckConflict([...d, id])) : valid,
       choices = compatible.length ? compatible : valid;
+    if (!choices.length && allow) return d;   // 가진 카드로 다 못 채우면 채운 데까지만
     if (!choices.length) throw new Error(`random deck composition exhausted: ${league}/${composition}/${d.join(",")}`);
     const id = r.pick(choices);
     d.push(id);

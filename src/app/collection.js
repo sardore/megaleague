@@ -7,8 +7,9 @@ export const ODDS = { 2: .6, 3: .27, 3.5: .1, 4: .025, 4.5: .005 };
 export const SHARDS = { 2: 1, 3: 2, 3.5: 4, 4: 8, 4.5: 20 };   // 겹쳤을 때 받는 별조각
 export const priceOf = grade => SHARDS[grade] * 5;
 export const HIGH = 4, STEADY = 30, PITY = 40;                 // 30번까지는 그대로, 그 뒤로 고르게 올라 40번째에는 반드시 4☆ 이상
-export const START_TICKETS = 30;
-const STARTERS = ["hermit", "mole", "boar", "bee", "turtle", "ember", "frog", "cloud", "tail", "snail", "master", "heroncaptain", "sweetna", "angel", "wayli"];
+export const START_TICKETS = 10;                               // 나머지는 길의 상자에 들어 있다(app/road.js)
+/** 처음부터 가진 카드. 2☆ 열 장과 3☆ 두 장뿐이고, 그보다 센 카드는 뽑아서 얻는다. 앞의 네 장이 첫 덱이 된다 */
+export const STARTERS = ["master", "heroncaptain", "turtle", "bee", "hermit", "mole", "boar", "ember", "frog", "cloud", "tail", "snail"];
 const KEY = "megaleague.collection", MIN_TURNS = 6;
 
 export function unitsOf(cards) {

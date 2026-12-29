@@ -48,6 +48,12 @@ html body .char-tile.unowned .tile-name.tile-name{background:none !important;box
 html body .roster #lineup > span{border-radius:13px !important;background:#efe2cb !important;box-shadow:inset 0 2px 0 #3f2f250f !important;color:#b89c78 !important;font-size:19px !important;font-weight:800}
 html body .roster #lineup > button{border-radius:13px !important;background:#fffdf8 !important;box-shadow:0 0 0 1px #3f2f2514,0 3px 7px #3f2f2526 !important}
 
+/* 종합리그의 두 구성 */
+.comprehensive-pattern-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 9px 0}
+.comprehensive-pattern-picker[hidden]{display:none}
+html body .composition-choice{min-height:44px;margin:0;padding:0 6px;border:0;border-radius:15px;background:#f3e8d6;box-shadow:none;color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
+html body .composition-choice.active{background:#fffdf8;box-shadow:inset 0 0 0 2.5px var(--go);color:var(--ink)}
+
 /* ── 뽑은 카드: 이름은 자르지 않고 좁히고, 별은 그림 앞에 둔다 ── */
 html body .char-tile .tile-stars{z-index:5;filter:drop-shadow(0 0 1.500px #2d221bcc)}
 html body .draw-cell .tile-name.tile-name{padding:0 !important;font-size:10.5px !important;letter-spacing:-.075em;text-overflow:clip}

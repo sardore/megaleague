@@ -84,7 +84,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 /* 발밑 그림자: 흐림 없는 납작한 타원 하나 */
 #game .side .slot .field-card .unit-stage::before {
   content:"" !important;display:block !important;position:absolute;left:50%;bottom:2px;width:calc(var(--fig)*.92);height:calc(var(--fig)*.17);transform:translateX(-50%);
-  background:#2a1c5273 !important;border:0 !important;box-shadow:none !important;border-radius:50% !important;z-index:0;
+  background:#0b1c2073 !important;border:0 !important;box-shadow:none !important;border-radius:50% !important;z-index:0;
 }
 /* 무적은 금빛, 상태이상 무효는 청록빛 발판 */
 #game .side .slot .field-card.cc-immune-active .unit-stage::before {background:#6fe8d6 !important;box-shadow:0 0 0 6px #6fe8d640 !important}
@@ -244,15 +244,15 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
   grid-column:1/-1;align-self:start;font-size:12px;font-weight:500;line-height:1.4;color:#efe8fc;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
 }
-#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:#31265a !important}
+#game #actions #actionButtons button.skill-tile:disabled {opacity:1;background:color-mix(in srgb,var(--b1) 70%,var(--b2)) !important}
 .skill-tile:disabled :is(.skill-icon,.skill-name,.skill-power,.tiny) {opacity:.5}
 .skill-tile:disabled .skill-icon {filter:saturate(.45)}
-.skill-tile .pip.miss {background:transparent;border:1.5px dashed #8b80b5}
+.skill-tile .pip.miss {background:transparent;border:1.5px dashed #7ba598}
 .skill-tile .pip.miss.R {border-color:#ff7b7e}
 .skill-tile .pip.miss.W {border-color:#fff}
-.skill-tile .pip.miss.B {border-color:#a99cd6}
+.skill-tile .pip.miss.B {border-color:#8fbcae}
 /* 둘 중 하나로 내는 칸은 비어 있을 때도 두 색을 반씩 옅게 보여 준다 */
-.skill-tile .pip.miss:is(.WorB,.RorB) {border-color:#c9bdea;opacity:.75}
+.skill-tile .pip.miss:is(.WorB,.RorB) {border-color:#bcdccd;opacity:.75}
 .skill-tile .pip.miss.WorB {background:linear-gradient(45deg,var(--w) 50%,var(--b) 50%)}
 .skill-tile .pip.miss.RorB {background:linear-gradient(45deg,var(--r) 50%,var(--b) 50%)}
 
@@ -381,4 +381,9 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 @media (max-width:900px) and (orientation:landscape) {
   .card-info-tooltip.docked {columns:2;column-gap:18px}
   .docked .skill-line {break-inside:avoid}
+}
+/* 좁은 폰: 교체 단추의 그림을 줄여 값과 남은 횟수가 한 줄에 들어가게 한다 */
+@media (max-width:420px) {
+  #game #actions #actionButtons button[data-command=switch] {column-gap:4px;padding:4px 4px 4px 3px !important}
+  #game #actionButtons .switch-cost {gap:3px;font-size:10.5px;letter-spacing:-.05em}
 }

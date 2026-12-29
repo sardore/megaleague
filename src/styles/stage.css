@@ -40,13 +40,13 @@ html body .leave-battle{left:2px;top:0;width:34px;height:34px;background:var(--s
 #game .note{color:var(--bl)}
 #game .n-t{&.dmg,&.atk{--c:#ff8d96}&.heal{--c:#6fe3a4}&.guard{--c:#8fc0ff}&.bar{--c:#ff9ed1}&.burn{--c:#ffa36b}&.poison{--c:#cfa3ff}&.freeze{--c:#7fdcff}&.slow{--c:#c6cfe6}&.para{--c:#ffd75e}&.seal{--c:#cdc3ee}&.inv{--c:#ffd27a}&.ok{--c:#74e6d8}&.clock{--c:#c8aeff}}
 #game .n-who{&.foe{background:#7c2f49;color:#ffd5da}&.ally{background:#22604e;color:#cff7e2}&.me{background:#2f4b8c;color:#dbe7ff}&.any{background:var(--b3);color:#eee8ff}}
-#game .n-to{background:#a99bd0}
+#game .n-to{background:#8fbcae}
 #game .n-fork > *,#game .n-table > :last-child > span{background:#ffffff1a}
-#game .n-fork .n-q{background:#5a4a94;color:var(--bl)}
-#game .n-fork > .per .n-q{background:#6a4fae;color:var(--bl)}
+#game .n-fork .n-q{background:var(--b3);color:var(--bl)}
+#game .n-fork > .per .n-q{background:color-mix(in srgb,var(--b3) 78%,#8fd0c0);color:var(--bl)}
 #game :is(.n-when,.n-head,.n-table em){color:var(--bt)}
 #game .n-limit{background:var(--b0)}
-#game .note .pip.any{border-color:#c6b9ec}
+#game .note .pip.any{border-color:#bcdccd}
 
 /* ── 폰: 행동창이 커져도 캐릭터와 후열이 가려지지 않게 칸 높이를 화면에 맞춘다. 캐릭터 크기는 그대로다 ── */
 @media (max-width:900px) and (max-aspect-ratio:1/1){

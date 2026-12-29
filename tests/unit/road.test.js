@@ -32,6 +32,11 @@ test('a chest opens once, and only after its stage is cleared', () => {
   assert.equal(road.openChest('1-3'), true);
   assert.equal(road.openChest('1-3'), false);
 });
+test('every chest holds tickets', () => {
+  const chests = STAGES.filter(s => s.chest);
+  assert.ok(chests.length);
+  for (const s of chests) assert.ok(Number.isInteger(s.chest) && s.chest > 0, s.id);
+});
 test('broken saves start over instead of failing', () => {
   assert.equal(createRoad(box({ 'megaleague.road': '{' })).at, 0);
   assert.equal(createRoad(box({ 'megaleague.road': '{"clear":["1-1",7,"x"],"chests":3}' })).at, 1);

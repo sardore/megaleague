@@ -1,5 +1,5 @@
-import { collection } from "../app/collection.js";
-import { CHEST_TICKETS, RULES, STAGES, road } from "../app/road.js";
+import { STARTERS, collection } from "../app/collection.js";
+import { RULES, STAGES, road } from "../app/road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, showCardTooltip } from "./cards.js";
@@ -15,12 +15,17 @@ const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const at = ([x, y]) => `left:${x / SIZE.w * 100}%;top:${y / SIZE.h * 100}%`;
 let root = null;
 
-/** 이 판에 데려갈 덱. 같은 크기로 마지막에 쓴 덱, 없으면 홈에 선 팀에서 채운다. */
+/** 가진 카드를 센 등급부터. 같은 등급이면 처음 받은 카드가 먼저다 */
+const strongest = () => {
+  const turn = id => (STARTERS.indexOf(id) + 1 || 99);
+  return state_catalog_cards.CARDS.filter(c => owned(c.id)).sort((a, b) => Number.parseFloat(b.grade) - Number.parseFloat(a.grade) || turn(a.id) - turn(b.id)).map(c => c.id);
+};
+/** 이 판에 데려갈 덱. 같은 크기로 마지막에 쓴 덱, 없으면 센 카드부터 채운다. */
 function teamFor(stage) {
   const rules = state_ui_deck.LeagueFormatOwner, size = rules.deckSize(stage.league), teams = savedTeams(), fits = d => d?.every(owned) && rules.completeValid(d, stage.league, null, null, "P");
   if (fits(teams[stage.league])) return teams[stage.league];
   const team = [];
-  for (const id of [...(teams.last || []), "wayli", "sweetna", "angel", "master", ...state_catalog_cards.CARDS.map(c => c.id)])
+  for (const id of [...(teams.last || []), ...strongest()])
     if (team.length < size && owned(id) && !team.some(t => t === id || cardOf(t).formGroup && cardOf(t).formGroup === cardOf(id).formGroup)) team.push(id);
   return team;
 }
@@ -45,18 +50,23 @@ function openStage(stage) {
 }
 function openChest(i, el) {
   if (!road().openChest(STAGES[i].id)) return;
-  collection().gain(CHEST_TICKETS);
+  const tickets = STAGES[i].chest, stars = Math.min(5, tickets);
+  collection().gain(tickets);
   el.innerHTML = chestSVG(true);
   el.disabled = true;
   el.classList.remove("ready");
-  const wallet = document.querySelector("#wallet .ticket"), from = el.getBoundingClientRect(), to = wallet.getBoundingClientRect();
+  const wallet = document.querySelector("#wallet .ticket"), from = el.getBoundingClientRect(), to = wallet.getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2;
+  const got = Object.assign(document.createElement("b"), { className: "chest-got", textContent: `+${tickets}` });
+  got.style.cssText = `left:${x}px;top:${y - 30}px`;
+  document.body.append(got);
+  got.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1, offset: .2 }, { opacity: 1, scale: 1, offset: .8 }, { opacity: 0, translate: "0 -14px" }], { duration: 1500, easing: "ease-out", fill: "both" }).finished.then(() => got.remove());
   if (calm()) return syncWallet();
-  for (let n = 0; n < CHEST_TICKETS; n++) {
-    const star = Object.assign(document.createElement("i"), { className: "chest-star" }), dx = to.left + 16 - from.left - from.width / 2, dy = to.top + 14 - from.top - from.height / 2;
-    star.style.cssText = `left:${from.left + from.width / 2}px;top:${from.top + from.height / 2}px`;
+  for (let n = 0; n < stars; n++) {
+    const star = Object.assign(document.createElement("i"), { className: "chest-star" }), dx = to.left + 16 - x, dy = to.top + 14 - y, side = n - (stars - 1) / 2;
+    star.style.cssText = `left:${x}px;top:${y}px`;
     document.body.append(star);
-    star.animate([{ translate: "-50% -50%", scale: .3 }, { translate: `calc(-50% + ${(n - 1) * 34}px) calc(-50% - 62px)`, scale: 1.25, offset: .4, easing: "cubic-bezier(.5,0,.8,.4)" }, { translate: `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`, scale: .7 }], { duration: 820, delay: n * 90, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" })
-      .finished.then(() => { star.remove(); if (n === CHEST_TICKETS - 1) { syncWallet(); wallet.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], 260); } });
+    star.animate([{ translate: "-50% -50%", scale: .3 }, { translate: `calc(-50% + ${side * 30}px) calc(-50% - ${70 - Math.abs(side) * 9}px)`, scale: 1.2, offset: .4, easing: "cubic-bezier(.5,0,.8,.4)" }, { translate: `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`, scale: .7 }], { duration: 820, delay: n * 80, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" })
+      .finished.then(() => { star.remove(); if (n === stars - 1) { syncWallet(); wallet.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], 260); } });
   }
 }
 const stateOf = (i, now) => i < now ? "done" : STAGES[i].boss ? "boss" : i === now ? "now" : "later";
@@ -96,7 +106,7 @@ function hop(from, to) {
 export function open(section) {
   root = section;
   road().reload();
-  const now = road().at, hero = (savedTeams().last || []).find(owned) || "wayli";
+  const now = road().at, hero = (savedTeams().last || []).find(owned) || strongest()[0];
   if (!root.firstChild) {
     root.innerHTML = `<header class="road-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><div><b>깊은 숲</b><span class="road-count"></span></div></header>
 <div class="road-scene" aria-hidden="true"><div class="forest">${LAYERS.map(([n]) => `<i style="background-image:url(./assets/media/road/${n}.svg)"></i>`).join("")}${firefliesHTML()}</div></div>
