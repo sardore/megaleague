@@ -1,4 +1,4 @@
-// 좀비굴의 다섯 지역. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
+// 좀비굴의 다섯 지역과 모험의 바다. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
 // 빛이 뒤에서 앞으로 오며, 빛을 보는 면은 밝고 등진 면은 어둡다. 가장 가까운 물건이 양옆을 감싼다.
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 
@@ -233,7 +233,74 @@ const lab = {
   }
 };
 
-const PLACES = { graveyard, sewer, hospital, slaughter, lab };
+/* ── 산호 바다: 물에 잠긴 옛 경기장 ── */
+/** 가지 산호. tones = [그늘, 몸, 빛] */
+function coral(g, x, y, s, tones, seed, arms = 5) {
+  const r = random(seed), runs = [];
+  const grow = (x0, y0, a, L, t, depth) => { const x1 = x0 + Math.cos(a) * L, y1 = y0 + Math.sin(a) * L, bend = (r() - .5) * L * .4; runs.push([t, x0, y0, (x0 + x1) / 2 - Math.sin(a) * bend, (y0 + y1) / 2 + Math.cos(a) * bend, x1, y1]); if (depth) for (const k of [-1, 1]) if (depth > 1 || r() < .8) grow(x1, y1, a + k * (.32 + r() * .32), L * (.62 + r() * .16), t * .74, depth - 1); };
+  for (let i = 0; i < arms; i++) { const t = i / (arms - 1) * 2 - 1; grow(x + t * s * .1, y, -Math.PI / 2 + t * .9, s * (.42 - Math.abs(t) * .1), s * .13, 2); }
+  g.lineCap = 'round';
+  for (const [color, width, dx] of [[tones[0], 1.32, 0], [tones[1], 1, 0], [tones[2], .34, -.2]]) for (const [t, a, b, c, d, e, f] of runs) { g.strokeStyle = color; g.lineWidth = Math.max(.6, t * width + (width > 1 ? s * .012 : 0)); g.beginPath(); g.moveTo(a + dx * t, b); g.quadraticCurveTo(c + dx * t, d, e + dx * t, f); g.stroke(); }
+}
+/** 부채 산호 */
+function seaFan(g, x, y, s, tones, lean = 0) {
+  g.save(); g.translate(x, y); g.rotate(lean); const at = (t, q) => { const a = -Math.PI / 2 + t * 1.15, k = s * q * (.94 + .06 * Math.sin(t * 15)); return [Math.cos(a) * k, Math.sin(a) * k]; }, ts = Array.from({ length: 15 }, (_, i) => i / 7 - 1);
+  fill(g, alpha(tones[0], .68), [0, 0], ...ts.map(t => at(t, 1))); g.lineCap = 'round';
+  for (let k = 3; k < 9; k++) line(g, tones[1], s * .022, ...ts.map(t => at(t, k / 8.6)));
+  for (const [color, t, dx] of [[tones[1], .05, 0], [tones[2], .018, -.012]]) for (let i = 0; i < 15; i += 2) line(g, color, s * t, [dx * s, 0], at(ts[i] * .7, .5), at(ts[i], 1));
+  line(g, tones[0], s * .1, [0, s * .05], [0, -s * .1]); g.restore();
+}
+/** 다시마 한 줄기. 양옆으로 긴 잎이 엇갈린다 */
+function weed(g, x, y, tall, k, dark, light, seed) {
+  const r = random(seed), ph = r() * 6, at = t => [x + Math.sin(t * 5 + ph) * tall * .05 * (1 + t), y - tall * t], n = Math.max(6, Math.round(tall / (12 * k)));
+  line(g, dark, 3 * k, ...Array.from({ length: n + 1 }, (_, i) => at(i / n)));
+  for (let i = 1; i <= n; i++) { const [a, b] = at(i / n), side = i % 2 ? 1 : -1, L = (30 - i / n * 12) * k * (.85 + r() * .3), q = -Math.PI / 2 + side * (.7 + r() * .3), c = Math.cos(q) * L, s = Math.sin(q) * L; g.fillStyle = side > 0 ? dark : light; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo(a + c * .45 - s * .32, b + s * .45 + c * .32, a + c, b + s); g.quadraticCurveTo(a + c * .45 + s * .32, b + s * .45 - c * .32, a, b); g.fill(); }
+}
+const boulder = (g, x, y, s, body) => { shadow(g, x, y, s * 1.1); fill(g, mix(body, P.deep, .5), [x - s, y], [x - s * .9, y - s * .7], [x - s * .3, y - s * 1.15], [x + s * .5, y - s], [x + s, y - s * .35], [x + s * 1.02, y + s * .1]); fill(g, mix(body, P.lit, .3), [x - s * .9, y - s * .7], [x - s * .3, y - s * 1.15], [x + s * .5, y - s], [x + s * .1, y - s * .62], [x - s * .4, y - s * .42]); fill(g, mix(body, P.deep, .16), [x - s, y], [x - s * .9, y - s * .7], [x - s * .4, y - s * .42], [x - s * .2, y + s * .05]); };
+const CORALS = { pink: ['#8e2f5a', '#e96a8c', '#ffb9c6'], orange: ['#99432f', '#f08d56', '#ffd2a0'], violet: ['#4a3790', '#8f72dc', '#d2c0ff'], gold: ['#94661f', '#e9b64c', '#ffe7a6'] };
+const sea = {
+  colors: { sun: '#efffe6', haze: '#4aa9ae', rock: '#4b7a93', lit: '#a8ead6', wall: '#2f6480', deep: '#08263f', floor: ['#a9cfae', '#4f8f95', '#184963'], moss: ['#2c6f68', '#56a886', '#8fd6a6', '#1b5253'] },
+  lights: w => [.24, .5, .76].map(t => ({ x: w * t, a: w * .05 })), mist: ['#c5f4e6', .24], floor: { moss: true }, grass: false,
+  back(g, w, H) {
+    const cx = w / 2, r = random(29);
+    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#8fdccb', '#48aab2', '#2d8a9c', '#4fa9a9')); glow(g, cx, -H * .1, H * 1.5, P.sun, .8, .8);
+    for (let i = 0; i < 26; i++) { const x = r() * w, y = H * r() * .16, L = H * (.08 + r() * .3); g.fillStyle = alpha('#ffffff', .16 + r() * .3); g.beginPath(); g.ellipse(x, y, L, H * .006 + y * .02, 0, 0, TAU); g.fill(); }
+    // 수면에서 내리는 빛줄기
+    for (const [t, a, o] of [[-.62, .05, .3], [-.3, .09, .36], [.02, .12, .44], [.36, .07, .34], [.7, .06, .28]]) { const x = cx + t * w * .34, lean = t * w * .3; fill(g, ramp(g, 0, 0, 0, H, alpha(P.sun, o), alpha(P.sun, 0)), [x - a * H, -2], [x + a * H, -2], [x + lean + a * H * 2.6, H], [x + lean - a * H * 2.2, H]); }
+    // 먼 바위섬과 물고기 떼
+    for (const [t, tall, a] of [[.05, .62, .16], [.17, .42, .1], [.86, .5, .13], [.97, .7, .17]]) { const x = w * t, c = mix(P.rock, P.haze, .62); fill(g, c, [x - a * H, H * 1.05], [x - a * H * .7, H * (1 - tall * .7)], [x - a * H * .3, H * (1 - tall)], [x + a * H * .34, H * (1 - tall * .96)], [x + a * H * .72, H * (1 - tall * .6)], [x + a * H, H * 1.05]); }
+    // 물에 잠긴 원형 회랑: 가운데는 무너져 빛이 든다
+    const bay = H * .3, n = Math.ceil(w / bay / 2) + 1, up = footing(w, H), y0 = H * .4, face = mix(P.wall, P.haze, .34), side = mix(P.wall, P.deep, .16);
+    for (const k of [-1, 1]) for (let i = 0; i < n; i++) {
+      const x = cx + k * (H * .42 + (i + .5) * bay), whole = i > 0, top = whole ? y0 - i * H * .012 : H * .56, foot = up(x) + 2, a = bay * .5, open = a * .62;
+      const c = mix(face, P.deep, Math.min(.3, i * .06)), light = mix(c, P.lit, .5);
+      g.fillStyle = c; g.beginPath(); g.moveTo(x - a, foot); g.lineTo(x - a, top); if (whole) g.lineTo(x + a, top); else { g.lineTo(x - a + a * .5 * (k > 0 ? 1 : 1), top + H * .02); g.lineTo(x, top - H * .05); g.lineTo(x + a * .4, top + H * .05); g.lineTo(x + a, top - H * .02); } g.lineTo(x + a, foot); if (whole) { g.lineTo(x + open, foot); g.lineTo(x + open, top + a * 1.05); g.ellipse(x, top + a * 1.05, open, open, 0, 0, Math.PI, true); g.lineTo(x - open, foot); } g.closePath(); g.fill();
+      if (whole) { rect(g, x - k * open - (k > 0 ? 0 : a * .13), top + a * 1.05, a * .13, foot - top - a * 1.05, light); g.strokeStyle = light; g.lineWidth = Math.max(1, H * .012); g.beginPath(); g.ellipse(x, top + a * 1.05, open + H * .008, open + H * .008, 0, Math.PI, TAU); g.stroke(); fill(g, light, [x - a * 1.02, top - H * .03], [x + a * 1.02, top - H * .03], [x + a * 1.02, top + H * .008], [x - a * 1.02, top + H * .008]); rect(g, x - a * 1.02, top + H * .008, a * 2.04, H * .022, side); for (let q = 0; q < 3; q++) rect(g, x - a + q * a * .72, top - H * .03 - H * .012, a * .3, H * .014, mix(c, P.moss[1], .6)); }
+      else for (let q = 0; q < 3; q++) rect(g, x - a * .8 + q * a * .5, top + H * (.12 + q * .07), a * .5, H * .012, alpha(P.lit, .3));
+    }
+    haze(g, w, H, .55, P.haze, .6);
+    for (const [t, tall, k, seed] of [[.03, .74, .9, 3], [.1, .5, .75, 8], [.3, .3, .5, 12], [.69, .32, .5, 15], [.9, .56, .78, 21], [.975, .8, .95, 27]]) weed(g, w * t, H * 1.05, H * tall, k * H / 116, mix('#1f6a66', P.deep, .24), mix('#4fae8c', P.haze, .16), seed);
+    for (const [t, s, c, seed] of [[.2, .17, 'pink', 4], [.37, .1, 'gold', 9], [.63, .1, 'violet', 6], [.8, .18, 'orange', 13]]) coral(g, w * t, up(w * t) + 1, H * s * 1.5, CORALS[c].map(v => mix(v, P.haze, .22)), seed);
+  },
+  near(g, w, H) { // 헤엄쳐 가는 물고기 떼
+    const r = random(71); for (let i = 0; i < 9; i++) { const x = w * (.36 + r() * .3), y = H * (.2 + r() * .3), s = H * (.022 + r() * .014), c = alpha('#1d6f86', .8); g.fillStyle = c; g.beginPath(); g.moveTo(x + s, y); g.quadraticCurveTo(x + s * .2, y - s * .6, x - s * .6, y); g.lineTo(x - s * 1.1, y - s * .42); g.lineTo(x - s * 1.1, y + s * .42); g.lineTo(x - s * .6, y); g.quadraticCurveTo(x + s * .2, y + s * .6, x + s, y); g.fill(); }
+  },
+  after(g, w, h, H) { // 바닥에 일렁이는 물그물
+    const D = h - H, r = random(83); g.lineCap = 'round';
+    for (let i = 0; i < 34; i++) { const v = r() ** .8, u = (r() * 2 - 1) * .9, x = w / 2 + u * w * (.5 + v * .5), y = H + D * v ** 1.18, L = (12 + r() * 26) * (.4 + v); g.strokeStyle = alpha(P.sun, .1 + r() * .16); g.lineWidth = .8 + v * 1.7; g.beginPath(); g.moveTo(x - L, y); g.quadraticCurveTo(x - L * .4, y - L * .22, x, y - L * .02); g.quadraticCurveTo(x + L * .4, y + L * .2, x + L, y - L * .06); g.stroke(); }
+  },
+  props(g, w, h, H, u) {
+    const D = h - H;
+    boulder(g, w * .015, H + D * .24, u * .8, P.rock); coral(g, w * .035, H + D * .2, u * 1.9, CORALS.violet, 31); seaFan(g, w * .985, H + D * .25, u * 1.7, CORALS.pink, -.14); boulder(g, w * .99, H + D * .28, u * .7, P.rock);
+    boulder(g, w * .01, H + D * .86, u * 1.5, P.rock); coral(g, w * .06, H + D * .82, u * 2.7, CORALS.pink, 37); seaFan(g, w * -.01, H + D * .8, u * 2.5, CORALS.orange, .2);
+    boulder(g, w * .99, H + D * .88, u * 1.45, P.rock); coral(g, w * .965, H + D * .84, u * 2.8, CORALS.gold, 43); coral(g, w * .9, H + D * .93, u * 1.5, CORALS.violet, 47);
+    // 모래에 묻힌 항아리
+    const x = w * .12, y = H + D * .95, s = u * .62; shadow(g, x, y, s); g.save(); g.translate(x, y); g.rotate(-1.05); g.fillStyle = ramp(g, 0, -s, 0, s, '#e0a87a', '#a8623f', '#5a3138'); g.beginPath(); g.moveTo(-s * 1.1, -s * .3); g.bezierCurveTo(-s * .6, -s * 1.05, s * .7, -s * .95, s * 1.1, -s * .36); g.lineTo(s * 1.5, -s * .5); g.lineTo(s * 1.5, s * .5); g.lineTo(s * 1.1, s * .36); g.bezierCurveTo(s * .7, s * .95, -s * .6, s * 1.05, -s * 1.1, s * .3); g.fill(); oval(g, s * 1.5, 0, s * .17, s * .52, '#3a2230'); line(g, alpha('#ffe0b8', .6), s * .08, [-s * .3, -s * .7], [-s * .3, s * .7]); g.restore();
+  },
+  cloth(g, w, H) { for (const [t, tall, k, seed] of [[-.005, 1, 1.25, 51], [.055, .72, 1, 55], [.95, .7, 1, 57], [1.005, 1.02, 1.25, 61]]) weed(g, w * t, H, H * tall, k * H / 116, '#0f4a55', '#2f8c78', seed); }
+};
+
+const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea };
 export const hasPlace = name => name in PLACES;
 
 export function paintPlace(name, layer, w, h, H) {

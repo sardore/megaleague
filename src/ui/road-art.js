@@ -1,14 +1,22 @@
-/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경과 장식 섬은 tools/build-road-scene.mjs 가 그린다. */
+/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경과 장식 섬은 tools/build-road-scene.mjs 와 build-sea-scene.mjs 가 그린다.
+   땅마다 다른 색은 --stone-* 로 받는다(road.css). */
 import { firefliesHTML } from "./forest.js";
 
 export const SIZE = { w: 360, h: 1400 };
-const X = [142, 226, 296, 220, 132, 66, 146, 228, 142], FIRST = SIZE.h - 190, GAP = 94;
-export const SPOTS = [...X.map((x, i) => [x, FIRST - i * GAP]), [180, FIRST - 8 * GAP - 128]];
-export const CHESTS = { 2: [190, SPOTS[2][1] + 12], 5: [166, SPOTS[5][1] + 2], 9: [300, SPOTS[9][1] + 40] };
-/* 우두머리 앞에서 기다리는 자리 */
-export const WAIT = [86, SPOTS[9][1] + 48];
-/* 장식 섬: [그림, 가운데 x, y] */
-const ISLES = [["axe", 52, SPOTS[0][1] + 2], ["cabin", 56, SPOTS[2][1] - 14], ["camp", 316, SPOTS[4][1] + 26], ["shrooms", 318, SPOTS[6][1] + 8], ["oak", 46, SPOTS[8][1] + 22], ["stones", ...WAIT]];
+const GAP = 94, X = [142, 226, 296, 220, 132, 66, 146, 228, 142], turn = x => SIZE.w - x;
+/** 지역마다: 발판 열 자리, 상자, 우두머리 앞에서 기다리는 자리, 장식 섬 [그림, 가운데 x, y], 다음 지역으로 가는 문 */
+const forest = () => {
+  const first = SIZE.h - 190, spots = [...X.map((x, i) => [x, first - i * GAP]), [180, first - 8 * GAP - 128]], y = i => spots[i][1], wait = [86, y(9) + 48];
+  return { spots, wait, chests: { 2: [190, y(2) + 12], 5: [166, y(5) + 2], 9: [300, y(9) + 40] }, gate: [250, 158],
+    isles: [["axe", 52, y(0) + 2], ["cabin", 56, y(2) - 14], ["camp", 316, y(4) + 26], ["shrooms", 318, y(6) + 8], ["oak", 46, y(8) + 22], ["stones", ...wait]] };
+};
+/* 숲은 올라가고 바다는 내려간다 */
+const sea = () => {
+  const first = 196, spots = [...X.map((x, i) => [turn(x), first + i * GAP]), [180, first + 8 * GAP + 198]], y = i => spots[i][1], wait = [290, y(9) - 74];
+  return { spots, wait, chests: { 2: [170, y(2) + 12], 5: [194, y(5) + 2], 9: [58, y(9) + 26] },
+    isles: [["sea-garden", 314, y(0) + 8], ["sea-wreck", 302, y(2) + 4], ["sea-clam", 44, y(4) + 26], ["sea-kelp", 42, y(6) + 8], ["sea-ruin", 58, y(8) + 40], ["sea-anchor", ...wait]] };
+};
+export const LAYOUT = { forest: forest(), sea: sea() };
 /* 타일: 위가 마름모로 보이는 정사각형 돌. 모서리를 둥글리고 두께를 준다. */
 const rhomb = (w, h, k = .16, y = 0) => {
   const p = [[0, -h], [w, 0], [0, h], [-w, 0]], at = (a, b, t) => `${(a[0] + (b[0] - a[0]) * t).toFixed(1)} ${(a[1] + (b[1] - a[1]) * t + y).toFixed(1)}`;
@@ -17,12 +25,12 @@ const rhomb = (w, h, k = .16, y = 0) => {
 const TONES = {
   done: { top: "#fff3d6", rim: "#fffdf4", inlay: "#efb646", inner: "#ffd36b", l: "#d9a968", r: "#a97642", ink: "#a4640f" },
   now: { top: "#ffffff", rim: "#ffffff", inlay: "#3478f6", inner: "#619bff", l: "#b3c8ee", r: "#7d98cf", ink: "#fff" },
-  later: { top: "#b9c4bb", rim: "#d3dcd2", inlay: "#94a39c", inner: "#a3b1a9", l: "#71857f", r: "#546a67", ink: "#5f746f" },
+  later: { top: "var(--stone-top)", rim: "var(--stone-rim)", inlay: "var(--stone-inlay)", inner: "var(--stone-inner)", l: "var(--stone-l)", r: "var(--stone-r)", ink: "var(--stone-ink)" },
   boss: { top: "#ffe3d3", rim: "#fff3ea", inlay: "#c9402f", inner: "#ef6a55", l: "#b97766", r: "#8b5048", ink: "#fff" }
 };
 /** 떠 있는 돌의 밑동. 아래로 갈수록 좁아지고 끝이 들쭉날쭉하다 */
 const under = (w, h, d, l, r) => `<path d="M0 ${h + d - 3}L${w * .94} ${d - 3}L${w * .72} ${d + h * .62}L${w * .5} ${d + h * .7}L${w * .34} ${h + d + 13}L${w * .13} ${h + d + 11}L0 ${h + d + 21}z" fill="${r}"/><path d="M0 ${h + d - 3}L${-w * .94} ${d - 3}L${-w * .76} ${d + h * .5}L${-w * .52} ${d + h * .78}L${-w * .4} ${h + d + 5}L${-w * .16} ${h + d + 10}L0 ${h + d + 21}z" fill="${l}"/>`;
-const block = (w, h, d, t) => under(w, h, d, `color-mix(in oklab,${t.l} 74%,#16302f)`, `color-mix(in oklab,${t.r} 70%,#0d2223)`)
+const block = (w, h, d, t) => under(w, h, d, `color-mix(in oklab,${t.l} 74%,var(--stone-under-l))`, `color-mix(in oklab,${t.r} 70%,var(--stone-under-r))`)
   + `<path d="${rhomb(w, h, .16, d)}" fill="${t.r}"/><path d="M${-w * .92} 1V${d}L${-w * .08} ${h + d - 2.4}L0 ${h + d - 1}V0z" fill="${t.l}"/><path d="M${w * .92} 0V${d}L${w * .1} ${h + d - 3}Q0 ${h + d + 1} 0 ${h + d - 1}V0z" fill="${t.r}"/><path d="M${-w * .92} ${d * .3}V${d}L${-w * .08} ${h + d - 2.4}V${h + d * .5}z" fill="${t.r}" opacity=".28"/>`;
 /** label: 숫자, 빈 글자면 별, null 이면 아무것도 새기지 않는다(그 위에 누가 서 있다) */
 export function tileSVG(state, label, big = false) {
@@ -32,22 +40,23 @@ export function tileSVG(state, label, big = false) {
 <path d="${rhomb(w * .7, h * .7)}" fill="${t.inlay}"/><path d="${rhomb(w * .7, h * .7, .16, 1.8)}" fill="${t.inner}"/>
 ${label === null ? "" : label ? `<text transform="translate(0 ${big ? 10 : 8}) scale(1 .74)" text-anchor="middle" font-size="${big ? 34 : 27}" font-weight="900" fill="${t.ink}">${label}</text>` : `<path transform="translate(0 1.5) scale(${big ? 1.3 : 1} ${big ? .92 : .7})" d="M0-15 4.4-5 15-4 7 3.2 9.3 14 0 8.4-9.3 14-7 3.2-15-4-4.4-5z" fill="${t.ink}" stroke="${t.ink}" stroke-width="2.6" stroke-linejoin="round"/>`}</svg>`;
 }
-const MOSS = { l: "#7c7a66", r: "#575b50" };
+const MOSS = { l: "var(--turf-l)", r: "var(--turf-r)" };
 /* 떠다니는 것은 한 장씩 따로 둔다. 한 장으로 합치면 흔들릴 때마다 길 전체를 다시 그린다 */
-export const islesHTML = () => ISLES.map(([name, x, y], i) => `<img class="road-isle" src="./assets/media/road/isle-${name}.svg" style="left:${x / SIZE.w * 100}%;top:${y / SIZE.h * 100}%;--i:${i * 1.7}" alt="" draggable="false">`).join("");
+export const islesHTML = land => LAYOUT[land].isles.map(([name, x, y], i) => `<img class="road-isle" src="./assets/media/road/isle-${name}.svg" style="left:${x / SIZE.w * 100}%;top:${y / SIZE.h * 100}%;--i:${i * 1.7}" alt="" draggable="false">`).join("");
 /* 판과 판 사이의 디딤돌 */
-const pebble = (x, y, w) => `<g transform="translate(${x} ${y})"><path d="M${-w} 0L${-w * .5} ${w * 1.05}L0 ${w * 1.5}L${w * .55} ${w}L${w} 0z" fill="#3d534f"/><path d="M${-w} 0L${-w * .5} ${w * 1.05}L0 ${w * 1.5}V0z" fill="#5d746c"/><path d="${rhomb(w, w * .58, .24)}" fill="#a3b5a4"/><path d="${rhomb(w * .8, w * .46, .24, -.6)}" fill="#c3d0bc"/></g>`;
-const steps = SPOTS.slice(1).map(([x, y], i) => { const [a, b] = SPOTS[i]; return [.4, .6].map((t, k) => pebble(a + (x - a) * t + (k ? 5 : -5), b + (y - b) * t + 6, i === 8 ? 9 : 7.5)).join(""); }).join("");
-export const groundSVG = () => `<svg class="road-ground" viewBox="0 0 ${SIZE.w} ${SIZE.h}" aria-hidden="true">${steps}</svg>`;
-export const chestSVG = open => `<svg viewBox="-34 -34 68 62" aria-hidden="true">${block(30, 16, 7, MOSS)}<path d="${rhomb(30, 16)}" fill="#89b57b"/>
+const pebble = (x, y, w) => `<g transform="translate(${x} ${y})"><path d="M${-w} 0L${-w * .5} ${w * 1.05}L0 ${w * 1.5}L${w * .55} ${w}L${w} 0z" fill="var(--pebble-r)"/><path d="M${-w} 0L${-w * .5} ${w * 1.05}L0 ${w * 1.5}V0z" fill="var(--pebble-l)"/><path d="${rhomb(w, w * .58, .24)}" fill="var(--pebble)"/><path d="${rhomb(w * .8, w * .46, .24, -.6)}" fill="var(--pebble-top)"/></g>`;
+const steps = ({ spots, gate }) => [...spots, ...gate ? [gate] : []].slice(1).map(([x, y], i) => { const [a, b] = spots[i], L = Math.hypot(x - a, y - b); return (L > 150 ? [.34, .5, .66] : [.4, .6]).map((t, k) => pebble(a + (x - a) * t + (k % 2 ? 5 : -5), b + (y - b) * t + 6, i > 7 ? 9 : 7.5)).join(""); }).join("");
+export const groundSVG = land => `<svg class="road-ground" viewBox="0 0 ${SIZE.w} ${SIZE.h}" aria-hidden="true">${steps(LAYOUT[land])}</svg>`;
+export const chestSVG = open => `<svg viewBox="-34 -34 68 62" aria-hidden="true">${block(30, 16, 7, MOSS)}<path d="${rhomb(30, 16)}" fill="var(--turf)"/>
 <path d="M-18-13H18V2Q18 5 15 5H-15Q-18 5-18 2z" fill="#c07a45"/><path d="M4-13H18V2Q18 5 15 5H4z" fill="#a3622f"/>${open
   ? `<path d="M-18-13H18L16-20H-16z" fill="#5a3420"/><path d="M-17-19Q-18-31-10-31H10Q18-31 17-19L16-17H-16z" fill="#dda064"/><path d="M-13-20Q-13-27-8-27H8Q13-27 13-20z" fill="#8a512b"/>`
   : `<path d="M-18-13V-17Q-18-28-8-28H8Q18-28 18-17V-13z" fill="#e0a566"/><path d="M4-13V-28H8Q18-28 18-17V-13z" fill="#c98a4c"/><path d="M-18-15.500H18V-11H-18z" fill="#ffcf5c"/><path d="M-4.5-17H4.500V-7Q0-3.5-4.5-7z" fill="#ffe08a"/><circle cx="0" cy="-11.5" r="1.7" fill="#8a512b"/>`}
 <path d="M-13.5 5V${open ? -13 : -26.5}M13.5 5V${open ? -13 : -26.5}" stroke="#ffcf5c" stroke-width="3"/></svg>`;
 
-/** 홈의 모험 그림. 길과 같은 숲, 같은 판이고 지금 설 판에서 오른쪽 위로 다음 판들이 이어진다. 놓일 자리의 가로세로에 맞춰 벌려 그린다 */
-export const bannerSVG = ([now, next, after], ratio) => {
+/** 홈의 모험 그림. 길과 같은 땅, 같은 판이고 지금 설 판에서 오른쪽 위로 다음 판들이 이어진다. 놓일 자리의 가로세로에 맞춰 벌려 그린다 */
+const SCENERY = { forest: ["oak", "cabin"], sea: ["sea-garden", "sea-wreck"] };
+export const bannerSVG = ([now, next, after], ratio, land) => {
   const w = Math.max(330, 200 * ratio), h = w / ratio, A = [w * .445, h * .53], B = [w * .69, h * .39], C = [w * .885, h * .24], bare = svg => svg.replace(/<\/?svg[^>]*>/g, "");
   const tile = (state, label, [x, y], s) => label ? `<g transform="translate(${x} ${y}) scale(${s})">${bare(tileSVG(state, label))}</g>` : "", step = ([x, y], [u, v], r) => pebble(x + (u - x) * .54, y + (v - y) * .54 + 5, r);
-  return `${firefliesHTML(9)}<svg viewBox="0 0 ${w} ${h}"><image href="./assets/media/road/isle-oak.svg" x="${w * .02}" y="${h * .5 - 98}" width="88" height="125"/><image href="./assets/media/road/isle-cabin.svg" x="${w - 104}" y="${h - 112}" width="86" height="122"/>${tile("later", after, C, .6)}${after ? step(B, C, 5.5) : ""}${tile("later", next, B, .8)}${next ? step(A, B, 7) : ""}${tile("now", now, A, 1.1)}</svg>`;
+  return `${firefliesHTML(9)}<svg viewBox="0 0 ${w} ${h}"><image href="./assets/media/road/isle-${SCENERY[land][0]}.svg" x="${w * .02}" y="${h * .5 - 98}" width="88" height="125"/><image href="./assets/media/road/isle-${SCENERY[land][1]}.svg" x="${w - 104}" y="${h - 112}" width="86" height="122"/>${tile("later", after, C, .6)}${after ? step(B, C, 5.5) : ""}${tile("later", next, B, .8)}${next ? step(A, B, 7) : ""}${tile("now", now, A, 1.1)}</svg>`;
 };

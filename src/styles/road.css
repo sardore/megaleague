@@ -1,5 +1,8 @@
 /* ===== 모험: 스테이지 길 ===== */
-#road.active{display:block;position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:#0b2529;scrollbar-width:none}
+/* 땅마다 다른 돌의 색 */
+#road,#roadBanner{--stone-top:#b9c4bb;--stone-rim:#d3dcd2;--stone-inlay:#94a39c;--stone-inner:#a3b1a9;--stone-l:#71857f;--stone-r:#546a67;--stone-ink:#5f746f;--stone-under-l:#16302f;--stone-under-r:#0d2223;--turf:#89b57b;--turf-l:#7c7a66;--turf-r:#575b50;--pebble:#a3b5a4;--pebble-top:#c3d0bc;--pebble-l:#5d746c;--pebble-r:#3d534f}
+:is(#road,#roadBanner)[data-land=sea]{--night:#071f3a;--stone-top:#b3c7d2;--stone-rim:#d3e3ea;--stone-inlay:#8ba5b5;--stone-inner:#9cb5c4;--stone-l:#638197;--stone-r:#47647d;--stone-ink:#54718a;--stone-under-l:#123250;--stone-under-r:#0a2140;--turf:#f0d7a4;--turf-l:#8d8a84;--turf-r:#5f6675;--pebble:#a8bfca;--pebble-top:#d2e3e8;--pebble-l:#587a92;--pebble-r:#395772}
+#road.active{display:block;position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:var(--night);scrollbar-width:none}
 #road::-webkit-scrollbar{display:none}
 body[data-screen=road] .tabs{display:none}
 body[data-screen=road]:not(.online-lobby-open) .wallet{display:flex}
@@ -19,7 +22,13 @@ body[data-screen=road]:not(.online-lobby-open) .wallet{display:flex}
 .road-head > *{margin-top:calc(10px + env(safe-area-inset-top)) !important;flex:none}
 .road-head .page-back{position:static !important;width:40px !important;height:40px !important;min-height:0;padding:0;border:0;border-radius:50% !important;background:var(--paper) !important;box-shadow:var(--lift) !important;display:grid;place-items:center}
 .road-head div{height:40px;display:flex;align-items:center;gap:8px;padding:0 15px;border-radius:99px;background:var(--paper);box-shadow:var(--lift);color:var(--ink);font-size:15px;letter-spacing:-.03em}
-.road-count{color:var(--ink2);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.road-head div > b{white-space:nowrap}
+html body .road-head .road-turn{flex:none;width:28px;height:40px;min-height:0;margin:0 -8px;padding:0;border:0;background:none !important;box-shadow:none !important;color:var(--go)}
+.road-head div:has(.road-turn:not([hidden])){gap:6px;padding:0 11px}
+.road-turn[hidden]{display:none !important}
+.road-turn::before{content:"";display:block;width:9px;height:9px;margin:auto;border:solid;border-width:0 3px 3px 0;border-radius:1.5px;transform:translateX(-2px) rotate(-45deg)}
+.road-turn[data-turn="-1"]::before{transform:translateX(2px) rotate(135deg)}
+.road-count{color:var(--ink2);font-size:12.5px;letter-spacing:-.02em;font-weight:800;font-variant-numeric:tabular-nums}
 html body .road-map button{position:absolute;margin:0 !important;padding:0 !important;border:0 !important;min-height:0 !important;background:none !important;box-shadow:none !important;color:inherit;-webkit-tap-highlight-color:transparent}
 html body .road-tile{width:42.222cqw;aspect-ratio:152/132;translate:-50% -39.4%;pointer-events:none}
 .road-tile svg,.road-chest svg{display:block;width:100%;height:auto;overflow:visible}
@@ -41,7 +50,22 @@ html body .road-chest:disabled{opacity:1}
 .road-flag::after{content:"";position:absolute;left:50%;top:calc(100% - 5px);width:11px;height:11px;margin-left:-5.5px;border-radius:0 0 3px;background:#f6ecdb;rotate:45deg}
 .road-boss:not(.now) .road-flag{display:none}
 @keyframes flag{50%{translate:0 -5px}}
-.road-soon{position:absolute;left:50%;top:8.2%;translate:-50%;margin:0;padding:8px 16px;border-radius:99px;background:#0b2529b8;color:#dcead2;font-size:13px;font-weight:800;white-space:nowrap}
+.road-gate{width:36cqw;aspect-ratio:120/170;translate:-50% -58.8%}
+.road-gate img{display:block;width:100%;height:100%;pointer-events:none;animation:bob 4.6s ease-in-out infinite}
+.road-gate:not(.open) img{filter:saturate(.5) brightness(.72)}
+#road .forest i.top{top:0;bottom:auto;background-position:50% 0}
+#road[data-land=sea] .forest::after{background:radial-gradient(96% 88% at 50% 26%,#0000 34%,#04142bb3)}
+/* 물방울과 물고기 떼 */
+:is(#road,#roadBanner)[data-land=sea] b[style*="--k"]{width:9px;height:9px;border:1.6px solid #e6fdffd9;background:radial-gradient(circle at 32% 30%,#fff 0 13%,#d8fbff2e 16%);box-shadow:none;animation-name:bubble}
+@keyframes bubble{0%{opacity:0;translate:0 40px}18%{opacity:.85}60%{translate:7px -60px}82%{opacity:.8}100%{opacity:0;translate:-4px -130px}}
+.forest em{position:absolute;left:0;aspect-ratio:260/100;background:url(./media/road/sea-school.svg) 50%/contain no-repeat;opacity:.55;transform:translateX(-160px);animation:school var(--t) linear var(--d) infinite}
+@keyframes school{to{transform:translateX(calc(100vw + 20px))}}
+/* 지역을 옮길 때 화면을 쓸고 가는 물 */
+.road-dive{position:fixed;z-index:6;inset:-9vh 0;background:linear-gradient(#2f93a6,#14557a);will-change:transform;pointer-events:none}
+.road-dive::before,.road-dive::after{content:"";position:absolute;left:0;right:0;height:46px;background:50% 0/240px 46px repeat-x}
+.road-dive::before{bottom:calc(100% - 1px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath fill='%23b9f0da' d='M0 46V20Q30 0 60 18T120 20T180 18T240 20V46z'/%3E%3Cpath fill='%232f93a6' d='M0 46V31Q30 12 60 29T120 31T180 29T240 31V46z'/%3E%3C/svg%3E")}
+.road-dive::after{top:calc(100% - 1px);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath fill='%233aa0b0' d='M0 0V26Q30 46 60 28T120 26T180 28T240 26V0z'/%3E%3Cpath fill='%2314557a' d='M0 0V15Q30 34 60 17T120 15T180 17T240 15V0z'/%3E%3C/svg%3E")}
+.road-soon{position:absolute;left:50%;top:92.4%;translate:-50%;margin:0;padding:8px 16px;border-radius:99px;background:#04142bb8;color:#d5ecf0;font-size:13px;font-weight:800;white-space:nowrap}
 .chest-got{position:fixed;z-index:91;transform:translate(-50%,-50%);color:#fff;font-size:26px;font-weight:900;letter-spacing:-.03em;line-height:1;text-shadow:0 2px 0 #7a4a12,0 0 10px #041317;pointer-events:none}
 .chest-star{position:fixed;z-index:90;width:30px;height:30px;pointer-events:none;background:50%/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc43d' d='M12 1.5l3.1 6.900 7.500.8-5.600 5 1.600 7.400L12 17.800l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z' stroke='%23d9822b' stroke-width='1.500' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
@@ -61,5 +85,5 @@ html body #setup:not([data-stage=""])[data-stage] .settings{background:none !imp
 
 /* ── 홈: 모험이 큰 단추 ── */
 
-@media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-chest.ready svg,.road-hero > div{animation:none}}
+@media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-scene em,.road-gate img,.road-chest.ready svg,.road-hero > div{animation:none}}
 .modalbox:has(.stage-sheet) #closeModal{position:absolute;z-index:3;right:14px;top:16px;float:none;margin:0}

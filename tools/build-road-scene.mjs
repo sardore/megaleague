@@ -3,16 +3,7 @@
    섬의 빛은 왼쪽 위에서 온다.
    node tools/build-road-scene.mjs → assets/media/road/*.svg */
 import fs from "node:fs";
-const W = 1600, H = 1500, OUT = "assets/media/road/";
-fs.mkdirSync(OUT, { recursive: true });
-let seed = 23;
-const R = () => ((seed = seed * 16807 % 2147483647) - 1) / 2147483646, S = () => R() * 2 - 1, f = n => +n.toFixed(1), mix = (a, b, t) => a + (b - a) * t;
-const save = (name, body, defs = "") => fs.writeFileSync(`${OUT}${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><defs>${defs}</defs>${body}</svg>`);
-const mist = (id, y1, y2, c, a, b) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y1}" y2="${y2}"><stop stop-color="${c}" stop-opacity="${a}"/><stop offset="1" stop-color="${c}" stop-opacity="${b}"/></linearGradient>`;
-/** 점들을 부드럽게 잇는다 */
-const smooth = p => p.slice(1).reduce((d, q, i) => { const a = p[i - 1] || p[i], b = p[i], c = p[i + 2] || q; return `${d}C${f(b[0] + (q[0] - a[0]) / 6)} ${f(b[1] + (q[1] - a[1]) / 6)} ${f(q[0] - (c[0] - b[0]) / 6)} ${f(q[1] - (c[1] - b[1]) / 6)} ${f(q[0])} ${f(q[1])}`; }, "");
-const shape = (l, r) => `M${f(l[0][0])} ${f(l[0][1])}${smooth(l)}L${f(r.at(-1)[0])} ${f(r.at(-1)[1])}${smooth(r.slice().reverse())}z`;
-
+import { W, H, OUT, R, S, f, save, mist, smooth, shape, leaf, P, line, group, oval, drop, isle, small } from "./scene-pen.mjs";
 /** 가지: 뿌리쪽이 굵고 끝이 가늘다. 잔가지를 친다 */
 function branch(x, y, ang, len, w, depth = 0) {
   const l = [], r = [], mid = []; let a = ang, px = x, py = y;
@@ -34,8 +25,7 @@ function trunk(x, w, foot, c, lit, arms = 2) {
   for (let i = 0; i < arms; i++) { const y = 80 + R() * foot * .55, s = R() < .5 ? -1 : 1; limbs += branch(at(y) + s * wide(y) * .5, y, s > 0 ? -.35 - R() * .4 : Math.PI + .35 + R() * .4, w * (2.2 + R() * 1.6), w * (.24 + R() * .12)); }
   return `${limbs && `<path fill="${c}" fill-rule="nonzero" d="${limbs}"/>`}<path fill="${c}" d="${body}"/><path fill="${lit}" opacity=".8" d="${light}"/>${w > 30 ? `<path fill="${lit}" opacity=".32" d="${bark}"/>` : ""}`;
 }
-/** 잎 한 장, 그리고 잎 무더기 */
-const leaf = (x, y, a, n) => { const c = Math.cos(a) * n, s = Math.sin(a) * n; return `M${f(x)} ${f(y)}Q${f(x + c * .45 - s * .34)} ${f(y + s * .45 + c * .34)} ${f(x + c)} ${f(y + s)}Q${f(x + c * .45 + s * .34)} ${f(y + s * .45 - c * .34)} ${f(x)} ${f(y)}z`; };
+/** 잎 무더기 */
 function clump(x, y, rx, ry, tones, size, n) {
   return tones.map((c, k) => { let d = ""; const q = 1 - k * .16; for (let i = 0; i < n * (1 - k * .3); i++) { const a = R() * 6.283, r = Math.sqrt(R()) * q, px = x + Math.cos(a) * r * rx, py = y + Math.sin(a) * r * ry + k * ry * .16; d += leaf(px, py, Math.PI * .5 + S() * 1.15 + (px - x) / rx * -.7, size * (.7 + R() * .6)); } return `<path fill="${c}" d="${k ? "" : `M${f(x - rx * .86)} ${f(y)}a${f(rx * .86)} ${f(ry * .86)} 0 1 0 ${f(rx * 1.72)} 0a${f(rx * .86)} ${f(ry * .86)} 0 1 0 ${f(-rx * 1.72)} 0z`}${d}"/>`; }).join("");
 }
@@ -73,38 +63,6 @@ save("mid", ground(1262, 9, 1, "#26564f") + grass(1262, 9, 1, 420, 15, "#26564f"
 
 
 /* ── 떠 있는 섬 ── */
-const defs = `<radialGradient id="w"><stop stop-color="#fff3b8" stop-opacity=".95"/><stop offset=".3" stop-color="#ffcf6b" stop-opacity=".5"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="c"><stop stop-color="#d6fff0" stop-opacity=".8"/><stop offset=".4" stop-color="#7fe8cf" stop-opacity=".32"/><stop offset="1" stop-color="#5fd6c0" stop-opacity="0"/></radialGradient>`;
-const P = (fill, d, more = "") => `<path fill="${fill}" d="${d}"${more}/>`, line = (c, w, d, more = "") => `<path fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" d="${d}"${more}/>`;
-const group = (x, y, s, body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
-const oval = (x, y, rx, ry, fill, more = "") => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}"${more}/>`;
-const drop = (rx, ry = rx * .3, x = 0) => oval(x + rx * .22, 1, rx, ry, "#173b33", ' opacity=".34"');
-
-/** 섬 몸: 이끼 낀 윗면, 흙 테, 아래로 갈수록 좁아지는 바위 결 */
-function isle(w, h, deep) {
-  const n = Math.max(7, Math.round(w / 7) | 1), rim = i => { const a = Math.PI * (1 - i / n); return [Math.cos(a) * w * (1 + .035 * Math.sin(i * 2.3)), Math.sin(a) * h * (1 + .06 * Math.sin(i * 1.7))]; };
-  let rock = "", soil = "", fringe = "", hang = "";
-  const tips = Array.from({ length: n + 1 }, (_, i) => { const t = i / n * 2 - 1; return [mix(rim(i)[0], 0, .24 + .12 * R()), rim(i)[1] * .8 + deep * (1 - Math.abs(t) ** 1.5) * (i % 2 ? .62 + R() * .2 : .95 + R() * .4) + 5]; });
-  for (let i = 0; i < n; i++) {
-    const [a, b, c, d] = [rim(i), rim(i + 1), tips[i + 1], tips[i]], t = i / n, tone = ["#9aa695", "#84938a", "#6d7f7a", "#586c6a", "#475b5b"][Math.min(4, Math.floor(t * 4.2 + R() * 1.1))];
-    const q = .42 + R() * .16, m = [mix(a[0], d[0], q), mix(a[1], d[1], q)], k = [mix(b[0], c[0], q + .1), mix(b[1], c[1], q + .1)];
-    rock += P(tone, `M${f(a[0])} ${f(a[1])}L${f(b[0] + .5)} ${f(b[1])}L${f(k[0] + .5)} ${f(k[1])}L${f(m[0])} ${f(m[1])}z`) + P("#22393d", `M${f(a[0])} ${f(a[1])}L${f(b[0] + .5)} ${f(b[1])}L${f(k[0] + .5)} ${f(k[1])}L${f(m[0])} ${f(m[1])}z`, ' opacity=".06"')
-      + P(tone, `M${f(m[0])} ${f(m[1])}L${f(k[0] + .5)} ${f(k[1])}L${f(c[0] + .4)} ${f(c[1])}L${f(d[0])} ${f(d[1])}z`) + P("#1b3237", `M${f(m[0])} ${f(m[1])}L${f(k[0] + .5)} ${f(k[1])}L${f(c[0] + .4)} ${f(c[1])}L${f(d[0])} ${f(d[1])}z`, ' opacity=".34"');
-    if (R() < .7) rock += line("#d3dccb", .8, `M${f(a[0] + 1)} ${f(a[1] + 5)}L${f(m[0] + .6)} ${f(m[1] - 1)}`, ` opacity="${f(.42 * (1 - t))}"`);
-  }
-  for (const [t, k] of [[-.52, .6], [.3, 1], [.62, .5]]) { const x = t * w, y = deep * (1.02 - Math.abs(t) * .55) + h + 6, r = 3.2 * k * (1 + w / 120); rock += P("#7d8f88", `M${f(x - r)} ${f(y)}L${f(x - r * .3)} ${f(y - r * .7)}L${f(x + r)} ${f(y - r * .3)}L${f(x + r * .5)} ${f(y + r * .9)}L${f(x - r * .4)} ${f(y + r * 1.2)}z`) + P("#3b4f50", `M${f(x + r * .1)} ${f(y + r * .1)}L${f(x + r)} ${f(y - r * .3)}L${f(x + r * .5)} ${f(y + r * .9)}L${f(x - r * .4)} ${f(y + r * 1.2)}z`); }
-  // 아래로 흐르는 그늘과 흙
-  const under = `M${f(-w)} 0${Array.from({ length: n + 1 }, (_, i) => `L${f(tips[i][0])} ${f(tips[i][1])}`).join("")}L${f(w)} 0z`;
-  rock += P("url(#u)", under);
-  const lip = (y, p) => { let d = `M${f(-w)} 0`; const pts = Array.from({ length: n * 2 + 1 }, (_, i) => { const a = Math.PI * (1 - i / n / 2); return [Math.cos(a) * w * (1 + .035 * Math.sin(i * 1.15)), Math.sin(a) * h * (1 + .06 * Math.sin(i * .85)) + y + (i % 2 ? p : 0) * (.6 + R())]; }); d += `L${f(pts[0][0])} ${f(pts[0][1])}${smooth(pts)}L${f(w)} 0z`; return d; };
-  soil = P("#4b3a30", lip(5.5, 2.4)) + P("#6b5140", lip(4, 2));
-  for (let i = 0; i < w * 1.5; i++) { const a = Math.PI * R(), x = Math.cos(a) * w * .985, y = Math.sin(a) * h * .985; fringe += leaf(x, y - 1, Math.PI / 2 + S() * .5 - x / w * .3, 4.5 + R() * 6.5); }
-  for (const t of [-.62, .18, .7]) { const x = t * w, y = Math.sqrt(1 - t * t) * h; let d = `M${f(x)} ${f(y)}`, px = x, py = y; const len = 10 + R() * deep * .5; for (let i = 0; i < 4; i++) d += `q${f(S() * 5)} ${f(len / 8)} ${f((px = S() * 3))} ${f(len / 4)}`; hang += line("#35594a", 1.3, d) + P("#4d8057", Array.from({ length: 6 }, (_, i) => leaf(x + S() * 2.5, y + len * (i + .6) / 6, Math.PI / 2 + (i % 2 ? 1 : -1) * .9, 3.6)).join("")); }
-  const top = (k, y = 0) => { const p = Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [Math.cos(a) * w * k * (1 + .03 * Math.sin(a * 3 + 1)), Math.sin(a) * h * k * (1 + .05 * Math.sin(a * 2)) + y]; }); return `M${f(p[0][0])} ${f(p[0][1])}${smooth(p)}z`; };
-  let turf = P("#3b6b4d", top(1)) + P("#4d8057", top(.95, -h * .035)) + P("#74a468", `M${f(-w * .86)} ${f(-h * .1)}Q${f(-w * .7)} ${f(-h * .86)} ${f(-w * .06)} ${f(-h * .85)}Q${f(w * .5)} ${f(-h * .8)} ${f(w * .34)} ${f(-h * .46)}Q${f(-w * .1)} ${f(-h * .3)} ${f(-w * .42)} ${f(h * .06)}Q${f(-w * .78)} ${f(h * .32)} ${f(-w * .86)} ${f(-h * .1)}z`, ' opacity=".55"');
-  let tufts = "", dots = ""; for (let i = 0; i < w * .7; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * .84, x = Math.cos(a) * r * w, y = Math.sin(a) * r * h; (i % 3 ? tufts += leaf(x, y, -Math.PI / 2 - .4, 3.4) + leaf(x, y, -Math.PI / 2 + .35, 4) : dots += leaf(x, y, -Math.PI / 2, 4.6)); }
-  turf += P("#35644a", tufts, ' opacity=".75"') + P("#8fbb78", dots, ' opacity=".8"');
-  return `<linearGradient id="u" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${f(h * .4)}" y2="${f(deep + h)}"><stop stop-color="#14292f" stop-opacity="0"/><stop offset="1" stop-color="#14292f" stop-opacity=".62"/></linearGradient>${rock}${soil}${hang}${turf}${P("#3b6b4d", fringe)}${P("#659a62", Array.from({ length: Math.round(w * .5) }, () => { const a = Math.PI * (.45 + R() * .55), x = Math.cos(a) * w * .97, y = Math.sin(a) * h * .97; return leaf(x, y - 1.5, Math.PI / 2 + S() * .5, 4 + R() * 4); }).join(""))}`;
-}
 /** 잎이 우거진 덩이 하나: 그늘 → 빛 받는 왼쪽 위 */
 function leafy(x, y, r, tones = ["#1f4a42", "#2f6b56", "#4a8f64", "#79b26d"], size = r * .42) {
   return tones.map((c, k) => { const q = [1, .9, .7, .42][k], ox = x - r * k * .13, oy = y - r * k * .17; let d = k < 2 ? `M${f(ox - r * q * .84)} ${f(oy)}a${f(r * q * .84)} ${f(r * q * .8)} 0 1 0 ${f(r * q * 1.68)} 0a${f(r * q * .84)} ${f(r * q * .8)} 0 1 0 ${f(-r * q * 1.68)} 0z` : ""; for (let i = 0; i < [26, 26, 22, 12][k]; i++) { const a = R() * 6.283, e = k < 2 ? .72 + R() * .26 : Math.sqrt(R()), px = ox + Math.cos(a) * e * r * q, py = oy + Math.sin(a) * e * r * q * .94; d += leaf(px, py, Math.atan2(py - oy, px - ox) + S() * .7 + (k > 1 ? .5 : 0), size * (.62 + R() * .5)); } return P(c, d); }).join("");
@@ -140,7 +98,6 @@ const ISLES = {
   axe: [40, 34, ["fir", -15, -6, 1.08], ["stump", 11, 5, .9]],
   stones: [40, 34, ["stones", 0, -9, .92]]
 };
-const small = (name, view, body) => fs.writeFileSync(`${OUT}${name}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}"><defs>${defs}</defs>${body}</svg>`);
 for (const [name, [w, deep, ...props]] of Object.entries(ISLES)) small(`isle-${name}`, "-60 -100 120 170", isle(w, w * .46, deep) + props.map(([p, x, y, s]) => group(x, y, s, PROPS[p]())).join(""));
 for (const n of fs.readdirSync(OUT)) if (n === "near.svg") fs.unlinkSync(OUT + n);
 console.log(fs.readdirSync(OUT).map(n => `${n} ${Math.round(fs.statSync(OUT + n).size / 1024)}KB`).join("  "));

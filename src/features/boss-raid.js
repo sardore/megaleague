@@ -1,3 +1,4 @@
+import { landOf } from "../app/road.js";
 import { rewardHTML, setLand, setModalLand } from "../ui/home.js";
 import { TimerManager } from "../runtime/timers.js";
 import { bossSearchChooseR32 } from '../ai/boss-planner.js';
@@ -1422,7 +1423,8 @@ function bossHandlePacket(msg) {
 }
 export function renderRaidBattleStatus() {
   document.body.classList.toggle("boss-raid-active", !!state_ui_battle_state.game?.bossRaid);
-  document.body.classList.toggle("forest-battle", !!state_ui_battle_state.game?.stage);
+  const land = landOf(state_ui_battle_state.game?.stage);
+  for (const name of ["forest", "sea"]) document.body.classList.toggle(`${name}-battle`, land === name);
   const caveGame = isZombieCave(state_ui_battle_state.game) ? state_ui_battle_state.game : null;
   document.body.classList.toggle("zombie-cave-active", !!caveGame);
   if (document.body.dataset.screen === "game") setLand(caveGame ? "cave" : state_ui_battle_state.game?.bossRaid ? "boss" : "arena");

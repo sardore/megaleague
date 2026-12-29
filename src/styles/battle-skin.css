@@ -58,6 +58,8 @@ body[data-zc-region] .stage-scene .rays {display:none}
 /* 깊이 내려갈수록 붉은 기운이 번진다 */
 body.zombie-cave-active .stage-scene::after {content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 40%,#0000 30%,#a81428);opacity:calc(var(--zc-depth)*.42)}
 body.forest-battle .stage-scene :is(.rays,[data-layer=cloth]) {display:none}
+body.sea-battle .stage-scene .rays {display:none}
+body.sea-battle .dust i {width:7px;height:7px;border:1.4px solid #e6fdffd9;background:radial-gradient(circle at 32% 30%,#fff 0 13%,#d8fbff2e 16%)}
 body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8c}
 #game .side,#game .side .slots {overflow:visible !important}
 #game .side:has(.acting) {z-index:3}

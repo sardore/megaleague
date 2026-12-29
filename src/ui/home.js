@@ -5,7 +5,7 @@ import { state_ui_battle_state } from "./battle-state.js";
 import { showCardTooltip } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
 import { modeSceneHTML } from "./mode-scenes.js";
-import { STAGES, road } from "../app/road.js";
+import { STAGES, landOf, road } from "../app/road.js";
 import { bannerSVG } from "./road-art.js";
 import { state_ui_results } from "./results.js";
 import { renderSetup, state_ui_setup } from "./setup.js";
@@ -47,7 +47,8 @@ function renderHome() {
   road().reload();
   const at = Math.min(road().at, STAGES.length - 1), art = byId("roadBanner");
   byId("roadNext").textContent = STAGES[at].id;
-  if (art.clientHeight) art.innerHTML = bannerSVG([0, 1, 2].map(i => STAGES[at + i]?.id.split("-")[1]), art.clientWidth / art.clientHeight);
+  const land = art.dataset.land = landOf(STAGES[at].id);
+  if (art.clientHeight) art.innerHTML = bannerSVG([0, 1, 2].map(i => landOf(STAGES[at + i]?.id) === land && STAGES[at + i].id.split("-")[1]), art.clientWidth / art.clientHeight, land);
 }
 /* 모음과 뽑기는 나눠 받는다. 받아 둔 뒤에는 화면이 바뀌는 그 자리에서 채워 빈 장면이 끼지 않는다. */
 const SCREENS = { collect: () => import("./collect.js"), draw: () => import("./draw.js"), road: () => import("./road.js") }, ready = {};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RULES, STAGES, applyStage, createRoad, stageOf } from '../../src/app/road.js';
+import { PER, REGIONS, RULES, STAGES, applyStage, createRoad, landOf, regionAt, stageOf } from '../../src/app/road.js';
 const box = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 test('every stage has a full line-up of different cards and a known rule', () => {
   assert.equal(new Set(STAGES.map(s => s.id)).size, STAGES.length);
@@ -50,4 +50,20 @@ test('stage rules change the units they name', () => {
   assert.deepEqual([giant.teams.A.field[0].hp, giant.teams.A.bench[0].hp, giant.teams.P.field[0].hp], [300, 90, 100]);
   const charged = game(); applyStage(charged, stageOf('1-3'));
   assert.deepEqual(charged.teams.P.bench[0].energy, [{ c: 'W', a: 1 }, { c: 'W', a: 1 }]);
+});
+test('every region is ten stages that end in a boss, and old saves open the sea', () => {
+  assert.equal(STAGES.length, REGIONS.length * PER);
+  STAGES.forEach((s, i) => { assert.equal(s.id, `${Math.floor(i / PER) + 1}-${i % PER + 1}`); assert.equal(!!s.boss, i % PER === PER - 1, s.id); });
+  assert.deepEqual([landOf('1-10'), landOf('2-1'), landOf(undefined), regionAt(9), regionAt(10), regionAt(STAGES.length)], ['forest', 'sea', '', 0, 1, REGIONS.length - 1]);
+  const old = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 10).map(s => s.id), chests: ['1-3', '1-6', '1-10'], stood: 10 }) }));
+  assert.deepEqual([old.at, old.stood, STAGES[old.at].id], [10, 10, '2-1']);
+});
+test('sea rules only strengthen the other side', () => {
+  const unit = hp => ({ hp, maxHp: hp, shield: 0, energy: [] }), game = () => ({ rng: { next: () => .5 }, teams: { P: { field: [unit(100)], bench: [unit(75)] }, A: { field: [unit(200)], bench: [unit(90)] } } });
+  const shell = game(); applyStage(shell, stageOf('2-4'));
+  assert.deepEqual([shell.teams.A.field[0].shield, shell.teams.A.bench[0].shield, shell.teams.P.field[0].shield], [50, 50, 0]);
+  const tide = game(); applyStage(tide, stageOf('2-2'));
+  assert.deepEqual([tide.teams.A.bench[0].energy.length, tide.teams.P.field[0].energy.length], [2, 0]);
+  const whale = game(); applyStage(whale, stageOf('2-10'));
+  assert.deepEqual([whale.teams.A.field[0].hp, whale.teams.A.bench[0].hp], [300, 90]);
 });

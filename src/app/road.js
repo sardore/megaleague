@@ -11,17 +11,38 @@ export const STAGES = [
   { id: "1-7", league: "mega", foes: ["silvrae", "turtle", "magSnail", "mushroom"] },
   { id: "1-8", league: "mega", foes: ["flameflower", "cherryberry", "grange", "sunflower"], rule: "charged" },
   { id: "1-9", league: "mega", foes: ["silvrae", "shuvi", "magSnail", "turtle"], rule: "ambush" },
-  { id: "1-10", league: "mega", foes: ["yggdrasil", "jungles", "flameflower", "cherryberry"], rule: "giant", chest: 13, boss: true }
+  { id: "1-10", league: "mega", foes: ["yggdrasil", "jungles", "flameflower", "cherryberry"], rule: "giant", chest: 13, boss: true },
+  { id: "2-1", league: "mega", foes: ["mantaRay", "angler", "abigate", "phantomMuner"] },
+  { id: "2-2", league: "mega", foes: ["aquamarine", "pearlClam", "eterna", "jetski"], rule: "tide" },
+  { id: "2-3", league: "mega", foes: ["dragonfish", "hornSeahorse", "phantomMuner", "angler"], rule: "tide", chest: 6 },
+  { id: "2-4", league: "mega", foes: ["kingprawn", "mantaRay", "abigate", "plesio"], rule: "shell" },
+  { id: "2-5", league: "mega", foes: ["kingprawn", "dragonfish", "abigate", "aquamarine"] },
+  { id: "2-6", league: "mega", foes: ["plesio", "wayli", "mantaRay", "phantomMuner"], rule: "half", chest: 10 },
+  { id: "2-7", league: "mega", foes: ["dragonfish", "aquamarine", "heroncaptain", "abigate"], rule: "shell" },
+  { id: "2-8", league: "mega", foes: ["eterna", "kingprawn", "wayli", "axshrimp"], rule: "tide" },
+  { id: "2-9", league: "mega", foes: ["dragonfish", "plesio", "abigate", "wayli"], rule: "shell" },
+  { id: "2-10", league: "mega", foes: ["wayli", "dragonfish", "plesio", "phantomMuner"], rule: "whale", chest: 13, boss: true }
 ];
-const everyone = g => ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench]).filter(Boolean);
+/* 지역마다 열 판이다. key 는 배경 그림과 싸움터를 고른다 */
+export const PER = 10;
+export const REGIONS = [{ key: "forest", name: "깊은 숲" }, { key: "sea", name: "산호 바다" }];
+/** i 번째 판이 있는 지역. 다 깬 뒤에는 마지막 지역이다 */
+export const regionAt = i => Math.min(REGIONS.length - 1, Math.floor(i / PER));
+const side = (g, t) => [...g.teams[t].field, ...g.teams[t].bench].filter(Boolean), everyone = g => [...side(g, "P"), ...side(g, "A")];
+const charge = (g, units) => { for (const u of units) u.energy = [0, 1].map(() => ({ c: "RWB"[Math.floor(g.rng.next() * 3)], a: 1 })); };
 const scaleHp = (u, by) => { u.maxHp = Math.round(u.maxHp * by); u.hp = Math.min(u.maxHp, Math.round(u.hp * by)); };
 export const RULES = {
-  charged: { text: "모두 에너지 2개로 시작", apply: g => { for (const u of everyone(g)) u.energy = [0, 1].map(() => ({ c: "RWB"[Math.floor(g.rng.next() * 3)], a: 1 })); } },
+  charged: { text: "모두 에너지 2개로 시작", apply: g => charge(g, everyone(g)) },
   half: { text: "모두 HP 절반", apply: g => { for (const u of everyone(g)) scaleHp(u, .5); } },
   ambush: { text: "상대가 먼저 시작", firstTeam: "A" },
-  giant: { text: "이그드라실 HP 1.5배", apply: g => scaleHp(g.teams.A.field[0], 1.5) }
+  shell: { text: "상대 실드 +50", apply: g => { for (const u of side(g, "A")) u.shield = (u.shield || 0) + 50; } },
+  tide: { text: "상대 에너지 2개로 시작", apply: g => charge(g, side(g, "A")) },
+  giant: { text: "이그드라실 HP 1.5배", apply: g => scaleHp(g.teams.A.field[0], 1.5) },
+  whale: { text: "웨이리 HP 1.5배", apply: g => scaleHp(g.teams.A.field[0], 1.5) }
 };
 export const stageOf = id => STAGES.find(s => s.id === id) || null;
+/** 그 판이 벌어지는 땅. 모험이 아니면 빈 글자 */
+export const landOf = id => { const i = STAGES.findIndex(s => s.id === id); return i < 0 ? "" : REGIONS[regionAt(i)].key; };
 export function applyStage(g, stage) {
   g.stage = stage.id;
   RULES[stage.rule]?.apply?.(g);

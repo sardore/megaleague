@@ -125,8 +125,8 @@ function surface(target, x, y, width, height) {
 }
 const sunAt = (w, H) => ({ x: w * .5, y: H * .64, R: Math.min(w * .1, H * .13) });
 
-/** 좀비굴은 지역마다 제 그림이 있다 */
-const placeName = () => { const name = document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
+/** 좀비굴의 지역과 모험의 바다는 제 그림이 있다 */
+const placeName = () => { const name = document.body.classList.contains('sea-battle') ? 'sea' : document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
 
 function paint(layer, w, h, H) {
   if (placeName()) return paintPlace(placeName(), layer, w, h, H);
