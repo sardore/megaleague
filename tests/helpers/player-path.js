@@ -133,11 +133,21 @@ async function resolveManualPayment(modal) {
   }
   throw new Error('MANUAL_PAYMENT_VALID_UI_COMBINATION_NOT_FOUND');
 }
+/* 창이 올라오는 중에 누르면 엉뚱한 단추가 눌린다(새 에너지를 계속 버려 끝까지 공격을 못 한다). 멈춘 뒤에 고른다. */
+async function settleModal(page) {
+  await page.evaluate(() => Promise.race([
+    Promise.all((document.querySelector('#modal.open')?.getAnimations({ subtree: true }) || [])
+      .filter(animation => animation.effect?.getComputedTiming().endTime !== Infinity)
+      .map(animation => animation.finished.catch(() => null))),
+    new Promise(resolve => setTimeout(resolve, 1000))
+  ]).then(() => null));
+}
 export async function resolveInteraction(page) {
   const rejected = /취소|뒤로|닫기|연결 끊기|메뉴/;
   for (let i = 0; i < 12; i++) {
     const modal = page.locator('#modal.open');
     if (await modal.count()) {
+      await settleModal(page);
       if (await resolveManualPayment(modal)) {
         await page.waitForTimeout(60);
         continue;
