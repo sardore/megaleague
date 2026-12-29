@@ -37,13 +37,13 @@ export function rewardFor(game, won) {
 }
 /** list: 캐릭터 칸을 돌려주는 함수. 카드는 시작하는 동안 나눠 등록되므로 쓸 때마다 묻는다 */
 export function createCollection(list, storage, random = Math.random) {
-  const fresh = () => ({ owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [] });
+  const fresh = () => ({ owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [], shelved: [...STARTERS] });
   const count = n => Math.max(0, Math.floor(Number(n) || 0));
   const read = () => {
     try {
       const s = JSON.parse(storage.getItem(KEY));
       if (!Array.isArray(s?.owned)) return fresh();
-      return { owned: s.owned, tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [] };
+      return { owned: s.owned, tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [], shelved: Array.isArray(s.shelved) ? s.shelved : [...s.owned] };
     } catch { return fresh(); }
   };
   let state = read();
@@ -81,6 +81,9 @@ export function createCollection(list, storage, random = Math.random) {
       save();
       return true;
     },
+    /** 얻었지만 아직 수납장에 꽂히지 않은 카드 */
+    get arrivals() { return state.owned.filter(id => !state.shelved.includes(id)); },
+    shelve(id) { state = read(); if (!state.shelved.includes(id)) state.shelved.push(id); save(); },
     /** 길 위의 상자처럼 판 밖에서 얻는 뽑기권 */
     gain(n) { state = read(); state.tickets += count(n); save(); },
     /** 한 판에 한 번만. 받은 장수를 돌려준다 */

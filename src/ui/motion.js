@@ -27,8 +27,8 @@ export function screenMotion(from, to) {
     out.finished.catch(() => {}).then(() => { prev.classList.remove("leaving"); out.cancel(); });
   }
   if (b >= 0) play(next, [{ opacity: 0, translate: a >= 0 ? `${a < b ? 44 : -44}px 0` : "0 0" }, { opacity: 1, translate: "0 0" }], 360);
-  if (to === "home") { rise(document.querySelectorAll(".mode-card"), { delay: 60, step: 45, y: 30 }); play(byId("homeView"), [{ scale: .96, opacity: 0 }, { scale: 1, opacity: 1 }], 480, { easing: SPRING }); }
-  if (to === "collect") requestAnimationFrame(() => rise(document.querySelectorAll(".dweller"), { delay: 40, step: 16, max: 20 }));
+  if (to === "home") { rise(document.querySelectorAll(".play"), { step: 45, y: 30 }); }
+  if (to === "collect") requestAnimationFrame(() => rise(document.querySelectorAll(".shelf"), { delay: 40, step: 60, y: 16 }));
   if (to === "setup") {
     play(next, [{ opacity: 0 }, { opacity: 1 }], 240);
     rise(document.querySelectorAll("#setup .page-head,#setup .league-select-shell,#setup .pool-tools"), { y: 14, step: 40 });
@@ -114,7 +114,7 @@ function watchModal() {
     open = now;
     if (!now || calm()) return;
     title = name();
-    const card = tapped?.el?.closest?.(".mode-card");
+    const card = tapped?.el?.closest?.(".play");
     modal.classList.toggle("from-card", !!card && performance.now() - tapped.at < 900);
     if (modal.classList.contains("from-card")) {   // 누른 모드 카드가 그대로 창으로 펼쳐진다
       const c = card.getBoundingClientRect(), b = box.getBoundingClientRect(), s = c.width / b.width;

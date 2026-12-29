@@ -43,7 +43,7 @@ function paintStage() {
   const box = arena.getBoundingClientRect(), top = enemy.closest('.side').getBoundingClientRect().top - box.top,
     e = enemy.getBoundingClientRect(), bottom = ally.closest('.side').getBoundingClientRect().bottom - box.top,
     w = Math.round(arena.clientWidth), h = Math.round(bottom - top), horizon = Math.round(e.top - box.top - top + e.height * .5);
-  const key = [w, h, horizon, Math.round(top), document.body.classList.contains('boss-raid-active')].join();
+  const key = [w, h, horizon, Math.round(top), document.body.classList.contains('boss-raid-active'), inWoods(), woods.ready].join();
   if (key === painted || h < 50) return;
   painted = key;
   Object.assign(stage.style, { top: Math.round(top) + 'px', width: w + 'px', height: h + 'px' });
@@ -64,7 +64,47 @@ export function paintResultStage(root) {
    멀수록 안개색에 섞이고, 두께가 있는 것은 윗면과 옆면을 따로 칠한다. */
 const DUSK = { sky: ['#34407f', '#7a5a96', '#cf7488', '#f79f7c', '#ffd79c'], sun: '#fff0c8', haze: '#f3a585', rock: '#84506f', lit: '#ffc795', wall: '#a3626a', deep: '#4a2944', floor: ['#eab183', '#c07d6c', '#6e4358'], cloth: '#d8455f' };
 const BLOOD = { sky: ['#1c0b20', '#4a1230', '#8c1f38', '#d9473f', '#ff9a5c'], sun: '#ffd9a0', haze: '#b13a44', rock: '#4a1730', lit: '#ff7a55', wall: '#5c1f38', deep: '#1f0a1d', floor: ['#9c4048', '#642539', '#331428'], cloth: '#1f0a1d' };
+const WOODS = { sky: ['#0b2529', '#0b2529'], sun: '#eaf6c8', haze: '#5c9882', rock: '#4c6d63', lit: '#a9d29a', wall: '#2f5f57', deep: '#071b1e', floor: ['#6da182', '#3a6f5d', '#1a4340'], cloth: '#071b1e' };
 let P = DUSK;
+
+/* 모험의 싸움터는 깊은 숲 속 빈터다. 나무는 길 배경의 그림을 그대로 쓰고, 바닥의 돌판은 경기장과 같은 붓으로 이끼 빛을 입힌다 */
+const inWoods = () => document.body.classList.contains('forest-battle');
+const woods = { ready: 0, images: null, shot: null };
+function loadWoods() {
+  if (woods.images) return;
+  woods.images = ['glow', 'far', 'rays', 'mid'].map(name => Object.assign(new Image(), { src: `./assets/media/road/${name}.svg` }));
+  Promise.all(woods.images.map(image => image.decode())).then(() => { woods.ready = 1; if (stage?.offsetParent) paintStage(); }, () => { woods.images = null; });
+}
+/** 숲은 무거운 그림이라 크기가 같으면 떠 둔 것을 쓴다 */
+function trees(g, w, H) {
+  loadWoods();
+  g.fillStyle = ramp(g, 0, 0, 0, H, '#0f3034', '#3c7a6b'); g.fillRect(0, 0, w, H * 1.1);
+  if (!woods.ready) return;
+  const k = Math.max(w / 1250, H / 620), key = [w, H].join(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (woods.shot?.key !== key) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.ceil(w * dpr), height: Math.ceil(H * 1.1 * dpr) }), c = canvas.getContext('2d');
+    c.scale(dpr, dpr);
+    for (const image of woods.images) c.drawImage(image, w / 2 - 800 * k, H - 1262 * k, 1600 * k, 1500 * k);
+    woods.shot = { key, canvas };
+  }
+  g.drawImage(woods.shot.canvas, 0, 0, w, H * 1.1);
+  g.fillStyle = ramp(g, 0, 0, 0, H * .6, alpha(P.deep, .72), alpha(P.deep, 0)); g.fillRect(0, 0, w, H * .6);
+  g.fillStyle = ramp(g, 0, H * .7, 0, H * 1.1, alpha(P.haze, 0), alpha(P.haze, .7)); g.fillRect(0, H * .7, w, H * .4);
+}
+function mist(g, w, H) {
+  const r = random(17);
+  for (let i = 0; i < 5; i++) { const x = w * r() * 1.1, y = H * (.8 + r() * .12), R = w * (.16 + r() * .16), c = g.createRadialGradient(0, 0, 0, 0, 0, R); c.addColorStop(0, alpha('#b9dcc0', .3)); c.addColorStop(1, alpha('#b9dcc0', 0)); g.save(); g.translate(x, y); g.scale(1, .16); g.fillStyle = c; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill(); g.restore(); }
+}
+function clearing(layer, w, h, H) {
+  const shafts = [.24, .5, .77].map(t => ({ x: w * t, a: w * .045 }));
+  trees(layer('sky', 0, 0, w, Math.ceil(H * 1.1)), w, H);
+  mist(layer('clouds', -w * .15, 0, w * 1.3, Math.ceil(H)), w, H);
+  const front = layer('front', 0, 0, w, h);
+  floor(front, w, h, H, shafts, true);
+  foreground(front, w, h, H);
+  beams(layer('beams', 0, H - 2, w, (h - H) * .78), w, h, H, shafts, .5);
+  grass(layer('grass', 0, h - Math.ceil((h - H) * .11), w, Math.ceil((h - H) * .11)), w, h, H);
+}
 
 /** 화면의 (x, y, 너비, 높이) 자리를 맡는 캔버스. 그리는 쪽은 늘 무대 전체 좌표를 쓴다 */
 function surface(target, x, y, width, height) {
@@ -78,7 +118,8 @@ function surface(target, x, y, width, height) {
 const sunAt = (w, H) => ({ x: w * .5, y: H * .64, R: Math.min(w * .1, H * .13) });
 
 function paint(layer, w, h, H) {
-  P = document.body.classList.contains('boss-raid-active') ? BLOOD : DUSK;
+  P = inWoods() ? WOODS : document.body.classList.contains('boss-raid-active') ? BLOOD : DUSK;
+  if (P === WOODS) return clearing(layer, w, h, H);
   sky(layer('sky', 0, 0, w, H), w, H);
   clouds(layer('clouds', -w * .15, 0, w * 1.3, Math.ceil(H * .62)), w, H);
   const front = layer('front', 0, 0, w, h);
@@ -198,7 +239,7 @@ function beams(g, w, h, H, arches, strength) {
   }
 }
 
-function floor(g, w, h, H, arches) {
+function floor(g, w, h, H, arches, moss = false) {
   const cx = w / 2, D = h - H, r = random(53), foot = footing(w, H);
   g.save(); g.beginPath(); for (let x = 0; x <= w + 6; x += 6) g[x ? 'lineTo' : 'moveTo'](x, foot(x)); g.lineTo(w + 6, h); g.lineTo(0, h); g.clip();
   g.fillStyle = ramp(g, 0, H, 0, h, ...P.floor); g.fillRect(0, H, w, D);
@@ -222,7 +263,14 @@ function floor(g, w, h, H, arches) {
   beams(g, w, h, H, arches, .6);
   // 벽 밑 그늘도 벽을 따라 휜다
   for (let i = 1; i <= 30; i++) { g.fillStyle = alpha(P.deep, .02); g.beginPath(); for (let x = 0; x <= w + 6; x += 6) g[x ? 'lineTo' : 'moveTo'](x, foot(x) + D * .05 * i / 30); g.lineTo(w + 6, H - 9); g.lineTo(0, H - 9); g.fill(); }
+  if (moss) {   // 풀이 돌판의 틈과 가장자리를 덮었다
+    for (let i = 0; i < 46; i++) { const a = r() * TAU, k = i < 30 ? .96 + r() * .16 : Math.sqrt(r()) * .9, c = pt(Math.cos(a) * RU * k, VC + Math.sin(a) * RV * k), z = .5 + (c[1] - H) / D, R = w * (.016 + r() * .03) * z, n = 11, blob = Array.from({ length: n }, (_, j) => { const b = j / n * TAU, q = R * (.75 + r() * .4); return [c[0] + Math.cos(b) * q, c[1] + Math.sin(b) * q * .42]; });
+      g.fillStyle = mix('#2c6350', '#5f9a69', r() * .8); g.beginPath(); blob.forEach(([x, y], j) => { const [nx, ny] = blob[(j + 1) % n]; g[j ? 'quadraticCurveTo' : 'moveTo'](x, y, (x + nx) / 2, (y + ny) / 2); }); g.fill();
+      for (let j = 0; j < 5; j++) { const x = c[0] + (r() - .5) * R * 1.5, y = c[1] + (r() - .3) * R * .4, L = (3 + r() * 5) * z; fill(g, j % 2 ? '#7fb375' : '#28594a', [x - 1, y], [x + 1, y], [x + (r() - .5) * 3, y - L]); } }
+    const pool = g.createRadialGradient(cx, H + D * .42, 0, cx, H + D * .42, w * .62); pool.addColorStop(0, alpha(P.sun, .2)); pool.addColorStop(1, alpha(P.sun, 0)); g.fillStyle = pool; g.fillRect(0, H, w, D);
+  }
   g.restore();
+  if (moss) return;
   g.strokeStyle = mix(P.deep, P.wall, .3); g.lineWidth = 1.6; g.beginPath(); for (let x = 0; x <= w + 6; x += 6) g[x ? 'lineTo' : 'moveTo'](x, foot(x)); g.stroke();
 }
 

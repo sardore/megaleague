@@ -4,7 +4,7 @@ import { LANDS, createLake } from "../presentation/lake.js";
 
 /* 물수제비. 돌이 물을 차고 나갈 때마다 하루가 흐른다: 낮, 노을, 땅거미, 한밤, 그리고 해돋이.
    돌이 가라앉은 때가 곧 등급이고, 그 물속에서 캐릭터가 솟아오른다. */
-const DAYS = [.43, .725, .795, .985, 1.263], NOTES = [523, 659, 784, 988, 1319], SMALL = .14;
+const DAYS = [.285, .725, .795, .985, 1.263], NOTES = [523, 659, 784, 988, 1319], SMALL = .14;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, inOut = t => t * t * (3 - 2 * t);
 
 export function createLakeShow(canvas, host) {

@@ -12,8 +12,8 @@
 html body{background:radial-gradient(90vw 50vh at 15% 0,#fff,#fff0),radial-gradient(80vw 60vh at 100% 100%,#efe5d8,#efe5d800),linear-gradient(#fcf8f3,#f7ebdc) fixed !important}
 
 /* ── 누르는 맛 ── */
-html body :is(button,.mode-card,.char-tile,.dweller,.leagueTab,.stand){transition:scale .28s var(--spring),box-shadow .2s,background-color .2s,opacity .2s}
-html body :is(button,.mode-card,.char-tile,.dweller):not(:disabled):active{scale:.945;transition-duration:.07s}
+html body :is(button,.char-tile,.spot,.leagueTab,.stand){transition:scale .28s var(--spring),box-shadow .2s,background-color .2s,opacity .2s}
+html body :is(button,.char-tile,.spot):not(:disabled):active{scale:.945;transition-duration:.07s}
 html body :is(.trade-buy,.draw-buttons .again,.modalbox .primary,#setup #startBtn):not(:disabled):not(#x#x#x#x#x),
 html body #modal#modal#modal#modal .primary:not(:disabled){
   background:linear-gradient(#6aa8ff,#3d7ff7 46%,#2a63e6) !important;box-shadow:inset 0 1.5px 0 #ffffffa6,inset 0 -3px 0 #1d49b8,0 1px 0 #1d49b8,0 8px 18px #2f6bea59 !important;color:#fff !important;text-shadow:0 1px 1px #1d49b880 !important;letter-spacing:-.02em}
@@ -22,30 +22,14 @@ html body #setup #startBtn:not(:disabled)::before{content:"";position:absolute;i
 @keyframes sheen{0%,55%{translate:-130%}85%,100%{translate:330%}}
 
 /* ── 탭: 알약이 미끄러진다 ── */
-html body .tabs{background:linear-gradient(#fff,#fdfaf7) !important}
-html body .tabs::after{display:block !important;content:"";z-index:0;left:calc(100%/6 + var(--at,0)*100%/3);bottom:auto;top:7px;width:62px;height:34px;translate:-50% 0;border-radius:99px;background:linear-gradient(#fbf5ed,#f8eee0);mask:none;box-shadow:inset 0 1px 0 #fff;transition:left .42s var(--spring)}
+html body .tabs{background:linear-gradient(#fffefa,#f8efe0) !important}
+html body .tabs::after{display:block !important;content:"";z-index:0;left:calc(100%/6 + var(--at,0)*100%/3);bottom:auto;top:7px;width:62px;height:34px;translate:-50% 0;border-radius:99px;background:linear-gradient(#f3e7d2,#efdfc4);mask:none;box-shadow:inset 0 1px 2px #3f2f251f;transition:left .42s var(--spring)}
 html body .tabs button{position:relative;z-index:1;transition:color .2s}
 html body .tabs svg{transition:scale .4s var(--spring)}
 html body .tabs [aria-current=true] svg{scale:1.08}
 @media (min-aspect-ratio:1/1){html body .tabs::after{display:none !important}}
 
 /* ── 홈 ── */
-@media (max-aspect-ratio:1/1){
-  #home .home-view{border-radius:30px;box-shadow:0 0 0 4px #fff,0 1px 3px 4px #3f2f2522,0 18px 36px -8px #3f2f254d}
-  #home .home-view::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 2px 1px #ffffff8c,inset 0 -30px 50px #2a0f3a40;pointer-events:none}
-}
-html body .mode-card{border-radius:24px;background:#fff;box-shadow:0 0 0 3.5px #fff,0 1px 3px 3.5px #3f2f2522,0 14px 26px -8px #3f2f254d}
-html body .mode-card .mode-art{inset:0;border-radius:inherit}
-html body .mode-card::after{border-radius:inherit;background:linear-gradient(#00000000 46%,#291e18b8);box-shadow:inset 0 1.5px 1px #ffffff99,inset 0 0 0 1px #ffffff26}
-html body .mode-card b{height:auto;bottom:11px;line-height:1.15;color:#fff;font-size:15.5px;text-shadow:0 1px 3px #291e18b3}
-html body #leagueBtn::after{background:linear-gradient(80deg,#291e18d9,#291e1840 48%,#291e1800 70%)}
-html body #leagueBtn b{bottom:20px;font-size:30px;letter-spacing:-.05em}
-.home-team .stand .char-emoji,.home-team .stand .character-sprite{filter:drop-shadow(0 9px 8px #2a0f3a73)}
-@media (max-aspect-ratio:1/1){
-  html body .home-team{--fig:min(35vw,19dvh)}
-  html body .home-team .stand:nth-child(1){left:31%;top:95%}html body .home-team .stand:nth-child(2){left:70%;top:97%}
-  html body .home-team .stand:nth-child(3){left:21%;top:62%;font-size:calc(var(--fig)*.78)}html body .home-team .stand:nth-child(4){left:80%;top:60%;font-size:calc(var(--fig)*.78)}
-}
 
 /* ── 카드 한 장 ── */
 html body .char-tile.char-tile.char-tile.char-tile.char-tile{padding:0 !important;border-radius:11px !important;background:var(--edge) !important;box-shadow:inset 0 0 0 .5px #3f2f2526,inset 0 1px 0 #fff,0 1px 2px #3f2f253d,0 8px 14px -4px #3f2f2540 !important;aspect-ratio:63/88}
@@ -61,19 +45,7 @@ html body .char-tile.league-slot-blocked:not(.unowned)::before{content:"";positi
 @keyframes fadeIn{from{opacity:0}}
 
 /* 모음: 가진 것은 카드, 없는 것은 카드첩에 눌린 자국 */
-html body .land-folk .dweller{aspect-ratio:63/88;border-radius:11px;background:var(--edge);box-shadow:inset 0 0 0 .5px #3f2f2526,inset 0 1px 0 #fff,0 1px 2px #3f2f253d,0 9px 15px -4px #3f2f2547;overflow:hidden}
-html body .land-folk .dweller:not(.unowned)::before{content:"";position:absolute;inset:4px 4px 25px;border-radius:7px 7px 3px 3px;background:linear-gradient(118deg,#ffffff66,#ffffff1f 28%,#fff0 29%),var(--scene) 50% 100%/cover;box-shadow:inset 0 0 0 .5px #3f2f2559}
-html body .land-folk .dweller .stand{z-index:1}
-html body .land-folk .dweller:not(.unowned) .stand :is(.char-emoji,.character-sprite){filter:drop-shadow(0 4px 3px #2d221b59)}
-html body .land-folk .dweller:not(.unowned) b{left:4px;right:4px;bottom:4px;height:19px;line-height:19px;border-radius:3px 3px 7px 7px;background:#fffffff2;box-shadow:inset 0 0 0 .5px #3f2f2533;font-size:11.5px}
-[data-land=dunes] .dweller{--edge:linear-gradient(145deg,#fff6cf,#eec25a 30%,#fff1b4 48%,#c98f2b 78%,#f7dc8c)}
-[data-land=glacier] .dweller{--edge:linear-gradient(145deg,#fcf9f4,#8fd6f5 30%,#fcf8f2 48%,#4a9fd4 78%,#bfeeff)}
-[data-land=canyon] .dweller{--edge:linear-gradient(145deg,#ffe9dc,#ff8f6b 28%,#ffe2c4 46%,#d83c5b 76%,#ffb28a)}
-[data-land=crystal] .dweller{--edge:linear-gradient(145deg,#ffd6f2,#a88bff 24%,#b5f5ff 44%,#ffe79b 60%,#ff9bd6 78%,#b7a4ff)}
-html body .land-folk .dweller.unowned{background:linear-gradient(#eee3d4,#f8eee1);box-shadow:inset 0 2px 4px #3f2f2533,inset 0 0 0 1px #3f2f250f,0 1px 0 #fff}
-html body .dweller.unowned :is(.char-emoji,.character-sprite){filter:brightness(0) !important;opacity:.16}
-html body .dweller.unowned b{color:#af9e88 !important;text-shadow:0 1px 0 #fff !important}
-html body .dweller.picked{box-shadow:0 0 0 3px var(--go),0 10px 18px -4px #2f6bea66 !important}
+
 html body .trade:not([hidden]){animation:sheetUp .42s var(--spring)}
 @keyframes sheetUp{from{translate:0 110%}}
 
@@ -91,7 +63,7 @@ html body .trade:not([hidden]){animation:sheetUp .42s var(--spring)}
   .modal.open::before{opacity:0}
   .modal.open:not(.from-card) .modalbox{translate:0 56px;scale:.9;opacity:0}
 }
-html body .modalbox{background:linear-gradient(#fff,#fdfaf7) !important;box-shadow:inset 0 1.5px 0 #fff,0 30px 70px -10px #2d221b80,0 0 0 1px #3f2f250f !important}
+html body .modalbox{background:linear-gradient(#fffefa,#fbf4e8) !important;box-shadow:inset 0 1.5px 0 #fff,0 30px 70px -10px #2d221b80,0 0 0 1px #3f2f250f !important}
 html body .modal{background:none !important}
 html body .card-info-tooltip.docked{animation:sheetUp .36s var(--spring)}
 
@@ -181,4 +153,4 @@ html body #modal#modal#modal .energy button.e.chosen:not(.primary){translate:0 -
 html body .char-tile.char-tile .tile-art .char-emoji{font-size:min(96cqw,96cqh) !important;height:auto !important;line-height:1;padding:0 !important}
 html body .char-tile.char-tile .tile-art{container-type:size;display:grid !important;place-items:end center}
 html body .vs-half.top > div{padding-bottom:11dvh}
-.home-team .stand::before{left:6%;right:6%;bottom:-.05em;height:.16em;background:radial-gradient(closest-side,#3a0f2e99,#3a0f2e00)}
+

@@ -25,5 +25,7 @@ import { loadSkillSprite } from './presentation/skill-sprite.js';
 
 loadSkillSprite();
 import './styles/stage.css';
+import './styles/forest.css';
 import './styles/road.css';
+import './styles/cabinet.css';
 import './styles/skill-notes.css';

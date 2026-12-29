@@ -20,7 +20,7 @@ export function createLake(canvas) {
   const g = canvas.getContext("2d"), vista = createVista(document.createElement("canvas"));
   let W = 0, H = 0, k = 1, F = 620, dpr = 1, VW = 0;
   const cam = { x: 0, y: 1.5, z: 0, hy: .43, cx: .5, wide: 1 };
-  const state = { t: 0, day: .42, stones: [], actors: [], rings: [], bits: [], deeps: [], flash: 0, tint: 0, tone: 0, shake: 0, ledge: true };
+  const state = { t: 0, day: .285, stones: [], actors: [], rings: [], bits: [], deeps: [], flash: 0, tint: 0, tone: 0, shake: 0, ledge: true };
   let air = null, age = 0, cost = 8, fine = 1, crisp = 1, slow = 0;
 
   /* ── 연못가: 연잎과 바위는 길 양옆에 뿌려져 있다 ── */

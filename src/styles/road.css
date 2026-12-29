@@ -7,16 +7,13 @@ body[data-screen=road]:not(.online-lobby-open) .wallet{display:flex}
 .road-ground{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* 배경은 화면에 붙어 있고 겹마다 다른 빠르기로 내려간다 */
 .road-scene{position:sticky;z-index:0;top:0;height:0}
-.road-scene > div{position:absolute;inset:0 0 auto;height:100dvh;overflow:hidden}
-.road-scene i{position:absolute;left:0;right:0;bottom:0;height:max(1500px,94vw);background:50% 100%/auto 100% no-repeat;will-change:transform}
-.road-scene > div::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 46%,#0000,#041317a6)}
-.road-scene b{position:absolute;width:5px;height:5px;border-radius:50%;background:#f6f3b0;box-shadow:0 0 9px 3px #e4ee8a8c;animation:firefly calc(5s + var(--i)*.43s) ease-in-out calc(var(--i)*-1.3s) infinite}
-@keyframes firefly{0%,100%{opacity:0;translate:0 14px}30%{opacity:.9;translate:9px -4px}55%{opacity:.25;translate:-5px -16px}75%{opacity:.8;translate:4px -26px}}
+.road-scene > .forest{inset:0 0 auto;height:100dvh}
+.road-scene i{will-change:transform}
 .road-map{z-index:1}
-.road-isle{position:absolute;width:33.333cqw;aspect-ratio:120/160;margin:-26.667cqw 0 0 -16.667cqw;overflow:visible;pointer-events:none}
+.road-isle{position:absolute;width:33.333cqw;aspect-ratio:120/170;margin:-27.778cqw 0 0 -16.667cqw;pointer-events:none}
 .road-isle,.road-tile svg{animation:bob 4.6s ease-in-out calc(var(--i,0)*-.9s) infinite}
 @keyframes bob{50%{translate:0 -4px}}
-.road-isle .sail{animation:sail 14s linear infinite}
+
 @keyframes sail{to{rotate:360deg}}
 .road-head{position:sticky;z-index:4;top:0;height:0;display:flex;align-items:flex-start;gap:10px;padding:0 12px}
 .road-head > *{margin-top:calc(10px + env(safe-area-inset-top)) !important;flex:none}
@@ -33,11 +30,17 @@ html body .road-chest{width:18.889cqw;aspect-ratio:68/62;translate:-50% -55%}
 html body .road-chest:disabled{opacity:1}
 .road-chest.ready svg{animation:nudge 1.9s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes nudge{0%,62%,100%{rotate:0deg;translate:0 0}68%{rotate:-7deg;translate:0 -3px}76%{rotate:6deg;translate:0 -4px}84%{rotate:-4deg;translate:0 -1px}}
-.road-hero,.road-boss{position:absolute;width:0;height:0;pointer-events:none;z-index:2;font-size:17.5cqw;transform-origin:0 0}
+.road-hero,.road-boss{position:absolute;width:0;height:0;cursor:pointer;z-index:2;font-size:17.5cqw;transform-origin:0 0}
 .road-boss{font-size:25cqw;z-index:1}
 .road-hero > div{position:absolute;inset:auto;animation:breathe 1.9s ease-in-out infinite;transform-origin:50% 0}
 .road-hero :is(.char-emoji,.character-sprite),.road-boss :is(.char-emoji,.character-sprite){position:absolute;left:0;bottom:-.1em;width:auto;height:1em;min-height:0;margin:0;padding:0;font-size:inherit;line-height:1;translate:-50% 0;filter:drop-shadow(0 .05em .04em #2b476b66)}
 .road-hero .character-sprite{height:1.2em}.road-hero .character-sprite__image{width:auto;height:100%;max-width:none}
+/* 지금 설 차례인 판의 번호 */
+.road-flag{position:absolute;left:0;bottom:calc(1em + 9px);z-index:3;padding:5px 11px 6px;border-radius:12px;background:linear-gradient(#fff,#f6ecdb);box-shadow:0 4px 12px #04131766;color:var(--go);font-size:17px;font-weight:900;line-height:1;letter-spacing:-.03em;white-space:nowrap;transform:translateX(-50%);animation:flag 2.2s ease-in-out infinite}
+.road-hero .road-flag,.road-boss .road-flag{bottom:calc(15.6cqw + 7px)}.road-boss .road-flag{bottom:calc(25cqw + 5px)}
+.road-flag::after{content:"";position:absolute;left:50%;top:calc(100% - 5px);width:11px;height:11px;margin-left:-5.5px;border-radius:0 0 3px;background:#f6ecdb;rotate:45deg}
+.road-boss:not(.now) .road-flag{display:none}
+@keyframes flag{50%{translate:0 -5px}}
 .road-soon{position:absolute;left:50%;top:8.2%;translate:-50%;margin:0;padding:8px 16px;border-radius:99px;background:#0b2529b8;color:#dcead2;font-size:13px;font-weight:800;white-space:nowrap}
 .chest-star{position:fixed;z-index:90;width:30px;height:30px;pointer-events:none;background:50%/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffc43d' d='M12 1.5l3.1 6.900 7.500.8-5.600 5 1.600 7.400L12 17.800l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z' stroke='%23d9822b' stroke-width='1.500' stroke-linejoin='round'/%3E%3C/svg%3E")}
 
@@ -56,20 +59,6 @@ html body .stage-go button{min-height:52px;margin:0;font-size:16px;font-weight:8
 html body #setup:not([data-stage=""])[data-stage] .settings{background:none !important;box-shadow:none !important}
 
 /* ── 홈: 모험이 큰 단추 ── */
-html body #roadBtn::after{background:linear-gradient(75deg,#06181bd9,#06181b40 48%,#06181b00 66%)}
-#roadBtn{grid-column:1/-1}
-#roadBanner{background:url(./media/road/mid.svg) 50% 92%/auto 420%,url(./media/road/far.svg) 50% 92%/auto 420%,url(./media/road/glow.svg) 50% 60%/auto 300%}
-#roadBanner svg{position:absolute;inset:0;width:100%;height:100%}
-html body #roadBtn b{left:20px;right:auto;bottom:16px;text-align:left;font-size:34px;letter-spacing:-.05em;line-height:1}
-#roadBtn b small{display:block;margin-bottom:5px;font-size:15px;font-weight:800;letter-spacing:-.03em;opacity:.92}
-@media (max-aspect-ratio:1/1){
-  html body .home-modes{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 104px;gap:13px 11px;height:min(296px,calc(100% - 326px - env(safe-area-inset-top)))}
-  html body #leagueBtn{grid-column:auto}
-}
-html body #leagueBtn::after{background:linear-gradient(#0000 46%,#291e18b8)}
-html body #leagueBtn b{left:0;right:0;bottom:11px;font-size:15.5px;letter-spacing:-.03em;text-align:center}
-#leagueBtn .mode-stage{left:50%;right:auto;translate:-50%;bottom:9cqh}
-@media (max-aspect-ratio:1/1){html body .mode-card:not(#roadBtn) b{font-size:13.5px;letter-spacing:-.06em;bottom:9px}}
-@media (min-aspect-ratio:1/1){html body .home-modes{grid-template-rows:1.25fr 1fr 1fr}}
-@media (prefers-reduced-motion:reduce){.road-isle,.road-isle .sail,.road-tile svg,.road-scene b,.road-chest.ready svg,.road-hero > div{animation:none}}
+
+@media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-chest.ready svg,.road-hero > div{animation:none}}
 .modalbox:has(.stage-sheet) #closeModal{position:absolute;z-index:3;right:14px;top:16px;float:none;margin:0}

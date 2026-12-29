@@ -1,0 +1,56 @@
+/* ===== 깊은 숲과 홈 ===== */
+:root{--night:#0b2529;--cream:linear-gradient(#fffefa,#f8efe0)}
+.forest{position:absolute;inset:0;overflow:hidden;background:var(--night);pointer-events:none}
+.forest i{position:absolute;left:0;right:0;bottom:0;height:max(1500px,94vw);background:50% 100%/auto 100% no-repeat}
+.forest::after{content:"";position:absolute;inset:0;background:radial-gradient(74% 62% at 50% 44%,#0000,#041317a6)}
+.forest b{position:absolute;z-index:1;width:5px;height:5px;border-radius:50%;scale:var(--k);background:#f6f3b0;box-shadow:0 0 9px 3px #e4ee8a8c;animation:firefly var(--t) ease-in-out var(--d) infinite}
+@keyframes firefly{0%,100%{opacity:0;translate:0 14px}30%{opacity:.9;translate:9px -4px}55%{opacity:.25;translate:-5px -16px}75%{opacity:.8;translate:4px -26px}}
+@keyframes bob{50%{translate:0 -4px}}
+
+/* ── 홈: 큰 리그전, 길게 놓인 모험, 아래에 나머지 셋. 이름은 그림 위에 적는다 ── */
+.home-logo{position:absolute;left:16px;top:calc(17px + env(safe-area-inset-top));height:24px;filter:brightness(0) invert(18%) sepia(22%) saturate(1300%) hue-rotate(335deg)}
+.plays{position:absolute;inset:calc(58px + env(safe-area-inset-top)) 14px 14px;display:grid;grid-template:minmax(0,1.42fr) minmax(0,1fr) auto/repeat(3,minmax(0,1fr));gap:12px 11px}
+html body .play{position:relative;display:block;min-width:0;min-height:0;margin:0;padding:0;border:4px solid #fffdf8;border-radius:27px;background:var(--night);box-shadow:0 0 0 .5px #3f2f2526,0 1px 3px #3f2f2529,0 12px 22px -9px #3f2f2566;color:#fff;aspect-ratio:1}
+html body :is(.play-main,.play-road){grid-column:1/-1;border-radius:32px;aspect-ratio:auto}
+.play-art{position:absolute;inset:0;overflow:hidden;border-radius:23px;container-type:size}
+:is(.play-main,.play-road) .play-art{border-radius:28px}
+.play-art .mode-stage{bottom:0;width:max(100cqw,176cqh)}
+.play-main .mode-stage{left:54%}
+.play-art::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(#0a162a00,#0a162ab3)}
+:is(.play-main,.play-road) .play-art::after{inset:0;background:linear-gradient(18deg,#0a162acc,#0a162a00 40%)}
+.play > b{position:absolute;z-index:1;left:0;right:0;bottom:9px;font-size:15.5px;font-weight:900;line-height:1;letter-spacing:-.055em;text-align:center;text-shadow:0 1px 5px #0a162acc;white-space:nowrap;word-spacing:.1em}
+#roadNext{margin-left:.16em}
+:is(.play-main,.play-road) > b{left:18px;right:auto;bottom:17px;font-size:27px}
+.play-main > b{font-size:32px;bottom:19px}
+#roadBanner{background:radial-gradient(80% 90% at 56% 40%,#0000,#041317a6),url(./media/road/mid.svg) 50% 86%/auto 560%,url(./media/road/far.svg) 50% 86%/auto 560%,url(./media/road/glow.svg) 50% 60%/auto 300%}
+#roadBanner > b{position:absolute;width:5px;height:5px;border-radius:50%;scale:var(--k);background:#f6f3b0;box-shadow:0 0 9px 3px #e4ee8a8c;animation:firefly var(--t) ease-in-out var(--d) infinite}
+#roadBanner > svg{position:absolute;inset:0;width:100%;height:100%}
+html body .play:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+@media (min-aspect-ratio:1/1){
+  .home-logo{left:clamp(18px,2.4vw,36px);top:20px;height:clamp(22px,2.6vw,34px)}
+  .plays{inset:clamp(56px,11dvh,92px) clamp(16px,2.4vw,36px) clamp(14px,3dvh,30px);max-width:1240px;margin:auto;grid-template:minmax(0,1.25fr) minmax(0,1fr)/minmax(0,3.1fr) repeat(3,minmax(0,1fr));gap:clamp(10px,1.4vw,18px)}
+  html body .play{aspect-ratio:auto}
+  html body .play-main{grid-area:1/1/3/2}html body .play-road{grid-area:1/2/2/5}
+  .play > b{font-size:clamp(14px,2.7dvh,21px)}
+  .play-road > b{left:22px;font-size:clamp(23px,4.6dvh,36px)}.play-main > b{left:24px;bottom:24px;font-size:clamp(30px,6.4dvh,52px)}
+}
+@media (prefers-reduced-motion:reduce){.forest b,#roadBanner b{animation:none;opacity:.7}.road-flag{animation:none}}
+
+/* ── 아직 없는 카드: 종이에 눌린 빈자리. 어느 편성 창에서나 같다 ── */
+html body .char-tile.char-tile.char-tile.char-tile.char-tile.unowned{background:linear-gradient(#eadcc4,#f4ead8) !important;box-shadow:inset 0 2px 5px #6b4a2a45,inset 0 0 0 1px #6b4a2a1a,0 1px 0 #fff !important}
+html body .char-tile.unowned .tile-art.tile-art{background:none !important;box-shadow:none;filter:none}
+.char-tile.unowned .tile-art.tile-art::after{display:none}
+html body .char-tile.unowned .tile-art :is(.char-emoji,.character-sprite){filter:brightness(0) invert(.3) sepia(.6) !important;opacity:.2}
+html body .char-tile.unowned .tile-name.tile-name{background:none !important;box-shadow:none !important;color:#a68c6b !important}
+.char-tile.unowned .tile-stars{display:none !important}
+
+/* ── 편성: 출전할 카드를 꽂는 자리. 모음의 빈칸과 같은 모양이다 ── */
+html body .roster #lineup > span{border-radius:13px !important;background:#efe2cb !important;box-shadow:inset 0 2px 0 #3f2f250f !important;color:#b89c78 !important;font-size:19px !important;font-weight:800}
+html body .roster #lineup > button{border-radius:13px !important;background:#fffdf8 !important;box-shadow:0 0 0 1px #3f2f2514,0 3px 7px #3f2f2526 !important}
+
+/* ── 뽑은 카드: 이름은 자르지 않고 좁히고, 별은 그림 앞에 둔다 ── */
+html body .char-tile .tile-stars{z-index:5;filter:drop-shadow(0 0 1.500px #2d221bcc)}
+html body .draw-cell .tile-name.tile-name{padding:0 !important;font-size:10.5px !important;letter-spacing:-.075em;text-overflow:clip}
+
+/* ── 창 ── */
+.online-entry-actions{position:sticky;z-index:2;bottom:-16px;margin:8px -14px -16px !important;padding:12px 14px 16px;background:linear-gradient(#fbf4e800,#fbf4e8 14px);box-shadow:0 24px 0 #fbf4e8}

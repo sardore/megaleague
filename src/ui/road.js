@@ -5,6 +5,7 @@ import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, showCardTooltip } from "./cards.js";
 import { setLeague, state_ui_deck } from "./deck.js";
 import { fillSavedDeck, go, savedTeams, setupFor, syncWallet } from "./home.js";
+import { LAYERS, firefliesHTML } from "./forest.js";
 import { CHESTS, SIZE, SPOTS, WAIT, chestSVG, groundSVG, islesHTML, tileSVG } from "./road-art.js";
 import { startStage } from "./stage-start.js";
 import { characterTileClass, characterTileInner } from "./tiles.js";
@@ -12,8 +13,6 @@ import { characterTileClass, characterTileInner } from "./tiles.js";
 const cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id), owned = id => cardOf(id) && collection().owns(cardOf(id).formGroup || id);
 const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const at = ([x, y]) => `left:${x / SIZE.w * 100}%;top:${y / SIZE.h * 100}%`;
-/* 배경 겹과, 길이 1만큼 움직일 때 따라 움직이는 몫 */
-const LAYERS = [["glow", .06], ["far", .16], ["rays", .1], ["mid", .36], ["near", .66]];
 let root = null;
 
 /** 이 판에 데려갈 덱. 같은 크기로 마지막에 쓴 덱, 없으면 홈에 선 팀에서 채운다. */
@@ -64,7 +63,7 @@ const stateOf = (i, now) => i < now ? "done" : STAGES[i].boss ? "boss" : i === n
 function paint(now) {
   for (const el of root.querySelectorAll(".road-tile")) {
     const i = +el.dataset.i, kind = stateOf(i, now);
-    el.innerHTML = tileSVG(kind, i < now ? "" : STAGES[i].id.split("-")[1], STAGES[i].boss);
+    el.innerHTML = tileSVG(kind, i < now ? "" : i === now || STAGES[i].boss ? null : STAGES[i].id.split("-")[1], STAGES[i].boss);   // 누가 서 있는 판의 번호는 머리 위에 띄운다
     el.className = `road-tile ${i < now ? "done" : i === now ? "now" : "later"}`;
     el.setAttribute("aria-label", `${STAGES[i].id}${i < now ? " 깸" : i > now ? " 잠김" : ""}`);
   }
@@ -74,7 +73,9 @@ function paint(now) {
     el.disabled = opened;
     el.classList.toggle("ready", i < now && !opened);
   }
-  root.querySelector(".road-boss").hidden = now >= STAGES.length;
+  const boss = root.querySelector(".road-boss");
+  boss.hidden = now >= STAGES.length;
+  boss.classList.toggle("now", now === 9);
   root.querySelector(".road-count").textContent = `${now} / ${STAGES.length}`;
 }
 function drift() {
@@ -98,21 +99,21 @@ export function open(section) {
   const now = road().at, hero = (savedTeams().last || []).find(owned) || "wayli";
   if (!root.firstChild) {
     root.innerHTML = `<header class="road-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><div><b>깊은 숲</b><span class="road-count"></span></div></header>
-<div class="road-scene" aria-hidden="true"><div>${LAYERS.map(([n]) => `<i style="background-image:url(./assets/media/road/${n}.svg)"></i>`).join("")}${Array.from({ length: 14 }, (_, i) => `<b style="left:${(i * 37 + 9) % 94 + 3}%;top:${(i * 53 + 21) % 88 + 6}%;--i:${i}"></b>`).join("")}</div></div>
+<div class="road-scene" aria-hidden="true"><div class="forest">${LAYERS.map(([n]) => `<i style="background-image:url(./assets/media/road/${n}.svg)"></i>`).join("")}${firefliesHTML()}</div></div>
 <div class="road-map">${groundSVG()}${islesHTML()}<p class="road-soon">다음 지역 준비 중</p>${SPOTS.map((p, i) => `<button type="button" class="road-tile" data-i="${i}" style="${at(p)};--i:${i}"></button>`).reverse().join("")}
-<div class="road-boss" style="${at(SPOTS[9])}">${pictogramHTML("default", STAGES[9].foes[0])}</div>${Object.entries(CHESTS).map(([i, p]) => `<button type="button" class="road-chest" data-i="${i}" aria-label="뽑기권 상자" style="${at(p)}"></button>`).join("")}<div class="road-hero"></div></div>`;
+<div class="road-boss" style="${at(SPOTS[9])}">${pictogramHTML("default", STAGES[9].foes[0])}<b class="road-flag">${STAGES[9].id}</b></div>${Object.entries(CHESTS).map(([i, p]) => `<button type="button" class="road-chest" data-i="${i}" aria-label="뽑기권 상자" style="${at(p)}"></button>`).join("")}<div class="road-hero"></div></div>`;
     root.addEventListener("scroll", () => requestAnimationFrame(drift), { passive: true });
     root.querySelector(".page-back").onclick = () => go("home");
     root.querySelector(".road-map").onclick = event => {
-      const tile = event.target.closest(".road-tile"), chest = event.target.closest(".road-chest");
-      const no = el => el.animate([{ translate: "0" }, { translate: "-5px" }, { translate: "5px" }, { translate: "-3px" }, { translate: "0" }], 260);
+      const tile = event.target.closest(".road-tile") || event.target.closest(".road-hero,.road-boss") && root.querySelector(".road-tile.now"), chest = event.target.closest(".road-chest");
+      const no = el => el.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), 260);   // 자리는 translate 로 잡혀 있으므로 그것을 덮지 않는다
       if (chest) chest.classList.contains("ready") ? openChest(+chest.dataset.i, chest) : no(chest);
       else if (tile) tile.classList.contains("later") ? no(tile) : openStage(STAGES[tile.dataset.i]);
     };
   }
   paint(now);
   const stand = root.querySelector(".road-hero");
-  stand.innerHTML = `<div>${pictogramHTML("default", hero)}</div>`;
+  stand.innerHTML = `<div>${pictogramHTML("default", hero)}</div>${now < 9 ? `<b class="road-flag">${STAGES[now].id}</b>` : ""}`;
   stand.style.cssText = at(spotOf(now));
   const from = road().stood;
   if (from !== now) road().stand(now);

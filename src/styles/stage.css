@@ -1,6 +1,6 @@
 /* 전투 화면은 main 의 노을 경기장(battle-skin.css) 그대로다. 여기에는 그 위에 더한 것만 둔다. */
-#game,body:has(#game.active){--s0:#17102e;--s1:#231a45;--s2:#3a2d68;--s3:#54438a;--t2:#b9abde}
-#game{--ink:#fff;--ink2:#b9abde}
+#game,body:has(#game.active){--s0:var(--b0);--s1:var(--b1);--s2:var(--b2);--s3:var(--b3);--t2:var(--bt)}
+#game{--ink:#fff;--ink2:var(--bt)}
 
 /* ── 새로 들어온 에너지 ── */
 /* 반쪽은 아래만 차 있고 위는 빈 테두리로 남는다. 45도로 돌려 두었으므로 135deg 가 화면의 아래쪽이다 */
@@ -37,15 +37,15 @@ html body .leave-battle{left:2px;top:0;width:34px;height:34px;background:var(--s
 #game .log-panel .side-head b{color:#fff !important}
 
 /* ── 어두운 단추 위의 기술 그림 설명 ── */
-#game .note{color:#efe9ff}
+#game .note{color:var(--bl)}
 #game .n-t{&.dmg,&.atk{--c:#ff8d96}&.heal{--c:#6fe3a4}&.guard{--c:#8fc0ff}&.bar{--c:#ff9ed1}&.burn{--c:#ffa36b}&.poison{--c:#cfa3ff}&.freeze{--c:#7fdcff}&.slow{--c:#c6cfe6}&.para{--c:#ffd75e}&.seal{--c:#cdc3ee}&.inv{--c:#ffd27a}&.ok{--c:#74e6d8}&.clock{--c:#c8aeff}}
-#game .n-who{&.foe{background:#7c2f49;color:#ffd5da}&.ally{background:#22604e;color:#cff7e2}&.me{background:#2f4b8c;color:#dbe7ff}&.any{background:#54438a;color:#eee8ff}}
+#game .n-who{&.foe{background:#7c2f49;color:#ffd5da}&.ally{background:#22604e;color:#cff7e2}&.me{background:#2f4b8c;color:#dbe7ff}&.any{background:var(--b3);color:#eee8ff}}
 #game .n-to{background:#a99bd0}
 #game .n-fork > *,#game .n-table > :last-child > span{background:#ffffff1a}
-#game .n-fork .n-q{background:#5a4a94;color:#efe9ff}
-#game .n-fork > .per .n-q{background:#6a4fae;color:#f3ecff}
-#game :is(.n-when,.n-head,.n-table em){color:#c9bcf2}
-#game .n-limit{background:#17102e}
+#game .n-fork .n-q{background:#5a4a94;color:var(--bl)}
+#game .n-fork > .per .n-q{background:#6a4fae;color:var(--bl)}
+#game :is(.n-when,.n-head,.n-table em){color:var(--bt)}
+#game .n-limit{background:var(--b0)}
 #game .note .pip.any{border-color:#c6b9ec}
 
 /* ── 폰: 행동창이 커져도 캐릭터와 후열이 가려지지 않게 칸 높이를 화면에 맞춘다. 캐릭터 크기는 그대로다 ── */
@@ -60,10 +60,10 @@ html body .leave-battle{left:2px;top:0;width:34px;height:34px;background:var(--s
 @media (max-width:900px){html body #game .unit-skill-list{display:none !important}}
 /* 쓸 수 있는 기술은 단추가 색을 띠므로 글씨는 흰색 */
 #game .skill-tile:not(:disabled) .note :is(.n-t,.n-when,.n-head,em){--c:#fff;color:#fff}
-#game .skill-tile:not(:disabled) .note :is(.n-who,.n-q,.n-fork > .per .n-q){background:#17102e73;color:#fff}
+#game .skill-tile:not(:disabled) .note :is(.n-who,.n-q,.n-fork > .per .n-q){background:color-mix(in srgb,var(--b0) 45%,transparent);color:#fff}
 
 /* ── 로그: 어두운 판 위의 밝은 글씨 ── */
-html body #game .log-panel .log{color:#e4dcf8;background:#17102ef5}
+html body #game .log-panel .log{color:var(--bl);background:color-mix(in srgb,var(--b0) 96%,transparent)}
 html body #game .log-panel .log .turn{color:#ffd166}html body #game .log-panel .log .damage{color:#ff9a8f}html body #game .log-panel .log .heal{color:#7ee2a8}html body #game .log-panel .log .aiwhy{color:#b8a0ff}
 /* 채팅 단추는 행동창 바로 위 빈 줄에. 행동창의 로그 단추를 가리지 않는다 */
 @media (max-width:900px) and (orientation:portrait){html body #onlineChatBtn{bottom:calc(var(--actions-h,126px) + 6px) !important;width:38px !important;height:38px !important;min-height:0 !important}}
