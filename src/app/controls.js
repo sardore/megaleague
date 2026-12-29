@@ -1,5 +1,7 @@
 import { bindBattleLog } from "../ui/battle-log.js";
 import { ownsCard } from "./collection.js";
+import { stageOf } from "./road.js";
+import { startStage } from "../ui/stage-start.js";
 import { fillSavedDeck, initializeHome } from "../ui/home.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other } from "../engine/actions.js";
@@ -25,7 +27,11 @@ export function initializeAppControls() {
     state_ui_deck.plusStarSelection = resolvePlusStarChoice(state_ui_deck.plusStarSelection, state_ui_battle_state.selected, "P");
     renderSetup(false);
   };
-  state_ui_battle_state.$("#startBtn").onclick = () => startBattle();
+  state_ui_battle_state.$("#startBtn").onclick = () => {
+    const stage = stageOf(document.getElementById("setup").dataset.stage);
+    if (stage) startStage(stage, [...state_ui_battle_state.selected]);
+    else startBattle();
+  };
   state_ui_battle_state.$("#closeModal").onclick = () => {
     hideCardTooltip();
     if (systems.OnlineRuntime?.ui?.closeOwnedModal?.("global-modal-close")) {

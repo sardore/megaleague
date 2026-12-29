@@ -36,6 +36,18 @@ html body .leave-battle{left:2px;top:0;width:34px;height:34px;background:var(--s
 @media (max-width:900px) and (orientation:landscape){html body .leave-battle{width:28px;height:28px}}
 #game .log-panel .side-head b{color:#fff !important}
 
+/* ── 어두운 단추 위의 기술 그림 설명 ── */
+#game .note{color:#efe9ff}
+#game .n-t{&.dmg,&.atk{--c:#ff8d96}&.heal{--c:#6fe3a4}&.guard{--c:#8fc0ff}&.bar{--c:#ff9ed1}&.burn{--c:#ffa36b}&.poison{--c:#cfa3ff}&.freeze{--c:#7fdcff}&.slow{--c:#c6cfe6}&.para{--c:#ffd75e}&.seal{--c:#cdc3ee}&.inv{--c:#ffd27a}&.ok{--c:#74e6d8}&.clock{--c:#c8aeff}}
+#game .n-who{&.foe{background:#7c2f49;color:#ffd5da}&.ally{background:#22604e;color:#cff7e2}&.me{background:#2f4b8c;color:#dbe7ff}&.any{background:#54438a;color:#eee8ff}}
+#game .n-to{background:#a99bd0}
+#game .n-fork > *,#game .n-table > :last-child > span{background:#ffffff1a}
+#game .n-fork .n-q{background:#5a4a94;color:#efe9ff}
+#game .n-fork > .per .n-q{background:#6a4fae;color:#f3ecff}
+#game :is(.n-when,.n-head,.n-table em){color:#c9bcf2}
+#game .n-limit{background:#17102e}
+#game .note .pip.any{border-color:#c6b9ec}
+
 /* ── 폰: 행동창이 커져도 캐릭터와 후열이 가려지지 않게 칸 높이를 화면에 맞춘다. 캐릭터 크기는 그대로다 ── */
 @media (max-width:900px) and (max-aspect-ratio:1/1){
   html body #game{--rest:424px}

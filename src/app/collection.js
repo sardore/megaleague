@@ -81,6 +81,8 @@ export function createCollection(list, storage, random = Math.random) {
       save();
       return true;
     },
+    /** 길 위의 상자처럼 판 밖에서 얻는 뽑기권 */
+    gain(n) { state = read(); state.tickets += count(n); save(); },
     /** 한 판에 한 번만. 받은 장수를 돌려준다 */
     reward(game, won) {
       const id = String(game?.matchId || game?.battleId || "");

@@ -1,6 +1,8 @@
 import { screenMotion } from "./motion.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 import { enterScreen, rewardHTML } from "./home.js";
+import { road, stageOf } from "../app/road.js";
+import { startStage } from "./stage-start.js";
 export const state_ui_results = {
   ResultContributionViewModelOwner: undefined,
   ResultContributionPresentationOwner: undefined,
@@ -187,7 +189,7 @@ export function initializeUiResults() {
     const leaveToSetup = (reason = "result-to-setup") => {
       const runtimeState = String(systems.OnlineRuntime?.debug?.().state || "IDLE");
       if (!["IDLE", "CLOSED", "FAILED"].includes(runtimeState)) return systems.OnlineRuntime.returnToSetup(reason);
-      return request("home", reason);
+      return request(state_ui_battle_state.game?.stage ? "road" : "home", reason);
     };
     const resumeBattle = (reason = "battle-resume", options = {}) => {
       if (state_ui_battle_state.game && !state_ui_battle_state.game.winner) state_ui_battle_state.game.paused = false;
@@ -209,7 +211,8 @@ export function showVictoryResult() {
   if (isZombieCave(state_ui_battle_state.game)) return showZombieCaveResult(state_ui_battle_state.game);
   const mine = pvpTeamStats(state_ui_battle_state.game, "P");
   const enemy = pvpTeamStats(state_ui_battle_state.game, "A");
-  const won = state_ui_battle_state.game.winner === "P";
+  const won = state_ui_battle_state.game.winner === "P", stage = stageOf(state_ui_battle_state.game.stage);
+  if (stage && won) road().win(stage.id);
   state_ui_battle_state.$("#modalContent").innerHTML = `
           <div class="victory-window ${won ? "" : "defeat"}">
             <div class="victory-title">${won ? "승리" : "패배"}</div>${rewardHTML(state_ui_battle_state.game, won)}
@@ -225,8 +228,9 @@ export function showVictoryResult() {
             </div>
             <div class="choice-list" style="justify-content:center">
               <button id="victoryField">전장 결과 보기</button>
-              <button id="victoryRematch" class="primary">같은 덱으로 재대결</button>
-              <button id="victoryMenu">메인 메뉴</button>
+${stage && won ? '<button id="victoryMenu" class="primary">길로 돌아가기</button>' : `
+              <button id="victoryRematch" class="primary">${stage ? "다시 도전" : "같은 덱으로 재대결"}</button>
+              <button id="victoryMenu">${stage ? "길로 돌아가기" : "메인 메뉴"}</button>`}
             </div>
           </div>`;
   state_ui_battle_state.$("#modal").classList.add("open");
@@ -237,9 +241,11 @@ export function showVictoryResult() {
     state_ui_battle_state.$("#modal").classList.remove("open");
     state_ui_results.NavigationApplication.leaveToSetup("victory-menu");
   };
-  state_ui_battle_state.$("#victoryRematch").onclick = () => {
+  const rematch = state_ui_battle_state.$("#victoryRematch");
+  if (rematch) rematch.onclick = () => {
     state_ui_battle_state.$("#modal").classList.remove("open");
     const cfg = state_ui_battle_state.lastBattleConfig;
+    if (stage) return startStage(stage, cfg.pDeck);
     startBattle(String(Date.now()), {
       pDeck: [...cfg.pDeck],
       aDeck: [...cfg.aDeck],

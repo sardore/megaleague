@@ -1,4 +1,5 @@
 import { rememberTeam } from "./home.js";
+import { RULES, applyStage } from "../app/road.js";
 import { presentRaidReward, scheduleRaidTurn, commitRaidActionPresentation } from "../features/boss-raid.js";
 import { specIsHostMatch, specStartHostBroadcast } from '../features/spectators.js';
 import { aiReason, maskedStateFor } from "../ai/search.js";
@@ -642,7 +643,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
     variance: false,
     difficulty: "normal"
   } : null;
-  const battleLeague = state_ui_deck.LeagueFormatOwner.normalizeLeague(isOnline ? sharedRules.league || state_ui_deck.leagueSelection : state_ui_deck.leagueSelection),
+  const battleLeague = state_ui_deck.LeagueFormatOwner.normalizeLeague(isOnline ? sharedRules.league || state_ui_deck.leagueSelection : onlineConfig?.stage?.league || state_ui_deck.leagueSelection),
     fallbackComposition = battleLeague === "comprehensive" ? state_ui_deck.LeagueFormatOwner.normalizeComposition(isOnline ? state_ui_deck.p2p?.localComposition || sharedRules.composition || state_ui_deck.comprehensiveComposition : state_ui_deck.comprehensiveComposition) : state_ui_deck.comprehensiveComposition;
   let seed = seedOverride || state_ui_battle_state.$("#seedInput").value.trim() || String(Date.now()),
     pDeck = onlineConfig?.pDeck || [...state_ui_battle_state.selected],
@@ -651,6 +652,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
       P: state_ui_deck.plusStarSelection,
       A: onlineConfig?.remotePlusStar || null
     },
+    stage = onlineConfig?.stage || null,
     battleCompositions = state_ui_deck.LeagueFormatOwner.normalizeTeamCompositions(battleLeague, onlineConfig?.leagueCompositions || onlineConfig?.compositions || sharedRules?.compositions || {
       P: fallbackComposition,
       A: isOnline ? state_ui_deck.p2p?.remoteComposition || null : fallbackComposition
@@ -666,15 +668,16 @@ export function startBattle(seedOverride, onlineConfig = null) {
   state_ui_battle_state.game = newGame(pDeck, aDeck, {
     seed,
     variance: isOnline ? false : state_ui_battle_state.$("#variance").checked,
-    difficulty: isOnline ? "normal" : state_ui_battle_state.$("#difficulty").value,
+    difficulty: isOnline || stage ? "normal" : state_ui_battle_state.$("#difficulty").value,
     mode: onlineConfig?.mode || state_ui_battle_state.$("#mode").value,
     league: battleLeague,
     leagueComposition: battleLeague === "comprehensive" ? battleComposition : null,
     leagueCompositions: battleCompositions,
-    firstTeam: onlineConfig?.firstTeam || null,
+    firstTeam: onlineConfig?.firstTeam || RULES[stage?.rule]?.firstTeam || null,
     onlineCoin: onlineConfig?.coinResult || null,
     plusStar: battlePlusStar
   });
+  if (stage) applyStage(state_ui_battle_state.game, stage);
   if (isOnline && state_ui_battle_state.game?.mode === "online") {
     state_ui_deck.p2p.playerId ||= stableOnlinePlayerId();
     state_ui_deck.p2p.matchId ||= state_ui_battle_state.game.matchId || seedOverride || randomId("match");

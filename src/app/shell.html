@@ -24,16 +24,18 @@
 <div class="home-team" id="homeTeam"></div>
 <img class="home-title" alt="메가리그" src="./assets/media/logo.svg">
 <div class="home-modes">
+<button class="mode-card" id="roadBtn"><span class="mode-art" id="roadBanner"></span><b><small>모험</small><span id="roadNext"></span></b></button>
 <button class="mode-card" id="leagueBtn" data-land="league"><span class="mode-art" data-scene="league"></span><b>리그전</b></button>
 <button class="mode-card" id="onlineBtn" data-land="online"><span class="mode-art" data-scene="online"></span><b>온라인 대전</b></button>
 <button class="mode-card" id="bossRaidBtn" data-land="boss"><span class="mode-art" data-scene="boss"></span><b>보스전</b></button>
 <button class="mode-card" id="zombieCaveBtn" data-land="cave"><span class="mode-art" data-scene="cave"></span><b>좀비굴</b></button>
 </div>
 </section>
+<section class="screen" id="road" aria-label="모험"></section>
 <section class="screen" id="collect" aria-label="모음"></section>
 <section class="screen" id="draw" aria-label="뽑기"></section>
 <section class="screen" id="setup">
-<header class="page-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><h1>리그전</h1></header>
+<header class="page-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><h1 id="setupTitle">리그전</h1></header>
 <div class="league-select-shell">
 <div class="league-chooser" id="leagueChooser"></div>
 <div class="comprehensive-pattern-picker" hidden="" id="comprehensivePatternPicker">

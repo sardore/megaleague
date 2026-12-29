@@ -6,6 +6,8 @@ import { state_ui_battle_state } from "./battle-state.js";
 import { gradeTierClass, pictogramHTML, showCardTooltip } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
 import { modeSceneHTML } from "./mode-scenes.js";
+import { STAGES, road } from "../app/road.js";
+import { bannerSVG } from "./road-art.js";
 import { state_ui_results } from "./results.js";
 import { renderSetup, state_ui_setup } from "./setup.js";
 
@@ -15,7 +17,7 @@ const TEAM_KEY = "megaleague.teams", FIRST_TEAM = ["wayli", "sweetna", "angel", 
 const byId = id => document.getElementById(id), cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id);
 let leave = null, visit = 0;
 
-function savedTeams() {
+export function savedTeams() {
   try { return JSON.parse(localStorage.getItem(TEAM_KEY)) || {}; } catch { return {}; }
 }
 /** 마지막으로 쓴 덱. 홈에 서 있고, 다음 편성 때 그대로 채워진다. */
@@ -29,7 +31,7 @@ export function rememberTeam(deck, league = null) {
 export const setLand = land => { document.body.dataset.land = land; };
 /** 모드에서 연 창은 닫거나 다른 화면으로 갈 때까지 그 모드의 땅이다. 이름은 모드 그림과 같다. */
 export const setModalLand = scene => { byId("modal").dataset.land = scene; };
-const LANDS = { draw: "shore", setup: "turf", game: "arena" };   // 홈은 팀을, 모음은 지금 보이는 땅을 따른다
+const LANDS = { road: "meadow", draw: "shore", setup: "turf", game: "arena" };   // 홈은 팀을, 모음은 지금 보이는 땅을 따른다
 const homeTeam = () => (savedTeams().last || FIRST_TEAM).filter(cardOf).slice(0, 4);
 
 export const standHTML = (c, extra = "") => `<div class="stand ${gradeTierClass(c)}" ${extra} data-info-card="stand" data-card-id="${c.id}" role="button" tabindex="0" aria-label="${c.name} 정보">${pictogramHTML("default", c.id)}</div>`;
@@ -53,6 +55,10 @@ function renderHome() {
     byId("home").className = `screen info-scene ${tier}${byId("home").classList.contains("active") ? " active" : ""}`;
     mountScenery(view);
   }
+  road().reload();
+  const at = road().at, next = STAGES[Math.min(at, STAGES.length - 1)], short = s => s ? s.id.split("-")[1] : "";
+  byId("roadNext").textContent = at ? next.id : "1-1";
+  byId("roadBanner").innerHTML = bannerSVG({ now: short(next), after: short(STAGES[at + 1]) });
   const root = byId("homeTeam"), key = team.join();
   if (root.dataset.team === key) return;
   root.dataset.team = key;
@@ -62,7 +68,7 @@ function renderHome() {
   return () => root.classList.remove("arriving");
 }
 /* 모음과 뽑기는 나눠 받는다. 받아 둔 뒤에는 화면이 바뀌는 그 자리에서 채워 빈 장면이 끼지 않는다. */
-const SCREENS = { collect: () => import("./collect.js"), draw: () => import("./draw.js") }, ready = {};
+const SCREENS = { collect: () => import("./collect.js"), draw: () => import("./draw.js"), road: () => import("./road.js") }, ready = {};
 const load = async id => ready[id] ||= await SCREENS[id]();
 /** 화면이 바뀔 때마다 한 번. 화면을 켜고 끄는 일은 NavigationApplication 이 한다. 이미 있는 화면으로는 다시 들어가지 않는다. */
 export async function enterScreen(id) {
@@ -83,9 +89,17 @@ export async function enterScreen(id) {
     if (now === visit) leave = module.open(byId(id));
   }
 }
+/** 편성 화면은 리그전과 스테이지가 함께 쓴다. 스테이지에서는 리그와 전투 설정이 정해져 있으므로 감춘다. */
+export function setupFor(stage) {
+  const setup = byId("setup");
+  setup.dataset.stage = stage?.id || "";
+  byId("setupTitle").textContent = stage ? `${stage.id} 덱 편성` : "리그전";
+  setup.querySelector(".page-back").dataset.nav = stage ? "road" : "home";
+}
 export const go = id => state_ui_results.NavigationApplication.request(id);
 
 function openLeague() {
+  setupFor(null);
   if (!state_ui_battle_state.selected.length) fillSavedDeck();
   renderSetup(false);   // 그사이 뽑은 캐릭터가 보이도록 열 때마다 다시 그린다
   go("setup");
@@ -105,6 +119,7 @@ export function rewardHTML(game, won) {
 export function initializeHome() {
   for (const art of document.querySelectorAll("[data-scene]")) art.innerHTML = modeSceneHTML(art.dataset.scene);
   byId("leagueBtn").onclick = openLeague;
+  byId("roadBtn").onclick = () => go("road");
   byId("wallet").querySelector(".ticket").onclick = () => go("draw");
   /* 아직 없는 캐릭터의 타일은 어느 편성 창에서든 모음으로 데려간다. 창마다 따로 막지 않는다. */
   const toCollect = event => {

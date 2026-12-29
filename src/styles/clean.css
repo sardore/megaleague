@@ -1,13 +1,13 @@
-/* ===== 어둡고 단순한 화면 =====
-   바탕은 검정에 가까운 하나, 판은 그보다 한 단계 밝은 하나, 강조색은 파랑 하나. 색은 캐릭터 카드만 갖는다. */
-:root{color-scheme:dark;--ink:#f3f0fb;--ink2:#a69fbd;--paper:#1f1a30;--bg0:#14101f;--bg1:#0c0914;--line0:#332c49;--go:#5b9bff;--lift:0 1px 2px #0006,0 6px 18px #0006;--pad:16px}
-html body{background:linear-gradient(#1b1729,var(--bg1)) fixed !important;color:var(--ink)}
+/* ===== 밝고 단순한 화면 =====
+   바탕은 크림색 하나, 판은 그보다 밝은 하나, 강조색은 파랑 하나. 나머지 색은 캐릭터와 그림이 갖는다. */
+:root{--ink:#3f3029;--ink2:#8b7767;--paper:#fffcf6;--bg0:#f8f0e2;--bg1:#efe2cc;--line0:#eadfcb;--go:#3478f6;--lift:0 1px 2px #5b3f2214,0 6px 18px #5b3f221f;--pad:16px}
+html body{background:linear-gradient(#fdfaf7,var(--bg1)) fixed !important;color:var(--ink)}
 
 /* 탭 */
-html body .tabs{background:var(--paper) !important;box-shadow:0 -1px 0 var(--line0),0 -8px 24px #00000020}
+html body .tabs{background:var(--paper) !important;box-shadow:0 -1px 0 var(--line0),0 -8px 24px #3f2f250f}
 html body .tabs::before,html body .tabs::after{display:none !important}
 html body .tabs button{color:var(--ink2);font-weight:700}
-.tabs .a{fill:#b9c1d4}.tabs .b{fill:#9aa4bd}
+.tabs .a{fill:#d2c8bb}.tabs .b{fill:#bcae9b}
 .tabs [aria-current=true]{color:var(--go) !important}
 .tabs [aria-current=true] svg{transform:none}
 .tabs [aria-current=true] .a{fill:#8fb7ff}.tabs [aria-current=true] .b{fill:var(--go)}
@@ -17,7 +17,7 @@ html body .wallet > *{background:var(--paper);color:var(--ink);box-shadow:var(--
 /* ── 홈: 큰 그림 하나, 그 아래 할 일 ── */
 html body #home{background:none !important}
 @media (max-aspect-ratio:1/1){
-  .home-title{top:calc(16px + env(safe-area-inset-top));height:24px;filter:none !important}
+  .home-title{top:calc(16px + env(safe-area-inset-top));height:24px;filter:brightness(0) invert(18%) sepia(22%) saturate(1300%) hue-rotate(335deg) !important}
   #home .home-view,#home .home-team{left:var(--pad);right:var(--pad);top:calc(62px + env(safe-area-inset-top));bottom:auto;height:calc(100% - 392px - env(safe-area-inset-top));min-height:230px}
   #home .home-view{border-radius:28px;box-shadow:var(--lift)}
   #home .scenery{--w:max(150vw,calc((100dvh - 392px)*1.62));mask:none;top:auto;bottom:-4%}
@@ -32,7 +32,7 @@ html body #home{background:none !important}
 .mode-card b{bottom:0;height:38px;line-height:38px;font-size:14.5px;font-weight:800;letter-spacing:-.03em;text-shadow:none;color:var(--ink)}
 #leagueBtn .mode-art{inset:0}
 #leagueBtn .mode-art{border-radius:22px}
-#leagueBtn::after{background:linear-gradient(90deg,#10204cb0,#10204c00 62%)}
+#leagueBtn::after{background:linear-gradient(90deg,#3a2b22b0,#3a2b2200 62%)}
 #leagueBtn .mode-stage{left:auto;right:0;translate:0;bottom:-34cqh}
 #leagueBtn b{left:20px;right:auto;bottom:18px;height:auto;line-height:1.1;font-size:27px;font-weight:900;color:#fff}
 
@@ -45,11 +45,11 @@ html body .char-tile.char-tile.char-tile.char-tile{border:0 !important;border-ra
 .char-tile .tile-stars .half{background:linear-gradient(90deg,#fff 50%,#fff6 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
 html body .char-tile.league-slot-blocked{opacity:.38;filter:none !important}
 html body .char-tile.selected{box-shadow:0 0 0 3px var(--go),var(--lift) !important}
-.char-tile .tile-order{left:auto !important;right:9px;top:auto !important;bottom:30px;translate:none !important;transform:none !important;margin:0 !important;width:24px !important;height:24px !important;line-height:24px !important;font-size:13px !important;background:var(--go) !important;border:0 !important;box-shadow:0 0 0 2px #ffffff24 !important;color:#fff !important}
+.char-tile .tile-order{left:auto !important;right:9px;top:auto !important;bottom:30px;translate:none !important;transform:none !important;margin:0 !important;width:24px !important;height:24px !important;line-height:24px !important;font-size:13px !important;background:var(--go) !important;border:0 !important;box-shadow:0 0 0 2px #fff !important;color:#fff !important}
 html body .char-tile.selected .tile-art{opacity:1 !important;filter:none !important}
-html body .char-tile.unowned .tile-art{filter:grayscale(1) contrast(.7) brightness(.42)}
+html body .char-tile.unowned .tile-art{filter:grayscale(1) contrast(.5) brightness(1.5)}
 .char-tile.unowned::after{display:none}
-.char-tile.unowned .tile-name{color:#7d7596 !important}
+.char-tile.unowned .tile-name{color:#c5b8a7 !important}
 
 /* ── 편성 ── */
 html body #setup{background:none !important}
@@ -64,32 +64,32 @@ html body .league-chooser .leagueTab{flex:1;width:auto !important;height:38px !i
 .leagueTab::before,.leagueTab::after{display:none !important}
 .leagueTab svg{display:none !important}
 .leagueTab *{color:inherit !important;text-shadow:none !important;font-size:inherit !important;margin:0 !important}
-html body .league-chooser .leagueTab.active{background:var(--paper) !important;color:var(--ink) !important;box-shadow:0 1px 4px #00000050 !important}
+html body .league-chooser .leagueTab.active{background:var(--paper) !important;color:var(--ink) !important;box-shadow:0 1px 4px #3f2f2526 !important}
 html body #setup .panel{background:none !important;border:0 !important;box-shadow:none !important;color:var(--ink) !important}
 html body #setup :is(h2,h3,label,p,span,summary):not(.char-tile *):not(.roster *):not(.leagueTab *){color:var(--ink) !important;text-shadow:none !important}
 #setup h2{font-size:17px !important}#setup h2::before{display:none !important}
 #setup .deck-count{color:var(--go) !important}
 #setup .muted{color:var(--ink2) !important}
 html body #setup :is(.pool-tools input,select,.settings input:not(.switch)){background:var(--paper) !important;color:var(--ink) !important;box-shadow:inset 0 0 0 1px var(--line0) !important;border-radius:12px !important}
-#setup select option{background:#1b1729}
-#setup ::placeholder{color:#7d7596 !important}
+#setup select option{background:#fff}
+#setup ::placeholder{color:#c3b6a5 !important}
 html body #setup .deck-grid{gap:10px !important}
 @media (max-width:600px){html body #setup .deck-grid{grid-template-columns:repeat(3,minmax(0,1fr)) !important}}
 html body #setup .settings{background:var(--paper) !important;border-radius:20px !important;box-shadow:var(--lift) !important}
-html body #setup .roster{background:var(--paper) !important;box-shadow:0 -1px 0 var(--line0),0 -10px 26px #00000037 !important;border-radius:22px 22px 0 0 !important}
+html body #setup .roster{background:var(--paper) !important;box-shadow:0 -1px 0 var(--line0),0 -10px 26px #3f2f251a !important;border-radius:22px 22px 0 0 !important}
 html body #setup .roster::before{display:none !important}
-.roster :is(#lineup > *){background:#231e35 !important;color:var(--ink) !important;border:0 !important;box-shadow:none !important;border-radius:12px !important;text-shadow:none !important}
+.roster :is(#lineup > *){background:#fbf6f0 !important;color:var(--ink) !important;border:0 !important;box-shadow:none !important;border-radius:12px !important;text-shadow:none !important}
 .roster #lineup *{color:var(--ink) !important;text-shadow:none !important}
-.roster #lineup > *:empty,.roster #lineup .empty{box-shadow:inset 0 0 0 1.5px #ffffff24 !important}
+.roster #lineup > *:empty,.roster #lineup .empty{box-shadow:inset 0 0 0 1.5px #ece0d1 !important}
 
 /* 단추: 채운 것 하나, 나머지는 흰색 */
 html body :is(.trade-buy,.draw-buttons .again,.primary,.launch-row #startBtn):not(:disabled){background:var(--go) !important;color:#fff !important;box-shadow:0 4px 14px #3478f64d !important;text-shadow:none !important;border-radius:99px !important}
-html body :is(.launch-row #randomDeck,.draw-buttons .done,.trade-info,#closeModal,.modalbox .choice-list button):not(:disabled){background:#2c2642 !important;color:var(--ink) !important;box-shadow:none !important;text-shadow:none !important;border-radius:99px !important}
-html body :is(.trade-buy,.draw-buttons .again,.primary,.launch-row button):disabled{background:#161223 !important;color:#7d7596 !important;box-shadow:none !important;border-radius:99px !important}
+html body :is(.launch-row #randomDeck,.draw-buttons .done,.trade-info,#closeModal,.modalbox .choice-list button):not(:disabled){background:#faf4ec !important;color:var(--ink) !important;box-shadow:none !important;text-shadow:none !important;border-radius:99px !important}
+html body :is(.trade-buy,.draw-buttons .again,.primary,.launch-row button):disabled{background:#f7ecde !important;color:#c3b6a5 !important;box-shadow:none !important;border-radius:99px !important}
 .launch-row #startBtn::after{filter:none}
 
 /* ── 모음: 카드첩 ── */
-html body #collect{background:linear-gradient(#1b1729,var(--bg1))}
+html body #collect{background:linear-gradient(#fdfaf7,var(--bg1))}
 .collect-head{color:var(--ink);text-shadow:none}.collect-head h1{font-size:23px;font-weight:900}.collect-head span{color:var(--ink2)}
 .land,.land:last-of-type{background:none;padding:0 var(--pad) 22px;color:var(--ink)}
 .land:first-of-type{padding-top:66px}
@@ -100,20 +100,20 @@ html body .land-folk{background:none;padding:0;display:grid;grid-template-column
 html body .land-folk .dweller{--fig:58px;height:auto;aspect-ratio:63/86;border-radius:12px;background:linear-gradient(oklch(.88 calc(.07*var(--c)) var(--h)),oklch(.95 calc(.035*var(--c)) var(--h))) 50% 4px/calc(100% - 8px) calc(100% - 30px) no-repeat,var(--paper);box-shadow:var(--lift)}
 html body .land-folk .dweller .stand{top:calc(50% - 13px - var(--fig)/2)}
 html body .land-folk .dweller b{top:auto;bottom:4px;color:var(--ink);text-shadow:none;font-size:12px}
-html body .land-folk .dweller.unowned{background:#161223;box-shadow:none}
+html body .land-folk .dweller.unowned{background:#f7ecde;box-shadow:none}
 .dweller.unowned :is(.char-emoji,.character-sprite){opacity:.13}.dweller.unowned .stand::before{opacity:0}
-.dweller.unowned b{color:#7d7596 !important}
+.dweller.unowned b{color:#bcae9b !important}
 html body .dweller.picked{box-shadow:0 0 0 3px var(--go)}
 .dweller:is(.picked,:focus-visible) .stand::before{background:none;box-shadow:none}
-html body .trade{background:var(--paper) !important;color:var(--ink);box-shadow:0 -10px 26px #00000041;border-radius:22px 22px 0 0}
+html body .trade{background:var(--paper) !important;color:var(--ink);box-shadow:0 -10px 26px #3f2f251f;border-radius:22px 22px 0 0}
 .trade::before{display:none}.trade *{text-shadow:none !important}
 
 /* ── 뽑기 ── */
-html body .draw-dock{background:#1b1729f2 !important;box-shadow:var(--lift) !important;border-radius:24px;color:var(--ink)}
+html body .draw-dock{background:#fffffff2 !important;box-shadow:var(--lift) !important;border-radius:24px;color:var(--ink)}
 .draw-dock::before,.draw-dock::after{display:none !important}
 html body .draw-count{background:var(--bg0) !important;box-shadow:none !important;border-radius:14px}
 html body .draw-count button{background:none !important;color:var(--ink2) !important;box-shadow:none !important;text-shadow:none !important}
-html body .draw-count button[aria-pressed=true]{background:var(--paper) !important;color:var(--ink) !important;box-shadow:0 1px 4px #00000050 !important}
+html body .draw-count button[aria-pressed=true]{background:var(--paper) !important;color:var(--ink) !important;box-shadow:0 1px 4px #3f2f2526 !important}
 .draw-dock .pity,.draw-dock .pity *{color:var(--ink) !important;text-shadow:none !important}
 html body .pity i{background:var(--bg0) !important;box-shadow:none !important}html body .pity u{background:var(--go) !important}
 html body .draw-sheet{background:var(--paper) !important;border-radius:26px 26px 0 0;color:var(--ink)}
@@ -122,7 +122,7 @@ html body .draw-sheet{background:var(--paper) !important;border-radius:26px 26px
 
 /* ── 옛 층 걷어 내기 ── */
 html body #setup::before{background:none !important}
-html body .app #setup{--ink:#f3f0fb;--ink2:#a69fbd;--line:var(--line0);--mint:var(--go);--stand:0px}
+html body .app #setup{--line:var(--line0);--mint:var(--go);--stand:0px}
 html body #setup .league-select-shell{margin:0 0 6px !important}
 html body #setup #deckCards .char-tile{border-radius:12px !important}
 html body #setup .panel{padding-top:8px !important}
@@ -131,52 +131,52 @@ html body .char-tile .tile-art{position:absolute !important;inset:4px 4px 26px !
 html body .char-tile .tile-name{position:absolute !important;left:4px !important;right:4px !important;top:auto !important;bottom:1px !important}
 html body .char-tile .tile-stars{color:#fff !important}
 html body #setup #startBtn:not(:disabled),html body #setup #startBtn:enabled{background:var(--go) !important;box-shadow:0 4px 14px #3478f64d !important;border-radius:99px !important}
-html body #setup #randomDeck:not(:disabled){background:#2c2642 !important;color:var(--ink) !important;box-shadow:none !important;border-radius:99px !important}
+html body #setup #randomDeck:not(:disabled){background:#faf4ec !important;color:var(--ink) !important;box-shadow:none !important;border-radius:99px !important}
 html body #setup .settings .switch{accent-color:var(--go)}
 html body #setup .settings .switch:checked{background:var(--go) !important}
 
 html body .char-tile .tile-art{background:var(--tile-scene) !important}
 html body .char-tile.selected.selected.selected.selected.selected{box-shadow:0 0 0 3px var(--go),var(--lift) !important}
 html body #setup#setup#setup#setup #startBtn:not(:disabled){background:var(--go) !important;box-shadow:0 4px 14px #3478f64d !important;text-shadow:none !important}
-html body #setup#setup#setup#setup #randomDeck:not(:disabled){background:#2c2642 !important;color:var(--ink) !important;box-shadow:none !important;text-shadow:none !important}
+html body #setup#setup#setup#setup #randomDeck:not(:disabled){background:#faf4ec !important;color:var(--ink) !important;box-shadow:none !important;text-shadow:none !important}
 
 html body .league-chooser.league-chooser .leagueTab{display:flex !important;align-items:center;justify-content:center;min-width:0 !important;white-space:nowrap;letter-spacing:-.05em}
 html body .league-chooser .leagueTab *{position:static !important;width:auto !important;transform:none !important;padding:0 !important}
 
 /* ── 뜨는 창: 장소 색 대신 흰 판과 먹색 글자 ── */
-html body :is(.modalbox,.card-info-tooltip,.card-info-tooltip .info-sheet,.trade,.draw-sheet,.modalbox [data-land]){--s0:#0c0914;--s1:#1f1a30;--s2:#2a2440;--s3:#332c49;--s4:#332c49;--t1:#f3f0fb;--t2:#a69fbd;--t3:#7d7596}
-html body .modalbox{background:#1b1729 !important;color:var(--ink) !important;border:0 !important;border-radius:26px !important;box-shadow:0 20px 60px #00000086 !important}
-html body .modal{background:#27304a73 !important}
+html body :is(.modalbox,.card-info-tooltip,.card-info-tooltip .info-sheet,.trade,.draw-sheet,.modalbox [data-land]){--s0:#f8eee2;--s1:#fff;--s2:#fdf9f5;--s3:#faf4ec;--s4:#faf4ec;--t1:#47352a;--t2:#a18d72;--t3:#c3b6a5}
+html body .modalbox{background:#fff !important;color:var(--ink) !important;border:0 !important;border-radius:26px !important;box-shadow:0 20px 60px #3f2f2540 !important}
+html body .modal{background:#47352a73 !important}
 html body .modalbox *{text-shadow:none !important}
 html body .modalbox :is(h2,h3,p,label,summary,li,.boss-select-title,.boss-select-desc,.boss-select-desc *):not(button *){color:var(--ink) !important}
 html body .modalbox .muted{color:var(--ink2) !important}
-html body .modalbox .mode-head .mode-art{mask:linear-gradient(#000 62%,#0000)}
+html body .modalbox .mode-head .mode-art{mask:linear-gradient(#000000 62%,#00000000)}
 html body .modalbox .mode-head .mode-art::after{display:none}
-html body .modalbox .boss-difficulty{background:#2c2642 !important;color:var(--ink) !important}
-html body .modalbox button:not(.primary):not(.char-tile *):not(:disabled){background:#231e35 !important;color:var(--ink) !important;box-shadow:none !important;border:0 !important;border-radius:16px !important}
+html body .modalbox .boss-difficulty{background:#faf4ec !important;color:var(--ink) !important}
+html body .modalbox button:not(.primary):not(.char-tile *):not(:disabled){background:#fbf6f0 !important;color:var(--ink) !important;box-shadow:none !important;border:0 !important;border-radius:16px !important}
 html body .modalbox button:not(.primary):not(.char-tile *):not(:disabled) *{color:inherit}
 html body .modalbox.modalbox.modalbox .primary:not(:disabled){background:var(--go) !important;color:#fff !important;box-shadow:0 4px 14px #3478f64d !important;border-radius:99px !important}
 html body .modalbox .league-banner{color:var(--ink) !important}
 html body .modalbox .league-banner svg{color:var(--go) !important}
 html body .modalbox .league-banner .league-banner-rule{color:var(--ink2) !important}
-html body .modalbox.modalbox.modalbox .league-banner.active.active:not(:disabled):not(.primary){background:#263a66 !important;box-shadow:inset 0 0 0 2.5px var(--go) !important}
-html body .modalbox :is(input:not([type=checkbox]),select){background:#231e35 !important;color:var(--ink) !important;box-shadow:none !important}
-html body #closeModal#closeModal{background:#1b1729f0 !important;border-radius:99px !important}
+html body .modalbox .league-banner.active:not(:disabled){background:#fbf4ec !important;box-shadow:inset 0 0 0 2.5px var(--go) !important}
+html body .modalbox :is(input:not([type=checkbox]),select){background:#fbf6f0 !important;color:var(--ink) !important;box-shadow:none !important}
+html body #closeModal#closeModal{background:#fffffff0 !important;border-radius:99px !important}
 
 /* 카드 정보 */
-html body .card-info-tooltip.page .info-scene{background:#1b1729}
-html body .card-info-tooltip.page .info-sheet{background:#1b1729 !important;color:var(--ink) !important}
-html body .card-info-tooltip.page .info-sheet::before{background:#1b1729 !important}
-html body .card-info-tooltip:not(.page){background:#1b1729 !important;border-radius:22px !important;box-shadow:0 16px 44px #00000076 !important;color:var(--ink) !important;overflow:hidden auto}
+html body .card-info-tooltip.page .info-scene{background:#fff}
+html body .card-info-tooltip.page .info-sheet{background:#fff !important;color:var(--ink) !important}
+html body .card-info-tooltip.page .info-sheet::before{background:#fff !important}
+html body .card-info-tooltip:not(.page){background:#fff !important;border-radius:22px !important;box-shadow:0 16px 44px #3f2f2538 !important;color:var(--ink) !important;overflow:hidden auto}
 html body .card-info-tooltip *{text-shadow:none !important}
 html body .card-info-tooltip :is(h3,h3 *,.card-info-stats b,.skill-heading b,.tiny,.card-info-title){color:var(--ink) !important}
 html body .card-info-tooltip :is(.card-info-sub,.card-info-stats span,.card-info-section > b){color:var(--ink2) !important}
-html body .card-info-tooltip:not(.page) .card-info-stats span{background:#231e35 !important}
-html body .card-info-tooltip:not(.page) .card-info-title{background:#1b1729 !important}
-html body .card-info-tooltip .skill-line{background:#231e35 !important;border:0 !important;border-radius:16px !important;box-shadow:none !important}
+html body .card-info-tooltip:not(.page) .card-info-stats span{background:#fbf6f0 !important}
+html body .card-info-tooltip:not(.page) .card-info-title{background:#fff !important}
+html body .card-info-tooltip .skill-line{background:#fcf8f2 !important;border:0 !important;border-radius:16px !important;box-shadow:none !important}
 html body .card-info-tooltip .info-stars i:not(.half){color:#f3ab1c !important}
 html body .card-info-tooltip .cost.free{color:var(--go) !important}
-html body .card-info-tooltip .card-info-close{background:#2c2642 !important;color:var(--ink) !important;box-shadow:none !important}
+html body .card-info-tooltip .card-info-close{background:#faf4ec !important;color:var(--ink) !important;box-shadow:none !important}
 
 /* 가로 화면 */
 @media (min-aspect-ratio:1/1){
@@ -189,21 +189,21 @@ html body #setup .roster h2 span{color:var(--go) !important}
 html body #modal#modal#modal .primary:not(:disabled),html body #modal#modal#modal .trade-buy:not(:disabled),html body #draw#draw#draw .again:not(:disabled),html body #collect#collect#collect .trade-buy:not(:disabled){background:var(--go) !important;color:#fff !important;text-shadow:none !important;box-shadow:0 4px 14px #3478f64d !important;border-radius:99px !important}
 
 /* 고르는 창의 안내 줄 */
-html body #modal :is(.boss-lobby-status,#manualPaymentPreview,#variableExtraPreview,#rampageExtraPreview,[id$=Preview]){background:#231e35 !important;color:var(--ink) !important;border:0 !important;border-radius:12px !important}
+html body #modal :is(.boss-lobby-status,#manualPaymentPreview,#variableExtraPreview,#rampageExtraPreview,[id$=Preview]){background:#fbf6f0 !important;color:var(--ink) !important;border:0 !important;border-radius:12px !important}
 html body #modal .choice-list{gap:8px}
 /* 채팅 */
-html body .online-chat-panel{background:#1b1729 !important;color:var(--ink) !important;border:0 !important;border-radius:22px !important;box-shadow:0 16px 44px #00000076 !important}
+html body .online-chat-panel{background:#fff !important;color:var(--ink) !important;border:0 !important;border-radius:22px !important;box-shadow:0 16px 44px #3f2f2538 !important}
 html body .online-chat-panel *{color:var(--ink) !important;text-shadow:none !important}
-html body .online-chat-panel input{background:#231e35 !important;border:0 !important}
-html body .online-chat-panel button{background:#2c2642 !important;border:0 !important;box-shadow:none !important}
-html body #onlineChatBtn{background:#1b1729 !important;box-shadow:var(--lift) !important;border:0 !important}
+html body .online-chat-panel input{background:#fbf6f0 !important;border:0 !important}
+html body .online-chat-panel button{background:#faf4ec !important;border:0 !important;box-shadow:none !important}
+html body #onlineChatBtn{background:#fff !important;box-shadow:var(--lift) !important;border:0 !important}
 /* 전투 결과 */
-html body .victory-window .victory-title{-webkit-text-stroke:0 !important;text-shadow:0 2px 14px #000000cc !important;color:#fff !important;font-size:44px !important}
+html body .victory-window .victory-title{-webkit-text-stroke:0 !important;text-shadow:0 2px 14px #3a2b2273 !important;color:#fff !important;font-size:44px !important}
 html body .victory-window:not(:has(.mvp-card)) .victory-title{color:var(--ink) !important;text-shadow:none !important}
 html body .victory-window.defeat .mvp-stage{filter:saturate(.75) brightness(.86) !important}
 html body .victory-window :is(.mvp-name,.mvp-detail,.victory-sub,.victory-stats span){color:var(--ink) !important}
 html body .victory-window .mvp-label{color:#e99a0c !important}
-html body .victory-window .victory-stats span{background:#231e35 !important}
+html body .victory-window .victory-stats span{background:#fbf6f0 !important}
 html body .victory-window .result-metric-tabs button{background:none !important;border-radius:0 !important;color:var(--ink2) !important}
 html body .victory-window .result-metric-tabs button.active{color:var(--go) !important;box-shadow:inset 0 -3px 0 var(--go) !important}
 html body .victory-window :is(.result-contribution-rows *){text-shadow:none !important}
@@ -215,12 +215,13 @@ html body #setup .roster .roster-title{color:var(--ink) !important;text-shadow:n
 html body #setup .roster .roster-title::before{background:var(--go) !important}
 
 /* 침략자 창: 포탈 그림만 보라색으로 두고 글은 밝은 판에 */
-html body .invader-preview{background:#1b1729;color:#f3f0fb;box-shadow:0 1px 3px #00000050}
-html body .invader-name :is(h3,.invader-tag){color:#f3f0fb}
-html body .invader-name .invader-tag{color:#c4a2f5}
-html body .invader-preview-grid span,html body .invader-sec{background:#2c2642;border-color:transparent}
-html body .invader-preview-grid span i{color:#cbc4de}
-html body .invader-sec h4{color:#c4a2f5;letter-spacing:0;font-size:13px}
-html body .invader-sec .tiny{color:#f3f0fb;margin-top:5px}
-html body .invader-skill-row{border-color:#f3f0fb}
-html body .char-tile.unowned.unowned.unowned{--edge:linear-gradient(145deg,#3a3350,#2a2440)}
+html body .invader-preview{background:#fff;color:#3f2f25;box-shadow:0 1px 3px #3f2f2526}
+html body .invader-name :is(h3,.invader-tag){color:#3f2f25}
+html body .invader-name .invader-tag{color:#6b3fa0}
+html body .invader-preview-grid span,html body .invader-sec{background:#fbf5ee;border-color:transparent}
+html body .invader-preview-grid span i{color:#815f4b}
+html body .invader-sec h4{color:#6b3fa0;letter-spacing:0;font-size:13px}
+html body .invader-sec .tiny{color:#3f2f25;margin-top:5px}
+html body .invader-skill-row{border-color:#3f2f251a}
+html body .app #setup{--ink:#3f3029}
+html body .modalbox.modalbox.modalbox .league-banner.active.active:not(:disabled):not(.primary){background:#e9f1ff !important;box-shadow:inset 0 0 0 2.5px var(--go) !important}
