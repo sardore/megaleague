@@ -354,7 +354,6 @@ export function executeCoreBase(g, t, s, a, {
       state_engine_combat.DamageBatchOwner.end(g);
     }
     u.skillUses++;
-    if (skillDefHasTag(baseSk, "copy")) u.memoryUses = (u.memoryUses || 0) + 1;
     u.lastAction = "skill";
     u.lastSkill = a.copySkill || baseSk.id;
     if (target && effects.some(e => ["damage", "proportionalDamage", "firstBurst", "rampage", "shatterLance", "firestorm", "prawnCharge", "holyFlame", "lightCandelabra", "grandField", "hurricaneDive"].includes(e.type))) u.lastTarget = target.uid;

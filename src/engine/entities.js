@@ -451,7 +451,6 @@ export function freshOnceUseState(c) {
     state.memoryStrikeSingleColor = null;
     state.memoryStrikeUses = 0;
     state.memoryUsed = false;
-    state.memoryUses = 0;
   }
   if (firstSkillByEffect(c, "junglesVineWhip")) state.vineWhipFirstUsed = false;
   const recall = firstSkillByEffect(c, "timeRecall");

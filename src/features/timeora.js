@@ -612,7 +612,6 @@ export function executeTimeAction(g, t, s, a, opt = {}) {
     if (cardHasCapability(actor, "timeControl") && actionSkillHasEffect(a, "timeRecall")) actor.usedOnce[skillIdByEffect(actor, "timeRecall")] = true;
     if (!!firstSkillByTag(actor, "copy") && actionSkillHasTag(a, "copy") && a.copySkill) {
       actor.memoryUsed = true;
-      actor.memoryUses = 1;
       log(g, `${actor.name}: 드래곤메모리로 ${state_catalog_cards.CARDS.find(c => c.id === a.copyCard)?.skills.find(sk => sk.id === a.copySkill)?.name || a.copySkill} 복사 · 드래곤메모리 1회 사용 소비됨.`, "turn");
     }
     const paid = timePaidAmountFromAction(g, t, actor, a);

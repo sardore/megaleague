@@ -686,33 +686,6 @@
         gap: 8px;
         flex-wrap: wrap;
       }
-      .summary-table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 12px;
-      }
-      .summary-table th,
-      .summary-table td {
-        border: 1px solid var(--line);
-        padding: 5px;
-        text-align: right;
-      }
-      .summary-table th:first-child,
-      .summary-table td:first-child {
-        text-align: left;
-      }
-      .progress {
-        height: 12px;
-        background: #29313d;
-        border-radius: 8px;
-        overflow: hidden;
-      }
-      .progress > i {
-        display: block;
-        height: 100%;
-        background: var(--ok);
-        width: 0;
-      }
       .notice {
         padding: 8px;
         border-left: 3px solid var(--warn);

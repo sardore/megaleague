@@ -13,7 +13,7 @@ import { hasSavedBattle } from "../ui/battle-save.js";
 import { hideCardTooltip, installCardTooltipInteractions } from "../ui/cards.js";
 import { setComprehensiveComposition, setLeague, state_ui_deck } from "../ui/deck.js";
 import { render } from "../ui/payment.js";
-import { randomBattleDeck, runSimulation, state_ui_results } from "../ui/results.js";
+import { randomBattleDeck, state_ui_results } from "../ui/results.js";
 import { renderSetup } from "../ui/setup.js";
 export function initializeAppControls() {
   state_ui_battle_state.$("#randomDeck").onclick = () => {
@@ -40,7 +40,6 @@ export function initializeAppControls() {
     }
   };
   bindBattleLog();
-  state_ui_battle_state.$("#simBtn").onclick = runSimulation;
   state_ui_battle_state.$("#leagueMode").onchange = e => setLeague(e.target.value);
   state_ui_battle_state.$$(".leagueTab").forEach(x => x.onclick = () => {
     setLeague(x.dataset.league);

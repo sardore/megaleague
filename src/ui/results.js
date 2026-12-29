@@ -1,5 +1,4 @@
 import { screenMotion } from "./motion.js";
-import { TimerManager } from "../runtime/timers.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 import { enterScreen, rewardHTML } from "./home.js";
 export const state_ui_results = {
@@ -7,17 +6,13 @@ export const state_ui_results = {
   ResultContributionPresentationOwner: undefined,
   NavigationApplication: undefined
 };
-import { evaluate, maskedStateFor } from "../ai/search.js";
-import { chooseAI } from "../ai/specialists.js";
 import { state_catalog_cards } from "../catalog/cards.js";
-import { legalActions, other } from "../engine/actions.js";
-import { RNG, card, newGame } from "../engine/entities.js";
-import { endTurn, execute } from "../engine/execution.js";
+import { other } from "../engine/actions.js";
+import { card } from "../engine/entities.js";
 import { paintResultStage } from "../presentation/stage-scene.js";
 import { mvpResultHTML } from "../online/connection.js";
 import { showZombieCaveResult } from "../features/boss-raid.js";
 import { isZombieCave } from "../features/zombie-cave.js";
-import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { startBattle } from "./action-choices.js";
 import { combatInt, state_ui_battle_state } from "./battle-state.js";
@@ -354,144 +349,4 @@ export function randomBattleDeck(r, league = "mega", composition = state_ui_deck
     pool = pool.filter(x => x !== id);
   }
   return league === "mega" ? arrangeAIDeck(d) : d;
-}
-export function quickBattle(seed, variance, stats, league = "mega", composition = state_ui_deck.comprehensiveComposition) {
-  composition = state_ui_deck.LeagueFormatOwner.normalizeComposition(composition);
-  let r = new RNG(seed),
-    pd = randomBattleDeck(r, league, composition),
-    ad = randomBattleDeck(r, league, composition),
-    g = newGame(pd, ad, {
-      seed,
-      variance,
-      difficulty: "normal",
-      mode: "aivai",
-      league,
-      leagueComposition: composition
-    }),
-    limit = 5000;
-  while (!g.winner && limit--) {
-    let [t, s] = g.order[g.turn],
-      view = maskedStateFor(g, t),
-      a = chooseAI(view, t, s, true);
-    let acted = a ? execute(g, t, s, a, {
-      sim: false
-    }) : false;
-    if (!acted) {
-      const fallbacks = legalActions(g, t, s);
-      for (const fallback of fallbacks) {
-        if (execute(g, t, s, fallback, {
-          sim: false
-        })) {
-          acted = true;
-          break;
-        }
-      }
-    }
-    if (!acted) endTurn(g, t, s, false);
-  }
-  if (!g.winner) {
-    if (stats.__meta) stats.__meta.timeouts++;
-    g.winner = evaluate(g, "P") >= 0 ? "P" : "A";
-    log(g, `5000행동 상한 판정승: ${g.winner}.`, "turn");
-  }
-  if (stats.__meta) {
-    stats.__meta.totalActions = (stats.__meta.totalActions || 0) + g.stats.turns;
-    stats.__meta.maxActions = Math.max(stats.__meta.maxActions || 0, g.stats.turns);
-    if (g.stats.turns >= 400) stats.__meta.longBattles = (stats.__meta.longBattles || 0) + 1;
-  }
-  for (const [t, deck] of [["P", pd], ["A", ad]]) for (const id of deck) {
-    let st = stats[id],
-      won = g.winner === t;
-    st.picks++;
-    st.wins += won;
-    let units = [...g.teams[t].field, ...g.teams[t].bench, ...g.teams[t].graveyard].filter(x => x && x.card === id);
-    for (const u of units) {
-      st.turns += u.turns;
-      st.dealt += u.damageDealt;
-      st.taken += u.damageTaken;
-      st.skills += u.skillUses;
-      st.status += u.statusScore;
-      st.reflect += u.reflectDealt;
-      st.absorb += u.shieldAbsorbed;
-      st.disrupt += u.energyDisrupt;
-      st.switches += u.switches;
-      st.roars = (st.roars || 0) + (u.roarUses || 0);
-      st.memories = (st.memories || 0) + (u.memoryUses || 0);
-      st.bloomTargets = (st.bloomTargets || 0) + (u.bloomTargets || 0);
-      st.bloomEvaded = (st.bloomEvaded || 0) + (u.bloomEvaded || 0);
-    }
-  }
-  return g.winner;
-}
-export async function runSimulation() {
-  let n = Math.max(100, Math.min(10000, +state_ui_battle_state.$("#simCount").value || 1000)),
-    res = {},
-    currentLeague = state_ui_deck.LeagueFormatOwner.normalizeLeague(state_ui_deck.leagueSelection),
-    currentComposition = state_ui_deck.LeagueFormatOwner.normalizeComposition(state_ui_deck.comprehensiveComposition),
-    formatLabel = state_ui_deck.LeagueFormatOwner.definition(currentLeague).label + (currentLeague === "comprehensive" ? ` · 구성 ${currentComposition === "2335" ? "B" : "A"}` : ""),
-    groups = [{
-      key: `${formatLabel} · 난수 ON`,
-      league: currentLeague,
-      composition: currentComposition,
-      variance: true
-    }, {
-      key: `${formatLabel} · 난수 OFF`,
-      league: currentLeague,
-      composition: currentComposition,
-      variance: false
-    }];
-  state_ui_battle_state.$("#simProgress").classList.remove("hidden");
-  state_ui_battle_state.$("#simBtn").disabled = true;
-  for (let gi = 0; gi < groups.length; gi++) {
-    let gr = groups[gi],
-      ids = poolForLeague(gr.league, gr.composition),
-      stats = Object.fromEntries(ids.map(id => [id, {
-        picks: 0,
-        wins: 0,
-        turns: 0,
-        dealt: 0,
-        taken: 0,
-        skills: 0,
-        status: 0,
-        reflect: 0,
-        absorb: 0,
-        disrupt: 0,
-        switches: 0,
-        roars: 0,
-        memories: 0,
-        bloomTargets: 0,
-        bloomEvaded: 0
-      }]));
-    stats.__meta = {
-      timeouts: 0,
-      totalActions: 0,
-      maxActions: 0,
-      longBattles: 0
-    };
-    for (let i = 0; i < n; i++) {
-      quickBattle(`balance-${gr.key}-${i}`, gr.variance, stats, gr.league, gr.composition);
-      if (i % 20 === 0) {
-        state_ui_battle_state.$("#simProgress i").style.width = `${(gi * n + i) / (n * groups.length) * 100}%`;
-        await new Promise(r => TimerManager.setTimeout(r, 0));
-      }
-    }
-    res[gr.key] = stats;
-  }
-  state_ui_battle_state.$("#simProgress i").style.width = "100%";
-  state_ui_battle_state.$("#simBtn").disabled = false;
-  let html = "";
-  for (const gr of groups) {
-    let stats = res[gr.key],
-      ids = poolForLeague(gr.league, gr.composition);
-    html += `<h4>${gr.key} · ${n}판</h4><p>5000행동 상한 판정 ${stats.__meta.timeouts}판 · 평균 전투 행동 ${Math.round(stats.__meta.totalActions / n)} · 400행동 이상 ${stats.__meta.longBattles}판 · 최장 ${stats.__meta.maxActions}행동</p><div style="overflow:auto"><table class="summary-table"><tr><th>카드</th><th>채용</th><th>승률</th><th>자기턴</th><th>가한D</th><th>받은D</th><th>기술</th><th>상태</th><th>포효</th><th>메모리</th><th>피어회피</th><th>실드흡수</th><th>에너지방해</th><th>교체</th></tr>`;
-    for (const id of ids) {
-      let c = state_catalog_cards.CARDS.find(x => x.id === id),
-        s = stats[id],
-        d = s.picks || 1,
-        avg = x => Math.round(x / d);
-      html += `<tr><td>${c.name}</td><td>${s.picks}</td><td>${Math.round(s.wins / d * 100)}%</td><td>${avg(s.turns)}</td><td>${avg(s.dealt)}</td><td>${avg(s.taken)}</td><td>${avg(s.skills)}</td><td>${avg(s.status)}</td><td>${avg(s.roars || 0)}</td><td>${avg(s.memories || 0)}</td><td>${s.bloomTargets ? `${(s.bloomEvaded / s.bloomTargets * 100).toFixed(0)}%` : "-"}</td><td>${avg(s.absorb)}</td><td>${avg(s.disrupt)}</td><td>${avg(s.switches)}</td></tr>`;
-    }
-    html += "</table></div>";
-  }
-  state_ui_battle_state.$("#simResult").innerHTML = html;
 }

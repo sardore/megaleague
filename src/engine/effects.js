@@ -590,7 +590,6 @@ export function lifeRain(g, actor, t, split = null, sim = false) {
   return result.healed;
 }
 export function iceRoar(g, actor) {
-  actor.roarUses = (actor.roarUses || 0) + 1;
   for (const t of ["P", "A"]) for (const u of g.teams[t].field) if (u && !u.dead) applyStatus(g, u, "freeze", 2, actor);
 }
 /* 자신의 HP 비율이 낮을수록 커지는 피해: amount ÷ (HP/최대 HP). */
@@ -671,10 +670,7 @@ export function executeBloom(g, t, u, sim = false) {
     base = enemies.length ? 320 / enemies.length : 0,
     total = 0,
     sk = firstSkillByEffect(u, "bloomingLife"),
-    evaded = u.scheduledAction?.evaded || {},
-    evadedCount = enemies.filter(x => evaded[x.uid]?.paid).length;
-  u.bloomTargets = (u.bloomTargets || 0) + enemies.length;
-  u.bloomEvaded = (u.bloomEvaded || 0) + evadedCount;
+    evaded = u.scheduledAction?.evaded || {};
   queueBloomVisual(g, enemies, evaded);
   u.scheduledAction = null;
   for (const x of enemies) {
