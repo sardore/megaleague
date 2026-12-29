@@ -1,4 +1,5 @@
 import { test, expect, chromium } from '@playwright/test';
+import { ownCards } from '../helpers/own-cards.js';
 import { pairByRoomCode, waitRemoteCount, startBattle, canonicalBattleState, touchCanonicalAction } from '../helpers/player-path.js';
 
 const APP = process.env.CP32_CURRENT_APP_URL || 'http://127.0.0.1:4173/?relay=ws%3A%2F%2F127.0.0.1%3A8787%2Fonline';
@@ -6,6 +7,7 @@ test('both players see each skill once through the real relay', async () => {
   const browser = await chromium.launch();
   const host = await browser.newPage({ viewport:{width:412,height:915},hasTouch:true,isMobile:true });
   const guest = await browser.newPage({ viewport:{width:390,height:844},hasTouch:true,isMobile:true });
+  for (const page of [host, guest]) await ownCards(page, ['wayli', 'sweetna', 'angel', 'master', 'heroncaptain', 'turtle', 'bee', 'mole']);
   const errors = [];
   for(const page of [host,guest])page.on('pageerror',error=>errors.push(String(error)));
   try {

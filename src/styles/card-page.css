@@ -106,7 +106,7 @@
 .page .tiny{font-size:14px;line-height:1.55;word-break:keep-all;text-wrap:pretty}
 .page .skill-line{padding:12px 14px;margin-top:8px;border-radius:14px}
 .page .skill-heading b{font-size:16px}
-.card-info-tooltip.page .card-info-close{position:fixed;left:50%;right:auto;bottom:max(18px,env(safe-area-inset-bottom));width:54px;height:54px;transform:translateX(-50%);background:#fff;color:var(--s1);font-size:28px;font-weight:700;box-shadow:0 0 0 4px var(--s1);z-index:2}
+.card-info-tooltip.page .card-info-close{position:fixed;left:calc(50% - 27px);right:auto;bottom:max(18px,env(safe-area-inset-bottom));width:54px;height:54px;background:#fff;color:var(--s1);font-size:28px;font-weight:700;box-shadow:0 0 0 4px var(--s1);z-index:2}
 .page .info-sheet::after{content:"";position:fixed;left:0;right:0;bottom:0;height:96px;background:linear-gradient(transparent,var(--s1) 78%);pointer-events:none}
 
 /* 가로: 풍경의 해(가운데)가 캐릭터 뒤(왼쪽 26%)에 오도록 그림을 넓혀 민다 */

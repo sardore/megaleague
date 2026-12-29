@@ -8,12 +8,12 @@ const play = (el, frames, duration, more = {}) => el && !calm() ? el.animate(fra
 let tapped = null;
 
 /** 여러 개가 차례로 떠오른다. 화면 안에 보이는 것만. */
-export function rise(list, { y = 22, step = 26, delay = 0, max = 14, duration = 420 } = {}) {
+export function rise(list, { y = 22, step = 26, delay = 0, max = 14, duration = 420, from = .96 } = {}) {
   let n = 0;
   for (const el of list) {
     const r = el.getBoundingClientRect();
     if (r.top > innerHeight || r.bottom < 0) continue;
-    play(el, [{ opacity: 0, translate: `0 ${y}px`, scale: .96 }, { opacity: 1, translate: "0 0", scale: 1 }], duration, { delay: delay + Math.min(n++, max) * step, easing: SPRING });
+    play(el, [{ opacity: 0, translate: `0 ${y}px`, scale: from }, { opacity: 1, translate: "0 0", scale: 1 }], duration, { delay: delay + Math.min(n++, max) * step, easing: SPRING });
   }
 }
 const TABS = ["home", "collect", "draw"];
@@ -32,7 +32,7 @@ export function screenMotion(from, to) {
   if (to === "setup") {
     play(next, [{ opacity: 0 }, { opacity: 1 }], 240);
     rise(document.querySelectorAll("#setup .page-head,#setup .league-select-shell,#setup .pool-tools"), { y: 14, step: 40 });
-    rise(document.querySelectorAll("#deckCards .char-tile"), { delay: 90, step: 24 });
+    rise(document.querySelectorAll("#deckCards .char-tile"), { y: 0, from: .92, delay: 90, step: 24 });   // 제자리에서 커진다. 올라오는 동안 누르면 모습 바꾸기 대신 카드가 눌린다
     const roster = document.querySelector(".roster");
     play(roster, [{ translate: "0 100%" }, { translate: "0 0" }], 460, { delay: 80, easing: SPRING });
   }
@@ -86,7 +86,7 @@ export function openCardPage(tip, anchor, step = 0) {
     if (!standing) anchor.animate([{ opacity: 0 }, { opacity: 0 }], 600);
     play(tip.querySelector(".info-scene"), [{ opacity: 0 }, { opacity: 1 }], 320);
   }
-  rise(tip.querySelectorAll(".info-sheet > *:not(.card-info-close),.info-sheet .card-info-sub"), { delay: step ? 80 : 260, step: 55, y: 26 });
+  rise(tip.querySelectorAll(".info-sheet > *,.info-sheet .card-info-sub"), { delay: step ? 80 : 260, step: 55, y: 26 });
   if (!step) play(tip.querySelector(".card-info-close"), [{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1 }], 360, { delay: 380, easing: SPRING });
 }
 export function closeCardPage(tip, anchor) {
@@ -98,7 +98,7 @@ export function closeCardPage(tip, anchor) {
   ghost.append(...tip.childNodes);
   document.body.append(ghost); ghost.scrollTop = y;
   const to = seen(anchor), end = { duration: 300, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" };
-  for (const s of [".info-scene", ".info-sheet"]) ghost.querySelector(s)?.animate([{ opacity: 1 }, { opacity: 0 }], { ...end, duration: 200 });
+  for (const s of [".info-scene", ".info-sheet", ".card-info-close"]) ghost.querySelector(s)?.animate([{ opacity: 1 }, { opacity: 0 }], { ...end, duration: 200 });
   const back = seat.animate(to ? [{ translate: "0 0", scale: 1 }, { ...place(to, now), opacity: anchor.matches(".stand") ? 0 : 1 }] : [{ opacity: 1, scale: 1 }, { opacity: 0, scale: .9 }], end);
   back.finished.catch(() => {}).then(() => { ghost.remove(); if (to) play(anchor, [{ scale: 1.05 }, { scale: 1 }], 240, { easing: SPRING }); });
 }
@@ -123,7 +123,7 @@ function watchModal() {
       card.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], 520);
       rise(content.querySelectorAll(".boss-select-desc,.boss-mode-buttons > *,.online-league-chooser > *,.online-entry-actions > *,.choice-list > *"), { delay: 170, step: 34, y: 18 });
     } else if (content.querySelector(".victory-window")) rise(content.querySelectorAll(".victory-stats,.result-contribution,.victory-window .choice-list"), { delay: 520, step: 80, y: 30 });
-    else rise(content.querySelectorAll(".choice-list > *,.char-tile"), { delay: 60, step: 18, y: 12 });
+    else { rise(content.querySelectorAll(".choice-list > *"), { delay: 60, step: 18, y: 12 }); rise(content.querySelectorAll(".char-tile"), { delay: 60, step: 18, y: 0, from: .92 }); }
     height = box.offsetHeight;
   }).observe(modal, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(() => {   // 열린 채 다른 내용으로 넘어가면 창이 새 크기로 늘거나 줄며 바뀐다
@@ -132,7 +132,7 @@ function watchModal() {
     if (next && next !== title && h && height) {
       if (Math.abs(h - height) > 4) box.animate([{ height: `${height}px`, overflow: "hidden" }, { height: `${h}px`, overflow: "hidden" }], { duration: 320, easing: OUT });
       play(content, [{ opacity: 0, translate: "18px 0" }, { opacity: 1, translate: "0 0" }], 300);
-      rise(content.querySelectorAll(".char-tile"), { delay: 60, step: 14, y: 14 });
+      rise(content.querySelectorAll(".char-tile"), { delay: 60, step: 14, y: 0, from: .92 });
     }
     title = next; height = h;
   }).observe(content, { childList: true });

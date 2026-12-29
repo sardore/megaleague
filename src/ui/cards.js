@@ -128,6 +128,7 @@ function renderCardTooltip(tip, anchor, c, u) {
   tip.dataset.land = sceneryOf(c, state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, { surface: "tooltip" }));   // 판은 그 캐릭터가 사는 땅이다
   if (!page) return void (tip.innerHTML = cardTooltipHTML(c, u));
   tip.innerHTML = cardInfoPageHTML(c, u);
+  tip.append(tip.querySelector(".card-info-close"));   // 움직이는 머리 안에 두면 움직이는 동안 바닥이 아니라 머리에 붙는다
   liveCard(tip.querySelector(".livecard"), stepCardInfo);
 }
 /** 같은 목록에서 앞뒤 캐릭터로 넘긴다. */
