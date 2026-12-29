@@ -19,17 +19,6 @@ html body #home{background:none !important}
 
 
 /* ── 카드 한 장: 흰 테두리, 그림, 이름 ── */
-html body .char-tile.char-tile.char-tile.char-tile{border:0 !important;border-radius:12px !important;background:var(--paper) !important;box-shadow:var(--lift) !important;padding:4px !important;aspect-ratio:63/84;height:auto !important;overflow:hidden;display:flex !important;flex-direction:column}
-.char-tile .tile-art{flex:1;height:auto !important;min-height:0;border-radius:9px !important;overflow:hidden}
-.char-tile .tile-gold{display:none}
-.char-tile .tile-name{position:static !important;height:23px !important;line-height:24px !important;background:none !important;color:var(--ink) !important;font-size:12px !important;font-weight:800 !important;text-shadow:none !important}
-.char-tile .tile-stars{background:none !important;box-shadow:none !important;left:9px !important;top:8px !important;padding:0 !important;font-size:10px !important;color:#fff !important;text-shadow:0 1px 2px #0007}
-.char-tile .tile-stars .half{background:linear-gradient(90deg,#fff 50%,#fff6 50%);background-clip:text;-webkit-background-clip:text;color:transparent}
-html body .char-tile.league-slot-blocked{opacity:.38;filter:none !important}
-html body .char-tile.selected{box-shadow:0 0 0 3px var(--go),var(--lift) !important}
-.char-tile .tile-order{left:auto !important;right:9px;top:auto !important;bottom:30px;translate:none !important;transform:none !important;margin:0 !important;width:24px !important;height:24px !important;line-height:24px !important;font-size:13px !important;background:var(--go) !important;border:0 !important;box-shadow:0 0 0 2px #fff !important;color:#fff !important}
-html body .char-tile.selected .tile-art{opacity:1 !important;filter:none !important}
-.char-tile.unowned::after{display:none}
 
 /* ── 편성 ── */
 html body #setup{background:none !important}
@@ -90,19 +79,13 @@ html body .draw-sheet{background:var(--paper) !important;border-radius:26px 26px
 html body #setup::before{background:none !important}
 html body .app #setup{--line:var(--line0);--mint:var(--go);--stand:0px}
 html body #setup .league-select-shell{margin:0 0 6px !important}
-html body #setup #deckCards .char-tile{border-radius:12px !important}
 html body #setup .panel{padding-top:8px !important}
 html body #setup #deckTitle{margin:0 !important}
-html body .char-tile .tile-art{position:absolute !important;inset:4px 4px 26px !important;border-radius:9px !important;padding:0 !important}
-html body .char-tile .tile-name{position:absolute !important;left:4px !important;right:4px !important;top:auto !important;bottom:1px !important}
-html body .char-tile .tile-stars{color:#fff !important}
 html body #setup #startBtn:not(:disabled),html body #setup #startBtn:enabled{background:var(--go) !important;box-shadow:0 4px 14px #3478f64d !important;border-radius:99px !important}
 html body #setup #randomDeck:not(:disabled){background:#f3e8d6 !important;color:var(--ink) !important;box-shadow:none !important;border-radius:99px !important}
 html body #setup .settings .switch{accent-color:var(--go)}
 html body #setup .settings .switch:checked{background:var(--go) !important}
 
-html body .char-tile .tile-art{background:var(--tile-scene) !important}
-html body .char-tile.selected.selected.selected.selected.selected{box-shadow:0 0 0 3px var(--go),var(--lift) !important}
 html body #setup#setup#setup#setup #startBtn:not(:disabled){background:var(--go) !important;box-shadow:0 4px 14px #3478f64d !important;text-shadow:none !important}
 html body #setup#setup#setup#setup #randomDeck:not(:disabled){background:#f3e8d6 !important;color:var(--ink) !important;box-shadow:none !important;text-shadow:none !important}
 

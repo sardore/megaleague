@@ -1,6 +1,7 @@
 import { state_catalog_cards } from "../catalog/cards.js";
 
 /* 뽑기와 모음. 폼이 있는 캐릭터는 가족이 한 칸이고, 등급은 가장 높은 폼을 따른다.
+   재료(formItem)가 있어야 되는 폼만 따로 한 칸이다. 그 칸을 뽑으면 재료를 받고, 본래 캐릭터가 있을 때 재료를 써야 폼이 열린다.
    여기에는 그림이 없다. 화면은 ui/draw.js 가 맡는다. */
 export const GRADES = [2, 3, 3.5, 4, 4.5];
 export const ODDS = { 2: .6, 3: .27, 3.5: .1, 4: .025, 4.5: .005 };
@@ -12,11 +13,13 @@ export const START_TICKETS = 10;                               // 나머지는 �
 export const STARTERS = ["master", "heroncaptain", "turtle", "bee", "hermit", "mole", "boar", "ember", "frog", "cloud", "tail", "snail"];
 const KEY = "megaleague.collection", MIN_TURNS = 6;
 
+/** 이 카드가 들어 있는 모음 칸 */
+export const unitIdOf = c => c.formItem ? c.id : c.formGroup || c.id;
 export function unitsOf(cards) {
   const units = new Map();
   for (const c of cards) {
-    const id = c.formGroup || c.id, grade = Number.parseFloat(c.grade), unit = units.get(id);
-    if (!unit) units.set(id, { id, card: c.id, grade });
+    const id = unitIdOf(c), grade = Number.parseFloat(c.grade), unit = units.get(id);
+    if (!unit) units.set(id, { id, card: c.id, grade, ...c.formItem && { item: c.formItem, base: c.formGroup } });
     else if (grade > unit.grade) Object.assign(unit, { card: c.id, grade });
   }
   return [...units.values()].filter(unit => GRADES.includes(unit.grade));
@@ -36,23 +39,42 @@ export function rewardFor(game, won) {
   if (game.bossRaid?.cave) return 1 + Math.floor(game.bossRaid.cave.depth / 5);
   return won ? 2 : 1;
 }
+/** 재료가 없던 때의 저장에서는 가족 한 칸이 모든 폼을 열었다. 그때 얻은 폼은 그대로 둔다 */
+const OLD_FORMS = { iruma: "awakenedIruma", brkeno: "huve" };
+const withForms = ids => [...ids, ...ids.map(id => OLD_FORMS[id]).filter(id => id && !ids.includes(id))];
 /** list: 캐릭터 칸을 돌려주는 함수. 카드는 시작하는 동안 나눠 등록되므로 쓸 때마다 묻는다 */
 export function createCollection(list, storage, random = Math.random) {
-  const fresh = () => ({ owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [], shelved: [...STARTERS] });
+  const fresh = () => ({ owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [], shelved: [...STARTERS], items: [] });
   const count = n => Math.max(0, Math.floor(Number(n) || 0));
   const read = () => {
     try {
       const s = JSON.parse(storage.getItem(KEY));
       if (!Array.isArray(s?.owned)) return fresh();
-      return { owned: s.owned, tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [], shelved: Array.isArray(s.shelved) ? s.shelved : [...s.owned] };
+      const keep = Array.isArray(s.items) ? ids => ids : withForms;
+      return { owned: keep(s.owned), tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [], shelved: keep(Array.isArray(s.shelved) ? s.shelved : s.owned), items: s.items || [] };
     } catch { return fresh(); }
   };
   let state = read();
   const save = () => { try { storage.setItem(KEY, JSON.stringify(state)); } catch { /* 저장이 막힌 브라우저에서는 이번 접속 동안만 이어진다 */ } };
-  const owns = id => state.owned.includes(id);
+  const owns = id => state.owned.includes(id), holds = id => state.items.includes(id);
+  const take = unit => { (unit.item ? state.items : state.owned).push(unit.id); };
   return {
     get units() { return list(); },
     owns,
+    /** 재료를 얻었지만 아직 쓰지 않았다 */
+    holds,
+    /** 지금 쓸 수 있는 재료가 있다 */
+    get usable() { return list().some(u => holds(u.id) && owns(u.base)); },
+    /** 재료를 써서 폼을 연다. 본래 캐릭터가 있어야 한다 */
+    use(id) {
+      state = read();
+      const unit = list().find(u => u.id === id);
+      if (!unit?.item || !holds(id) || !owns(unit.base)) return false;
+      state.items = state.items.filter(other => other !== id);
+      state.owned.push(id);
+      save();
+      return true;
+    },
     reload() { state = read(); },   // 다른 탭에서 쓴 만큼을 맞춘다
     get tickets() { return state.tickets; },
     get shards() { return state.shards; },
@@ -65,8 +87,8 @@ export function createCollection(list, storage, random = Math.random) {
       const got = Array.from({ length: n }, () => {
         const grade = rollGrade(state.misses, random), pool = list().filter(u => u.grade === grade), unit = pool[Math.floor(random() * pool.length)];
         state.misses = grade >= HIGH ? 0 : state.misses + 1;
-        const isNew = !owns(unit.id), shards = isNew ? 0 : SHARDS[grade];
-        if (isNew) state.owned.push(unit.id);
+        const isNew = !owns(unit.id) && !holds(unit.id), shards = isNew ? 0 : SHARDS[grade];
+        if (isNew) take(unit);
         state.shards += shards;
         return { ...unit, isNew, shards };
       });
@@ -76,9 +98,9 @@ export function createCollection(list, storage, random = Math.random) {
     buy(id) {
       state = read();
       const unit = list().find(u => u.id === id);
-      if (!unit || owns(id) || state.shards < priceOf(unit.grade)) return false;
+      if (!unit || owns(id) || holds(id) || state.shards < priceOf(unit.grade)) return false;
       state.shards -= priceOf(unit.grade);
-      state.owned.push(id);
+      take(unit);
       save();
       return true;
     },
@@ -108,4 +130,4 @@ const allUnits = () => {
 /** 저장소를 아예 못 쓰는 브라우저에서도 게임은 열려야 한다 */
 const storage = () => { try { return globalThis.localStorage; } catch { return null; } };
 export const collection = () => shared ??= createCollection(allUnits, storage());
-export const ownsCard = c => !c || collection().owns(c.formGroup || c.id);
+export const ownsCard = c => !c || collection().owns(unitIdOf(c));

@@ -106,7 +106,8 @@ export const TimerManager = (() => {
   const frame = (fn, options = {}) => {
     if (!options.sessionManaged && closedOnlineScope()) return 0;
     let id = 0;
-    id = native.requestAnimationFrame(ts => {
+    // 타이머와 그리기 예약은 브라우저에서 번호를 따로 매겨 서로 겹친다. 그리기 예약은 음수로 적어 구분한다
+    id = -native.requestAnimationFrame(ts => {
       const meta = timers.get(id);
       timers.delete(id);
       meta?.sessionScope?.releaseAdoptedTimer?.(id);
@@ -122,11 +123,7 @@ export const TimerManager = (() => {
     const meta = timers.get(id);
     timers.delete(id);
     meta?.sessionScope?.releaseAdoptedTimer?.(id);
-    if (meta?.kind === "interval") native.clearInterval(id);else if (meta?.kind === "animation-frame") native.cancelAnimationFrame?.(id);else {
-      native.clearTimeout(id);
-      native.clearInterval(id);
-      native.cancelAnimationFrame?.(id);
-    }
+    if (id < 0) native.cancelAnimationFrame?.(-id);else native.clearTimeout(id);
     finishCapturedTimer(meta);
   };
   const clearScope = scope => {

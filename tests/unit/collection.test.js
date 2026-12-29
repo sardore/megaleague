@@ -61,3 +61,37 @@ test('one battle pays once, short or watched battles pay nothing, deeper caves p
   assert.equal(c.tickets, START_TICKETS + 6);
   assert.equal(GRADES.length, 5);
 });
+
+/* 재료로 여는 폼 */
+const withItem = [...cards, { id: 'base', grade: '4☆', formGroup: 'base' }, { id: 'bloom', grade: '4.5☆', formGroup: 'base', formItem: '꽃봉오리' }];
+const units = () => unitsOf(withItem);
+const save = extra => ({ [KEY]: JSON.stringify({ owned: [], tickets: 0, shards: priceOf(4.5) + priceOf(4), misses: 0, claimed: [], items: [], ...extra }) });
+test('a form opened by an item is its own slot, and its family slot stays with the base', () => {
+  assert.deepEqual(units().find(u => u.id === 'bloom'), { id: 'bloom', card: 'bloom', grade: 4.5, item: '꽃봉오리', base: 'base' });
+  assert.deepEqual(units().find(u => u.id === 'base'), { id: 'base', card: 'base', grade: 4 });
+});
+test('getting that slot gives the item, and the form opens only with the base and only once', () => {
+  const c = createCollection(units, memory(save()));
+  assert.equal(c.buy('bloom'), true);
+  assert.deepEqual([c.holds('bloom'), c.owns('bloom'), c.usable], [true, false, false]);
+  assert.equal(c.buy('bloom'), false);
+  assert.equal(c.use('bloom'), false);
+  assert.equal(c.buy('base'), true);
+  assert.equal(c.usable, true);
+  assert.equal(c.use('bloom'), true);
+  assert.deepEqual([c.holds('bloom'), c.owns('bloom'), c.usable, c.use('bloom')], [false, true, false, false]);
+});
+test('drawing the same item again pays shards whether it was used or not', () => {
+  const only = () => units().filter(u => u.id === 'bloom').flatMap(u => GRADES.map(grade => ({ ...u, grade }))), c = createCollection(only, memory(save({ tickets: 3, shards: 0 })), seeded());
+  assert.equal(c.draw(1)[0].isNew, true);
+  const again = c.draw(1)[0];
+  assert.equal(again.isNew, false);
+  assert.equal(c.shards, SHARDS[again.grade]);
+});
+test('accounts from before the items keep the forms they already had, and only once', () => {
+  const old = memory({ [KEY]: JSON.stringify({ owned: ['iruma'], tickets: 5, shards: 0, misses: 0, claimed: [] }) }), c = createCollection(units, old);
+  assert.deepEqual([c.owns('iruma'), c.owns('awakenedIruma'), c.owns('huve')], [true, true, false]);
+  c.gain(1);
+  const now = memory({ [KEY]: JSON.stringify({ owned: ['iruma'], tickets: 5, shards: 0, misses: 0, claimed: [], items: [] }) });
+  assert.equal(createCollection(units, now).owns('awakenedIruma'), false);
+});

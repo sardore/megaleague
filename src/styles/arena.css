@@ -36,7 +36,6 @@
 #setup :is(.pool-tools input,select,.settings input:not(.switch)) {min-width:0;min-height:38px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:6px 10px;font-size:14px}
 #setup #deckCards>[data-filtered] {display:none!important}
 #setup #deckCards {gap:10px 9px;grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}
-#setup #deckCards .char-tile {border-radius:12px!important;transition:transform .14s,opacity .14s}
 #setup .settings {align-self:start}
 .roster {padding-bottom:16px;border-bottom:2px solid var(--s2);margin-bottom:16px}
 .roster-title:before {background:#ffcd68}
@@ -103,7 +102,6 @@
   #setup :is(#noCards,#deckCards) {grid-column:1/-1;margin-top:8px}
 }
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
-  #setup #deckCards .char-tile:not(.league-slot-blocked):hover {transform:translateY(-4px)}
 }
 #game .log-panel .log>div {padding:6px 0;border-bottom:1px solid #8db5e61a}
 @media(min-width:901px) {

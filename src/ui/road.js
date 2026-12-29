@@ -1,4 +1,4 @@
-import { STARTERS, collection } from "../app/collection.js";
+import { STARTERS, collection, ownsCard } from "../app/collection.js";
 import { PER, REGIONS, RULES, STAGES, regionAt, road } from "../app/road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { state_ui_battle_state } from "./battle-state.js";
@@ -10,7 +10,7 @@ import { LAYOUT, SIZE, chestSVG, groundSVG, islesHTML, tileSVG } from "./road-ar
 import { startStage } from "./stage-start.js";
 import { characterTileClass, characterTileInner } from "./tiles.js";
 
-const cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id), owned = id => cardOf(id) && collection().owns(cardOf(id).formGroup || id);
+const cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id), owned = id => cardOf(id) && ownsCard(cardOf(id));
 const calm = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
 const at = ([x, y]) => `left:${x / SIZE.w * 100}%;top:${y / SIZE.h * 100}%`;
 let root = null, view = -1;   // view: 보고 있는 지역

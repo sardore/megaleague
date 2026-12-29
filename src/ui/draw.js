@@ -2,8 +2,9 @@ import { GRADES, PITY, collection } from "../app/collection.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { sfxTone } from "../presentation/audio.js";
 import { TONES, bakeActor } from "../presentation/actor-art.js";
+import { onReturn } from "../presentation/redraw.js";
 import { gradeTierClass } from "./cards.js";
-import { tileHTML } from "./collect.js";
+import { itemArt, itemTileHTML, itemUseHTML, tileHTML } from "./collect.js";
 import { createLakeShow } from "./draw-lake.js";
 import { bindStands, syncWallet } from "./home.js";
 
@@ -24,7 +25,7 @@ export function open(root) {
       <div class="pity"><span>4☆ 이상 확정까지</span><b></b><i><u></u></i></div></div>
     <div class="draw-sheet" data-land="water" hidden></div>`;
   const $ = s => root.querySelector(s), sheet = $(".draw-sheet"), dock = $(".draw-dock"), face = $(".draw-face"), canvas = $(".draw-stage");
-  let count = box.tickets >= 10 ? 10 : 1, alive = true, last = 0, tweens = [], pulls = [], best = null;
+  let count = box.tickets >= 10 ? 10 : 1, alive = true, last = 0, tweens = [], pulls = [], best = null, bake = null;
 
   const tween = (d, fn, ease = t => t) => new Promise(done => tweens.push({ t: 0, d: Math.max(.001, d), fn, ease, done }));
   const host = {
@@ -42,7 +43,8 @@ export function open(root) {
       root.dataset.mode = document.body.dataset.drawing = "fly";
       root.classList.toggle("solo", pulls.length === 1);
       const actors = pulls.map(p => ({ p, k: GRADES.indexOf(p.grade), art: null, tone: TONES[GRADES.indexOf(p.grade)], squash: 0, halo: 0, white: 0 }));
-      host.ready = Promise.all(actors.map(a => bakeActor(a.p.card).catch(() => bakeActor("unknown")).then(art => { a.art = art; }).catch(() => {})));
+      bake = () => Promise.all(actors.map(a => bakeActor(a.p.item ? itemArt(a.p) : a.p.card).catch(() => bakeActor("unknown")).then(art => { a.art = art; }).catch(() => {})));
+      host.ready = bake();
       show.start(actors, GRADES.indexOf(best.grade));
       if (host.calm()) finish();
       return true;
@@ -66,7 +68,7 @@ export function open(root) {
     host.mode = "show";
     root.dataset.mode = document.body.dataset.drawing = "show";
     const c = cardOf(best.card), solo = host.solo, tier = best.grade;
-    sheet.innerHTML = `<div class="draw-name ${gradeTierClass(c)}"><b>${c.name}</b><span class="grade-stars" aria-label="${tier}성">${"★".repeat(Math.floor(tier))}${tier % 1 ? '<i class="half">★</i>' : ""}</span>${solo ? mark(best) : ""}</div>${solo ? "" : `<div class="draw-grid">${pulls.map((p, i) => `<div class="draw-cell" style="--i:${i}">${tileHTML(p, p.isNew ? "is-new" : "", "")}${mark(p)}</div>`).join("")}</div>`}
+    sheet.innerHTML = `<div class="draw-name ${gradeTierClass(c)}"><b>${best.item || c.name}</b><span class="grade-stars" aria-label="${tier}성">${"★".repeat(Math.floor(tier))}${tier % 1 ? '<i class="half">★</i>' : ""}</span>${solo ? mark(best) : ""}</div>${best.item ? itemUseHTML(best) : ""}${solo ? "" : `<div class="draw-grid">${pulls.map((p, i) => `<div class="draw-cell" style="--i:${i}">${(p.item ? itemTileHTML : tileHTML)(p, p.isNew ? "is-new" : "")}${mark(p)}</div>`).join("")}</div>`}
       <div class="draw-buttons"><button class="again" ${host.able ? "" : "disabled"}><span class="ticket"><i></i><b>${count}</b></span>다시 뽑기</button><button class="done">확인</button></div>`;
     sheet.style.setProperty("--h", hueOf(show.water));   // 결과 창은 지금 이 시각의 호수 속이다
     sheet.hidden = false;
@@ -107,5 +109,6 @@ export function open(root) {
   show.resize(); reset();
   watch.observe(root);
   requestAnimationFrame(frame);
-  return () => { alive = false; watch.disconnect(); delete document.body.dataset.drawing; delete root.dataset.mode; root.classList.remove("solo"); root.replaceChildren(); };
+  const forget = onReturn(() => bake?.());
+  return () => { alive = false; watch.disconnect(); forget(); delete document.body.dataset.drawing; delete root.dataset.mode; root.classList.remove("solo"); root.replaceChildren(); };
 }

@@ -1,3 +1,4 @@
+import { remake } from "./redraw.js";
 import { figureHTML } from "../ui/character-figures.js";
 import { CHARACTER_SPRITES } from "../ui/character-sprites.js";
 
@@ -6,6 +7,7 @@ export const TONES = ["#c9d6ff", "#ffcf3a", "#4cc3ff", "#ff7d2e", "#b06bff"];
 
 /* 캐릭터 그림을 캔버스에 바로 찍도록 본색·흰빛·윤곽빛으로 미리 굽는다 */
 const baked = new Map();
+remake(baked);
 export function bakeActor(id) {
   if (baked.size > 24 && !baked.has(id)) baked.delete(baked.keys().next().value);   // 오래된 것부터 비운다
   if (!baked.has(id)) baked.set(id, (async () => {

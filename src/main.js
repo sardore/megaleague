@@ -29,3 +29,4 @@ import './styles/road.css';
 import './styles/cabinet.css';
 import './styles/skill-notes.css';
 import './styles/grades.css';
+import './styles/tile.css';

@@ -1,8 +1,8 @@
-/* 산호 바다와 그 앞에 떠 있는 섬들을 그린다. 길은 위의 밝은 물결에서 시작해 아래의 어두운 바닥으로 내려간다.
+/* 산호 바다를 그린다. 장식 섬은 build-isles.mjs 에 있다. 길은 위의 밝은 물결에서 시작해 아래의 어두운 바닥으로 내려간다.
    배경은 겹마다 한 장이고 스크롤에 따라 다른 빠르기로 움직인다. 폰에는 가운데 400 남짓만 보인다.
    node tools/build-sea-scene.mjs → assets/media/road/sea-*.svg */
 import fs from "node:fs";
-import { W, H, OUT, R, S, f, mix, save, mist, smooth, shape, leaf, P, line, group, oval, crag, lipOf, topOf, isle, small } from "./scene-pen.mjs";
+import { W, H, OUT, R, S, f, mix, save, mist, smooth, shape, leaf, P, line, oval } from "./scene-pen.mjs";
 
 const range = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
 const down = (id, ...stops) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="${H}">${stops.map(([at, c, a = 1]) => `<stop offset="${at}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
@@ -96,54 +96,3 @@ save("sea-mid", reeds(560, 1210, 3, 520) + reeds(M(560), 1120, 3, 520) + reeds(3
 const fishShape = (x, y, s, c, lit) => P(c, `M${f(x + s)} ${f(y)}Q${f(x + s * .3)} ${f(y - s * .52)} ${f(x - s * .5)} ${f(y - s * .08)}L${f(x - s)} ${f(y - s * .4)}Q${f(x - s * .8)} ${f(y)} ${f(x - s)} ${f(y + s * .4)}L${f(x - s * .5)} ${f(y + s * .08)}Q${f(x + s * .3)} ${f(y + s * .52)} ${f(x + s)} ${f(y)}z`) + P(lit, `M${f(x + s * .92)} ${f(y - s * .04)}Q${f(x + s * .3)} ${f(y - s * .5)} ${f(x - s * .46)} ${f(y - s * .08)}Q${f(x + s * .2)} ${f(y - s * .24)} ${f(x + s * .92)} ${f(y - s * .04)}z`) + `<circle cx="${f(x + s * .62)}" cy="${f(y - s * .08)}" r="${f(s * .07)}" fill="#0c2e49"/>`;
 const spots = []; for (let i = 0; spots.length < 12 && i < 400; i++) { const p = [30 + R() * 200, 14 + R() * 72]; if (spots.every(([a, b]) => Math.hypot(a - p[0], (b - p[1]) * 1.8) > 34)) spots.push(p); }
 fs.writeFileSync(`${OUT}sea-school.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 100">${spots.map(([x, y]) => fishShape(x, y, 12 + R() * 4, "#2b8296", "#9fe3d4")).join("")}</svg>`);
-
-/* ── 떠 있는 섬 ── */
-const BLUE = { rock: ["#9fb6bf", "#7f9cab", "#648396", "#4b6a80", "#3a566d"], dim: "#1c3a52", dark: "#12304a", lit: "#d6eef0", bit: ["#7f9cab", "#33506a"], under: "#0b2640" };
-/** 모래가 덮인 산호 바위 */
-function reef(w, h, deep) {
-  const { n, art } = crag(w, h, deep, BLUE), lip = lipOf(w, h, n), top = topOf(w, h);
-  let hang = "";
-  for (const [t, c, l] of [[-.6, "#2b7a6c", "#58b591"], [.24, "#2b7a6c", "#58b591"], [.72, "#8b3f63", "#d9718f"]]) { const x = t * w, y = Math.sqrt(1 - t * t) * h, len = 12 + R() * deep * .5; hang += line(c, 1.8, `M${f(x)} ${f(y)}q5 ${f(len * .25)} 0 ${f(len * .5)}t0 ${f(len * .5)}`) + P(l, range(5, i => leaf(x + Math.sin(i * 1.6) * 2, y + len * (i + .5) / 5, Math.PI / 2 + (i % 2 ? 1 : -1) * .85, 4.4)).join("")); }
-  let ripple = ""; for (let i = 0; i < w * .22; i++) { const a = R() * 6.283, r = Math.sqrt(R()) * .74, x = Math.cos(a) * r * w, y = Math.sin(a) * r * h; ripple += `M${f(x - 4)} ${f(y)}q2-1.4 4 0t4 0`; }
-  const crust = range(Math.round(w * .34), i => { const a = Math.PI * (i + .5) / Math.round(w * .34) + S() * .06, x = Math.cos(a) * w * .97, y = Math.sin(a) * h * .97 + 2.4, r = 1.5 + R() * 1.7; return oval(x, y, r, r * .8, ["#e98aa0", "#f2b06a", "#7cc9b8", "#b79be8"][Math.floor(R() * 4)]) + oval(x - r * .25, y - r * .3, r * .4, r * .28, "#ffffff", ' opacity=".55"'); }).join("");
-  return art + P("#a9835c", lip(5.4, 2.2)) + P("#d3aa78", lip(3.6, 1.8)) + hang + P("#e2c08c", top(1)) + P("#f0d7a4", top(.95, -h * .035)) + P("#fff0c6", `M${f(-w * .86)} ${f(-h * .1)}Q${f(-w * .7)} ${f(-h * .86)} ${f(-w * .06)} ${f(-h * .85)}Q${f(w * .5)} ${f(-h * .8)} ${f(w * .34)} ${f(-h * .46)}Q${f(-w * .1)} ${f(-h * .3)} ${f(-w * .42)} ${f(h * .06)}Q${f(-w * .78)} ${f(h * .32)} ${f(-w * .86)} ${f(-h * .1)}z`, ' opacity=".7"') + line("#cfa874", 1, ripple, ' opacity=".8"') + crust;
-}
-const shade = (rx, ry = rx * .3, x = 0) => oval(x + rx * .22, 1, rx, ry, "#8a6a48", ' opacity=".38"');
-const column = (x, y, tall, w, broken = false) => { const t = y - tall; return P("#6f8798", `M${f(x - w)} ${f(y)}V${f(t)}H${f(x + w)}V${f(y)}Q${x} ${f(y + w * .5)} ${f(x - w)} ${f(y)}z`) + P("#c9dcdc", `M${f(x - w)} ${f(y)}V${f(t)}H${f(x + w * .1)}V${f(y + w * .3)}Q${f(x - w * .5)} ${f(y + w * .28)} ${f(x - w)} ${f(y)}z`) + line("#8ea6b2", f(w * .14), [-.55, -.1, .35, .7].map(k => `M${f(x + k * w)} ${f(t + 3)}V${f(y - 1)}`).join("")) + (broken ? P("#e8f3ee", `M${f(x - w)} ${f(t + 1)}L${f(x - w * .5)} ${f(t - w * .9)}L${f(x)} ${f(t - w * .1)}L${f(x + w * .5)} ${f(t - w * .5)}L${f(x + w)} ${f(t + 1)}Q${x} ${f(t + w * .5)} ${f(x - w)} ${f(t + 1)}z`) : P("#7f98a6", `M${f(x - w * 1.5)} ${f(t - w * .1)}H${f(x + w * 1.5)}V${f(t - w * .9)}H${f(x - w * 1.5)}z`) + P("#e8f3ee", `M${f(x - w * 1.5)} ${f(t - w * .1)}H${f(x + w * .5)}V${f(t - w * .9)}H${f(x - w * 1.5)}z`)) + P("#7f98a6", `M${f(x - w * 1.4)} ${f(y + w * .3)}H${f(x + w * 1.4)}V${f(y - w * .5)}H${f(x - w * 1.4)}z`) + P("#e8f3ee", `M${f(x - w * 1.4)} ${f(y + w * .3)}H${f(x + w * .4)}V${f(y - w * .5)}H${f(x - w * 1.4)}z`); };
-const PROPS = {
-  coral: t => shade(16, 5) + antler(0, 2, 44, t),
-  fan: t => shade(9, 3) + fan(0, 0, 34, t),
-  tubes: t => shade(17, 5) + tubes(0, 0, 25, t),
-  brain: t => shade(13, 4) + brain(0, 0, 13, t),
-  star: t => star(0, 0, 7, t),
-  kelp: () => shade(14, 4) + kelp(-8, 2, 62, "#1f6b5e", "#4fb287", .62) + kelp(9, 1, 48, "#1f6b5e", "#4fb287", .55) + kelp(1, 3, 74, "#2b8068", "#74cf9b", .68),
-  // 입을 벌린 대왕조개와 빛나는 진주
-  clam: () => { const lobes = range(7, i => { const a = Math.PI * (1 + (i + .5) / 7); return [Math.cos(a) * 25, Math.sin(a) * 29 - 9]; }), back = `M-24-7${lobes.map(([x, y], i) => { const a = Math.PI * (1 + (i + 1) / 7); return `Q${f(x * 1.2)} ${f((y + 9) * 1.2 - 9)} ${f(Math.cos(a) * 24)} ${f(Math.sin(a) * 27 - 8)}`; }).join("")}Q0 6-24-7z`;
-    return shade(30, 8) + P("#9d3f74", back, ' transform="translate(1.500 1) scale(1.050)"') + P("#e582a8", back) + P("#ffc6d6", back, ' transform="translate(0 -3) scale(.8)"') + line("#c65b8c", 1.3, range(6, i => { const a = Math.PI * (1 + (i + 1) / 7); return `M${f(Math.cos(a) * 5)} -8L${f(Math.cos(a) * 21)} ${f(Math.sin(a) * 24 - 8)}`; }).join(""))
-      + `<circle cx="0" cy="-10" r="24" fill="url(#pearl)"/><circle cx="0" cy="-10" r="8.500" fill="#cfd8f2"/><circle cx="-.8" cy="-10.800" r="7.300" fill="#f7f8ff"/><circle cx="-3" cy="-13.500" r="2.400" fill="#ffffff"/>`
-      + P("#9d3f74", "M-28-6Q-26 11 0 12T28-6Q22-1 17-5T7-4T-3-3.500T-13-4T-20-4.500T-28-6z") + P("#d96a98", "M-28-6Q-26 11 0 12Q6 12 10 11Q-4 6-7-3.700Q-10-1-13-4T-20-4.500T-28-6z") + line("#a94a7f", 1.200, "M-20-3Q-16 5-8 10M-9-3Q-7 5 0 11M4-3Q5 5 8 10M15-4Q15 3 13 8"); },
-  // 모래에 박힌 뱃머리
-  wreck: () => shade(36, 10) + P("#4a3428", "M-32 3Q-36-12-27-27L30-40Q28-14 14 5Q-8 12-32 3z") + P("#7d573e", "M-32 3Q-36-12-27-27L30-40Q29-34 27-28L-26-15Q-30-6-26 5z") + P("#a3734f", "M-27-27L30-40Q30-37 29-34L-29-21z") + line("#4a3428", 1.200, "M-31-9L24-21M-31-2L20-12M-26 5L15-3") + line("#c89668", .8, "M-28-16L27-29")
-    + [[-14, -8], [2, -11.500], [16, -14.800]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.200" fill="#3a271e"/><circle cx="${x}" cy="${y}" r="3" fill="#ffd982"/><circle cx="${f(x - .8)}" cy="${f(y - .9)}" r="1.100" fill="#fff8dc"/>`).join("") + `<circle cx="2" cy="-12" r="24" fill="url(#w)" opacity=".5"/>`
-    + P("#4a3428", "M-9-30L-3-74L1.500-74L-2-32z") + P("#7d573e", "M-9-30L-3-74L-.8-74L-5-31z") + line("#5f4231", 2.600, "M-20-62L18-67") + P("#e8e2cf", "M-18-61L-4-63L-7-41Q-11-45-13-39Q-17-45-20-42Q-16-52-18-61z") + P("#cfc6ae", "M1-63.500L15-65.500Q12-54 17-45Q11-47 9-41Q5-46-1-43z") + line("#6b4b38", .9, "M-1-73L-26-28M-1-73L28-40") + P("#5f4231", "M27-38L46-51L48-48L30-34z") + P("#8a6246", "M27-38L46-51L47-49.500L28-36z"),
-  ruin: () => shade(32, 9) + column(-17, 3, 40, 5.4) + column(17, -3, 40, 5.400) + P("#7f98a6", "M-27-41L26-47L27-55L-26-50z") + P("#e8f3ee", "M-27-41L10-45.200L10.500-53.500L-26-50z") + P("#b4c9cc", "M-26-50L27-55L22-59L-20-54z") + column(2, 7, 17, 4.600, true) + `<g transform="rotate(74 24 9)">${column(24, 14, 13, 4.200, true)}</g>` + line("#3f9b7e", 1.600, "M-22-40q3 5 0 9t1 9M20-46q3 5 0 9t1 8") + P("#6cc59c", [[-22, -34], [-21, -27], [21, -39], [20, -32]].map(([x, y], i) => leaf(x, y, i % 2 ? .6 : 2.5, 5)).join("")),
-  // 이끼 낀 닻: 이 섬에는 기다리는 이가 앞에 선다
-  anchor: () => shade(20, 6) + `<g transform="rotate(13)">` + line("#24425a", 7, "M0-4V-50M-13-41H13M-22-18Q-18 0 0 2Q18 0 22-18") + `<circle cx="0" cy="-56" r="5" fill="none" stroke="#24425a" stroke-width="4.500"/>` + P("#24425a", "M-22-26L-29-13L-15-13zM22-26L29-13L15-13z") + line("#7f9db0", 3, "M-1-4V-50M-12-42H11M-21-17Q-17-2-1 1") + line("#d6eef0", 1, "M-2-8V-48M-11-42.700H-3") + P("#7f9db0", "M-22.500-23L-27-14.500L-19-14.500zM21.500-23L26-14.500H19z") + `</g>` + line("#3d5b70", 2.400, "M13-52q9 3 8 11t7 12t2 13t6 12", ' stroke-dasharray="3.500 3"') + P("#58b591", [[-3, -30], [2, -24], [-2, -16]].map(([x, y], i) => leaf(x + 6, y, i % 2 ? .4 : 2.6, 6)).join(""))
-};
-const glows = `<radialGradient id="pearl"><stop stop-color="#ffffff" stop-opacity=".9"/><stop offset=".45" stop-color="#ffd6ea" stop-opacity=".45"/><stop offset="1" stop-color="#ffb3d6" stop-opacity="0"/></radialGradient>`;
-/* [반너비, 밑 깊이, [소품, x, y, 크기, 색]…] */
-const ISLES = {
-  garden: [44, 36, ["fan", -20, -8, 1.05, VIOLET], ["coral", 12, -4, 1.18, PINK], ["tubes", -8, 9, .72, GOLD], ["star", 27, 9, .8, ["#b4502c", "#f59055", "#ffcf9a"]]],
-  wreck: [50, 42, ["wreck", -4, 4, .94], ["coral", 34, 6, .52, ORANGE], ["star", -34, 9, .7, ["#a8345c", "#ee6f8e", "#ffc2cd"]]],
-  clam: [42, 34, ["coral", -22, -7, .74, ORANGE], ["clam", 5, 3, .86], ["brain", -25, 9, .6, AQUA]],
-  ruin: [44, 36, ["ruin", 0, 1, .92], ["brain", 30, 9, .52, VIOLET]],
-  kelp: [40, 34, ["kelp", -6, -2, 1.06], ["brain", 20, 3, .98, PINK], ["star", -20, 11, .78, ["#b87a22", "#f2bd4d", "#fff0b8"]]],
-  anchor: [40, 34, ["anchor", 9, -10, .82], ["tubes", -25, -5, .56, VIOLET.concat("#38256b")]]
-};
-for (const [name, [w, deep, ...props]] of Object.entries(ISLES)) small(`isle-sea-${name}`, "-60 -100 120 170", glows + reef(w, w * .46, deep) + props.map(([p, x, y, s, t]) => group(x, y, s, PROPS[p](t))).join("") + bubbles([[-34, -44, 2.4], [36, -58, 3], [31, -48, 1.6]]));
-
-/* 숲 끝의 샘: 소용돌이로 뛰어들면 바다다 */
-const swirl = range(4, k => { let d = ""; for (let i = 0; i <= 26; i++) { const a = k * Math.PI / 2 + i * .19, q = 1 - i / 28; d += `${i ? "L" : "M"}${f(Math.cos(a) * 32 * q)} ${f(Math.sin(a) * 14.4 * q + 1)}`; } return line(k % 2 ? "#d9fff6" : "#8fe9e2", 1.900, d, ` opacity="${k % 2 ? .9 : .7}"`); }).join("");
-small("isle-spring", "-60 -100 120 170", `<radialGradient id="pool"><stop stop-color="#0a3b63"/><stop offset=".55" stop-color="#1c7fa0"/><stop offset="1" stop-color="#4fc7c9"/></radialGradient>` + isle(50, 24, 40) + oval(0, 1.4, 39, 17.6, "#5c6f6a") + oval(-.6, -.4, 38, 17, "#a9b8a8") + oval(0, 1.600, 34, 15, "#22474f") + oval(0, 1.600, 33, 14.4, "url(#pool)") + swirl + oval(0, 2, 5, 2.200, "#062a4a")
-  + `<ellipse cx="0" cy="-12" rx="44" ry="34" fill="url(#c)" opacity=".5"/>` + range(9, i => { const a = Math.PI * (.1 + i * .1), x = Math.cos(a) * 38, y = Math.sin(a) * 17; return oval(x, y, 4.600, 3.200, i % 2 ? "#7d8f88" : "#93a297") + oval(x - 1, y - 1, 2.600, 1.500, "#c3d0bc"); }).join("") + bubbles([[-10, -22, 3], [9, -34, 2.200], [-2, -46, 1.800], [15, -16, 1.700]]));
-console.log(fs.readdirSync(OUT).filter(n => /sea|spring/.test(n)).map(n => `${n} ${Math.round(fs.statSync(OUT + n).size / 1024)}KB`).join("  "));

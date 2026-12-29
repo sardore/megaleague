@@ -35,6 +35,19 @@ try{
     assert.ok(r.painted>.03,`${card}/${sk} drew nothing on its target (${r.painted})`);
     assert.equal(r.away,0,`${card}/${sk} left a character out of place`);assert.equal(r.label,0,`${card}/${sk} left its title on screen`);
   }
+  /* 그리기 예약이 취소되거나 이펙트 하나가 고장 나도 다음 기술은 그려져야 한다 */
+  for(const how of ['lost frame','broken effect']){
+    const lit=await page.evaluate(async how=>{
+      const wait=ms=>new Promise(r=>setTimeout(r,ms)),{g}=wellerFixture(),cast=()=>{const s=probe.card('tube').skills.find(x=>x.id==='wave');probe.combat.queueSkillVisual(g,g.teams.P.field[0],g.teams.A.field[0],s,s.effects);probe.playVisuals();};
+      probe.battle.game=g;probe.render();cast();await wait(250);
+      const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+      if(how==='lost frame'){const next=requestAnimationFrame(()=>{});for(let i=Math.max(1,next-40);i<=next;i++)cancelAnimationFrame(i);}
+      else{window.onerror=()=>true;proto.drawImage=()=>{throw Error('broken');};await wait(120);proto.drawImage=draw;}
+      await wait(700);cast();let lit=0;
+      for(let i=0;i<30;i++){await wait(40);const c=document.querySelector('.vfx-canvas'),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let j=3;j<x.length;j+=400)n+=x[j]>40;lit=Math.max(lit,n);}
+      window.onerror=null;await wait(600);return lit;},how);
+    assert.ok(lit>20,`effects stayed off after a ${how} (${lit})`);
+  }
   await page.setViewportSize({width:390,height:844});
   await page.waitForSelector('#collapseLog[aria-expanded="false"]');
   await page.emulateMedia({reducedMotion:'reduce'});

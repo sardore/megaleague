@@ -57,7 +57,7 @@ export function actionHeuristic(g, t, s, a) {
       const second = g.teams[other(t)].field.find(x => x && !x.dead && x.uid !== target?.uid);
       if (second) score += 90 + (status(second, "burn") ? 0 : 34);
     }
-    if (actionSkillHasEffect(a, "dustWave")) score += 102;
+    if (actionSkillHasEffect(a, "dustWave")) score += 122;
     if (actionSkillHasEffect(a, "abyssCannon")) {
       const n = Number(a.baseCostCount) || 0,
         amount = Math.max(0, 100 - 40 * (4 - n)),

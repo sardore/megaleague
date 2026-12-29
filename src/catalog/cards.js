@@ -250,6 +250,7 @@ export function initializeCatalogCards() {
     speed: -1,
     maxEnergy: 5,
     formGroup: "brkeno",
+    formItem: "화산의 핵",
     baseFormId: "bkeno",
     alternateFormId: "huve"
   }), state_catalog_cards.C("master", "마스터", 140, "순풍 다단 딜러", "없음.", [state_catalog_cards.S("tailwind", "순풍", "W", "무작위 에너지 3개 획득.", "self", [{
@@ -321,7 +322,8 @@ export function initializeCatalogCards() {
     type: "bloomingLife"
   }], ["damage", "heal", "scheduled"])], {
     grade: "4.5☆",
-    formGroup: "iruma"
+    formGroup: "iruma",
+    formItem: "각성의 꽃"
   }), state_catalog_cards.C("dragonfish", "드래곤피시", 240, "상태이상 딜러", "심해 내성: 방어 -20. 독·감속 면역.", [state_catalog_cards.S("deepTornado", "심해의토네이도", "*", "60D.", "enemy", [{
     type: "damage",
     amount: 60
@@ -507,7 +509,7 @@ export function initializeCatalogCards() {
     }
   }), state_catalog_cards.S("groundZero", "그라운드제로", "RRR", "140D. 다른 적에게 70D, 화상 4턴.", "enemy", [{
     type: "groundZero"
-  }], ["damage", "status"]), state_catalog_cards.S("dustWave", "더스트웨이브", "BBR", "100D.", "enemy", [{
+  }], ["damage", "status"]), state_catalog_cards.S("dustWave", "더스트웨이브", "WWorBB", "120D.", "enemy", [{
     type: "dustWave"
   }], ["damage"])], {
     grade: "4☆",

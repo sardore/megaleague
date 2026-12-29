@@ -52,7 +52,8 @@ async function setLifecycle(client, state) {
   });
 }
 async function touch(locator) {
-  await locator.scrollIntoViewIfNeeded();
+  // 화면이 새로 그려지는 순간과 겹치면 새 단추를 다시 찾는다
+  for (let tries = 0;; tries++) try { await locator.scrollIntoViewIfNeeded(); break; } catch (error) { if (tries > 2 || !/not attached/i.test(error.message)) throw error; }
   await expect(locator).toBeVisible({
     timeout: 30000
   });

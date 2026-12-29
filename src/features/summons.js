@@ -20,6 +20,7 @@ import { playerChooseTarget } from "../ui/action-choices.js";
 import { figureHTML } from "../ui/character-figures.js";
 import { costPipsHTML, combatInt, energyAmountText, energyHTML, state_ui_battle_state } from "../ui/battle-state.js";
 import { displaySideFor } from "../ui/setup.js";
+import { repaint } from "../ui/repaint.js";
 export function initializeFeaturesSummons() {
   state_features_summons.SUMMON_DEFS = {
     summonToucan: {
@@ -672,7 +673,7 @@ export function renderSummonZones() {
       const slots = side.querySelector('.slots');
       slots?.insertAdjacentElement('afterend', zone);
     }
-    if (zone) zone.innerHTML = `<div class="summon-zone-title">소환물 ${list.length}/2</div><div class="summon-list">${list.map(u => summonPanelHTML(state_ui_battle_state.game, t, u)).join('')}</div>`;
+    if (zone) repaint(zone, `<div class="summon-zone-title">소환물 ${list.length}/2</div><div class="summon-list">${list.map(u => summonPanelHTML(state_ui_battle_state.game, t, u)).join('')}</div>`);
   }
   if (state_ui_battle_state.pendingSkill) for (const tar of state_ui_battle_state.pendingSkill.targets || []) {
     const uid = tar?.uid ? CSS.escape(String(tar.uid)) : "";

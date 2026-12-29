@@ -21,7 +21,7 @@ aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe
 thornJellyfish=jellyfish:violet sunflower=sunflower:gold megaWing=curly-wing:blue tube=life-buoy:red bush=berry-bush:green helmetShark=shark-jaws:blue snakeArmor=snake:toxic
 sandcastle=sand-castle:sand frost=ice-cube:ice cherryberry=cherry:crimson birdKnight=winged-sword:steel windupMouse=seated-mouse:brown cupcake=cupcake:rose stakeToad=toad-teeth:moss
 angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet twinRam=ram-profile:sand
-circuit=vintage-robot:gold weller=raise-zombie:rot timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
+circuit=vintage-robot:gold weller=raise-zombie:rot item_awakenedIruma=bud:bloom item_huve=planet-core:red timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
 summonToucan=toucan:orange summonAnaconda=snake-tongue:green summonJaguar=saber-toothed-cat-head:gold
 zc_walker=shambling-zombie:rot zc_runner=sprint:rot zc_hound=wolf-head:rot zc_rotter=vomiting:toxic zc_shield=skull-shield:steel zc_spitter=slime:toxic zc_brute=gorilla:storm zc_ghoul=devil-mask:red
 zc_bloater=time-bomb:orange zc_wight=candle-skull:bone zc_carrier=virus:toxic zc_howler=terror:bone zc_stalker=cowled:indigo zc_leech=vampire-dracula:crimson zc_shocker=thunder-skull:gold
@@ -43,7 +43,7 @@ const hash = crypto.createHash('sha256'), n = v => +v.toFixed(1);
 // 등급이 오르면 외곽선 바깥에 가는 금속 선 하나와 안쪽 빛이 더해진다: 2☆ 없음, 3☆ 금, 3.5☆ 얼음, 4☆ 붉은 금, 4.5☆ 무지개
 const sources = (await Promise.all(['src/catalog/cards.js', ...['foxious', 'elixian', 'genocider', 'timeora', 'weller', 'zombie-cave'].map(f => `src/features/${f}.js`)].map(f => fs.readFile(f, 'utf8')))).join('\n');
 const tierOf = id => {
-  if (id === 'red_timeora') return 4;
+  if (id === 'red_timeora' || id.startsWith('item_')) return 4;
   const at = sources.search(new RegExp(`(?:C|zombie)\\(\\s*["']${id}["']|id: ["']${id}["']`)); if (at < 0) return 0;
   const next = sources.slice(at + 8).search(/(?:\.C|zombie)\(\s*["']/), g = parseFloat(sources.slice(at, next < 0 ? at + 6000 : at + 8 + next).match(/grade: ["']([\d.]+)☆/)?.[1] || 2);
   return Math.max(0, [2, 3, 3.5, 4, 4.5].indexOf(g));

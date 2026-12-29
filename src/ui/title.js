@@ -6,9 +6,20 @@ import { createVista } from "../presentation/vista.js";
 const CYCLE = 96, RUSH = 1.15, DAWN = .266;
 const near = (day, at) => Math.exp(-(((day - at) / .05) ** 2)), ease = t => t * t * (3 - 2 * t), clamp01 = t => Math.max(0, Math.min(1, t));
 
+/** 폰은 옛 화면을 기억했다가 그대로 띄우기도 한다. 새 버전이 나와 있으면 시작 화면에서 바꾼다(버전마다 한 번만) */
+async function refreshIfOld() {
+  const version = html => html.match(/app\.js\?v=(\w+)/)?.[1], now = version(document.querySelector("script[src*='app.js']")?.src || "");
+  if (!now) return;
+  const next = version(await (await fetch(location.pathname, { cache: "reload" })).text());
+  if (!next || next === now || sessionStorage.getItem("megaleague.version") === next || !document.getElementById("title")) return;
+  sessionStorage.setItem("megaleague.version", next);
+  location.reload();
+}
+
 export function initializeTitle() {
   const root = document.getElementById("title");
   if (!root) return;
+  refreshIfOld().catch(() => {});   // 인터넷이 없으면 가진 것으로 시작한다
   const canvas = root.querySelector("canvas"), light = root.querySelector("i"), vista = createVista(canvas), calm = matchMedia("(prefers-reduced-motion:reduce)").matches, now = new Date();
   let day = (now.getHours() + now.getMinutes() / 60) / 24, clock = 0, last = 0, frame = 0, quality = 1, slow = 0, rush = null;
   const resize = () => vista.resize(quality);

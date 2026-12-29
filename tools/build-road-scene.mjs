@@ -1,9 +1,7 @@
-/* 어두운 숲길 속과 그 앞에 떠 있는 섬들을 그린다. 배경은 겹마다 한 장이고 스크롤에 따라 다른 빠르기로 움직인다.
+/* 어두운 숲길 속을 그린다. 장식 섬은 build-isles.mjs 에 있다. 배경은 겹마다 한 장이고 스크롤에 따라 다른 빠르기로 움직인다.
    아래는 오솔길이 난 숲 바닥, 가운데는 나무 기둥 사이, 위는 우거진 잎이다. 폰에는 가운데 400 남짓만 보인다.
-   섬의 빛은 왼쪽 위에서 온다.
    node tools/build-road-scene.mjs → assets/media/road/*.svg */
-import fs from "node:fs";
-import { W, H, OUT, R, S, f, save, mist, smooth, shape, leaf, P, line, group, oval, drop, isle, small } from "./scene-pen.mjs";
+import { W, H, R, S, f, save, mist, smooth, shape, leaf } from "./scene-pen.mjs";
 /** 가지: 뿌리쪽이 굵고 끝이 가늘다. 잔가지를 친다 */
 function branch(x, y, ang, len, w, depth = 0) {
   const l = [], r = [], mid = []; let a = ang, px = x, py = y;
@@ -60,44 +58,3 @@ save("mid", ground(1262, 9, 1, "#26564f") + grass(1262, 9, 1, 420, 15, "#26564f"
   + [[690, 1424, 1.1], [712, 1432, .8], [902, 1420, 1]].map(([x, y, k]) => shroom(x, y, k, "#d08a5a", "#f0b37c")).join("")
   + Array.from({ length: 12 }, (_, i) => clump(40 + i * 138 + S() * 20, 20 + R() * 70, 140, 110, ["#143a3c", "#1c4a48", "#286058"], 32, 80)).join("") + `<path fill="url(#m)" d="M0 1180H${W}V${H}H0z"/>`,
   mist("m", 1180, 1500, "#081d21", 0, .5));
-
-
-/* ── 떠 있는 섬 ── */
-/** 잎이 우거진 덩이 하나: 그늘 → 빛 받는 왼쪽 위 */
-function leafy(x, y, r, tones = ["#1f4a42", "#2f6b56", "#4a8f64", "#79b26d"], size = r * .42) {
-  return tones.map((c, k) => { const q = [1, .9, .7, .42][k], ox = x - r * k * .13, oy = y - r * k * .17; let d = k < 2 ? `M${f(ox - r * q * .84)} ${f(oy)}a${f(r * q * .84)} ${f(r * q * .8)} 0 1 0 ${f(r * q * 1.68)} 0a${f(r * q * .84)} ${f(r * q * .8)} 0 1 0 ${f(-r * q * 1.68)} 0z` : ""; for (let i = 0; i < [26, 26, 22, 12][k]; i++) { const a = R() * 6.283, e = k < 2 ? .72 + R() * .26 : Math.sqrt(R()), px = ox + Math.cos(a) * e * r * q, py = oy + Math.sin(a) * e * r * q * .94; d += leaf(px, py, Math.atan2(py - oy, px - ox) + S() * .7 + (k > 1 ? .5 : 0), size * (.62 + R() * .5)); } return P(c, d); }).join("");
-}
-const PROPS = {
-  oak: () => drop(27) + P("#5d3f30", "M-7 2C-4-6-4.500-16-9-30L-20-42-17-44-7-35-4-48H2L3-34 14-46 17-43 7-28C4-16 4.500-7 9 2Q4 4 1 3Q-3 5-7 2z") + P("#8a6246", "M-7 2C-4-6-4.500-16-9-30L-20-42-17-44-7-35-4-48H-1L-3-30C-1.500-16-2-6-2 3.500Q-5 4-7 2z") + line("#432c24", .9, "M1-6C2-14 1-20 3-27M-4-10C-4-15-5-19-6-23")
-    + leafy(0, -52, 22, ["#1b423c", "#22554a"]) + leafy(24, -47, 14) + leafy(-25, -44, 14) + leafy(11, -40, 11, ["#1f4a42", "#2a6150", "#3b7d5c"]) + leafy(-10, -41, 12, ["#1f4a42", "#2a6150", "#3b7d5c", "#5b9a66"]) + leafy(14, -61, 17) + leafy(-14, -60, 18) + leafy(0, -72, 16),
-  fir: () => { let out = drop(17) + P("#5a3d2e", "M-3 1V-14H3V1Q0 3-3 1z") + P("#7d573e", "M-3 1V-14H-.5V2Q-2 2-3 1z"); for (let i = 0; i < 5; i++) { const y = -9 - i * 13.5, w = 20 - i * 3.4, h = 25 - i * 1.6, n = 6 - (i > 2); let a = `M0 ${f(y - h)}`, edge = []; for (let k = 0; k <= n; k++) { const t = k / n * 2 - 1; edge.push([t * w, y + (1 - t * t) * 4 + (k % 2 ? -3.4 : 1.2)]); }
-    a += `Q${f(-w * .24)} ${f(y - h * .4)} ${f(edge[0][0])} ${f(edge[0][1])}` + edge.slice(1).map(([x, q], k) => `Q${f((edge[k][0] + x) / 2)} ${f(Math.max(q, edge[k][1]) + 2.4)} ${f(x)} ${f(q)}`).join("") + `Q${f(w * .24)} ${f(y - h * .4)} 0 ${f(y - h)}z`;
-    out += P(["#1e4c45", "#22554a", "#275f50", "#2d6a55", "#33745a"][i], a) + P("#5a9a6c", `M0 ${f(y - h)}Q${f(-w * .24)} ${f(y - h * .4)} ${f(edge[0][0])} ${f(edge[0][1])}Q${f(-w * .84)} ${f(y + .5)} ${f(edge[1][0])} ${f(edge[1][1])}Q${f(-w * .3)} ${f(y - h * .34)} 0 ${f(y - h)}z`, ' opacity=".78"') + P("#173f3a", `M${f(-w * .72)} ${f(y - 2)}Q0 ${f(y + 5)} ${f(w * .74)} ${f(y - 2)}L${f(w)} ${f(y - 1)}Q${f(w * .6)} ${f(y + 6)} 0 ${f(y + 6)}T${f(-w * .72)} ${f(y - 2)}z`, ' opacity=".28"'); } return out; },
-  // 통나무집: 불 켜진 창
-  cabin: () => { const logs = [0, 1, 2, 3, 4].map(i => `<rect x="-23" y="${-6.600 - i * 6.2}" width="30" height="7" rx="3.4" fill="${i % 2 ? "#a87750" : "#b5845a"}"/><path d="M-20 ${f(-5.200 - i * 6.2)}H4" stroke="#d5a878" stroke-width="1" stroke-linecap="round"/><path d="M-20 ${f(-1.100 - i * 6.2)}H5" stroke="#7a5138" stroke-width="1"/>`).join("");
-    return drop(33, 9) + P("#7c5239", "M6 1L25-7V-33L15-47 6-31z") + [0, 1, 2, 3].map(i => line("#5d3b2b", 1, `M6 ${f(-5.200 - i * 6.2)}L25 ${f(-12.600 - i * 5.6)}`)).join("") + logs + [0, 1, 2, 3, 4].map(i => `<circle cx="-21" cy="${f(-3.100 - i * 6.2)}" r="2.700" fill="#e0b684"/><circle cx="-21" cy="${f(-3.100 - i * 6.2)}" r="1.200" fill="none" stroke="#a87750" stroke-width=".8"/>`).join("")
-      + P("#4e3226", "M-6 .6V-15Q-6-20-1-20T4-15V.6z") + P("#6f4a35", "M-4.500 .6V-14.500Q-4.500-18.500-1-18.500T2.500-14.500V.6z") + `<circle cx="1" cy="-8" r=".9" fill="#ffd27a"/>` + `<circle cx="-14" cy="-15" r="17" fill="url(#w)" opacity=".55"/><rect x="-18.500" y="-20" width="9" height="9.500" rx="2" fill="#54362a"/><rect x="-17.200" y="-18.700" width="6.400" height="6.900" rx="1" fill="#ffdf87"/><path d="M-14-18.700V-11.800M-17.200-15.300H-10.800" stroke="#54362a" stroke-width="1"/><path d="M12.500-15.500 19-18.200V-26.500L12.500-24z" fill="#4a2f25"/><path d="M13.500-17.100 18-19V-25L13.500-23.200z" fill="#ffd27a"/>`
-      + P("#6d7f7a", "M9-46V-62L16-64.500V-49z") + P("#93a297", "M9-46V-62L12-63V-48z") + P("#b4c0b0", "M8-61.500 12.500-64.500 18-65.500 13-62z") + P("#2c5a4e", "M-29-30-12-52Q-10-54.500-7-54.500L12-51.500 28-31.500 24-29.500 14-43 5-28.500Q3-27 0-27.500L-26-28.500Q-29.500-28-29-30z") + P("#3f7a5e", "M-29-30-12-52Q-10-54.500-7-54.500L12-51.500 5-31Q4-28.500 1-28.800L-26-29.200Q-29.500-28-29-30z") + [0, 1, 2].map(r => P(["#2f6552", "#3a7359", "#498a64"][r], Array.from({ length: 6 }, (_, k) => { const x = -23 + r * 5 + k * 5.2, y = -33 - r * 6.4; return `M${f(x)} ${f(y)}h5v2.200q-2.500 3.200-5 0z`; }).join(""), ' opacity=".8"')).join("") + P("#9acb84", "M-24-37Q-19-40-15-38T-7-39Q-9-44-14-45T-19-43z", ' opacity=".55"')
-      + [[13, -70, 3.2, .42], [16, -78, 4.4, .3], [21, -88, 5.6, .18]].map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfeadb" opacity="${o}"/>`).join(""); },
-  fire: () => `<circle cx="0" cy="-8" r="34" fill="url(#w)" opacity=".85"/>` + [-13, -7, 0, 7, 13].map((x, i) => { const y = Math.sqrt(1 - (x / 14) ** 2) * 5; return P(i < 2 ? "#9fab9d" : "#6d7f7a", `M${x - 4} ${f(y + 1)}Q${x - 4.500} ${f(y - 4)} ${x} ${f(y - 4.500)}T${x + 4} ${f(y + 1)}Q${x} ${f(y + 3)} ${x - 4} ${f(y + 1)}z`); }).join("") + line("#6b452f", 4, "M-9 0L7-6M9 0L-7-6") + line("#a3714b", 1.4, "M-9-1.200L6-6.800") + P("#ff8a3c", "M-7-4C-9-12-3-15-3-22C2-19 3-16 3-13C5-15 5-17 5-18C9-13 8-7 6-4Q0-1-7-4z") + P("#ffc94f", "M-4-4C-5-9-1-11-1-16C3-12 5-8 3-4Q0-2-4-4z") + P("#fff2b0", "M-2-4C-2-7 0-8 0-11C2-8 2.500-6 1.500-4Q0-3-2-4z"),
-  shrooms: () => { const cap = (x, y, k, g) => `<circle cx="${x}" cy="${f(y - 21 * k)}" r="${f(27 * k)}" fill="url(#c)"/>` + P("#e8f1dc", `M${f(x - 3.4 * k)} ${f(y - 17 * k)}H${f(x + 3.4 * k)}Q${f(x + 2.4 * k)} ${f(y - 7 * k)} ${f(x + 5 * k)} ${y}Q${x} ${f(y + 2.4 * k)} ${f(x - 5 * k)} ${y}Q${f(x - 2.4 * k)} ${f(y - 7 * k)} ${f(x - 3.4 * k)} ${f(y - 17 * k)}z`) + P("#a9c4b4", `M${f(x + .6 * k)} ${f(y - 17 * k)}H${f(x + 3.4 * k)}Q${f(x + 2.4 * k)} ${f(y - 7 * k)} ${f(x + 5 * k)} ${y}Q${f(x + 3 * k)} ${f(y + 1.4 * k)} ${f(x + 1.400 * k)} ${f(y + 1.5 * k)}Q${f(x + 1.5 * k)} ${f(y - 8 * k)} ${f(x + .6 * k)} ${f(y - 17 * k)}z`) + oval(x, y - 15.5 * k, 14 * k, 4.6 * k, "#bff5e2") + Array.from({ length: 9 }, (_, i) => line("#6cc9b6", .7 * k, `M${x} ${f(y - 17 * k)}L${f(x + (i - 4) * 3.2 * k)} ${f(y - (12.4 - Math.abs(i - 4) * .55) * k)}`)).join("") + P(g[0], `M${f(x - 15.5 * k)} ${f(y - 16 * k)}C${f(x - 15 * k)} ${f(y - 32 * k)} ${f(x + 15 * k)} ${f(y - 32 * k)} ${f(x + 15.5 * k)} ${f(y - 16 * k)}Q${x} ${f(y - 21 * k)} ${f(x - 15.5 * k)} ${f(y - 16 * k)}z`) + P(g[1], `M${f(x - 15.5 * k)} ${f(y - 16 * k)}C${f(x - 15 * k)} ${f(y - 29 * k)} ${f(x - 4 * k)} ${f(y - 29 * k)} ${f(x + 2 * k)} ${f(y - 27.4 * k)}C${f(x - 6 * k)} ${f(y - 26 * k)} ${f(x - 9 * k)} ${f(y - 22 * k)} ${f(x - 9 * k)} ${f(y - 18.2 * k)}Q${f(x - 13 * k)} ${f(y - 17.2 * k)} ${f(x - 15.5 * k)} ${f(y - 16 * k)}z`) + [[2, -24, 2], [8, -21, 1.5], [-4, -21.500, 1.4]].map(([a, b, r]) => oval(x + a * k, y + b * k, r * k, r * k * .8, "#eafff6")).join("");
-    return drop(20, 5) + cap(11, -3, .78, ["#2f8f86", "#56b7a4"]) + cap(-7, 2, 1.35, ["#2a8480", "#5cc0aa"]) + cap(9, 8, .46, ["#37a093", "#7dd6bd"]); },
-  stump: () => drop(17, 5) + P("#5d3f30", "M-13-12Q-12-4-17 2Q-9 1-7 4Q0 2 6 4.500Q9 1 16 2Q11-4 12-12z") + P("#8a6246", "M-13-12Q-12-4-17 2Q-9 1-7 4Q-4 3-2 3Q-4-4-4-9z") + oval(-.5, -12, 12.600, 5, "#d9ae7c") + `<ellipse cx="-.5" cy="-12" rx="8.500" ry="3.200" fill="none" stroke="#b4835a" stroke-width="1"/><ellipse cx="-.5" cy="-12" rx="4.500" ry="1.600" fill="none" stroke="#b4835a" stroke-width="1"/>` + line("#a3714b", 2.600, "M2-13L17-34") + line("#d9ae7c", .9, "M1.500-14L16-34.500") + P("#7f9296", "M-3-15Q-1-21 5-24L9-18Q6-13 1-11z") + P("#c3d1d0", "M-3-15Q-1-21 5-24L6.500-21.500Q2-19 0-13z"),
-  stones: () => [[-14, -2, .95, -4], [12, -4, 1.15, 5], [0, -9, .8, 0]].map(([x, y, k, a]) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${k})">${drop(9, 3)}${P("#6d7f7a", "M-7 1L-8-20Q-7-30 0-31Q7-30 8-19L7 1Q0 4-7 1z")}${P("#a3b0a0", "M-7 1L-8-20Q-7-30 0-31Q-2-28-2-19L-1 3Q-5 2-7 1z")}${line("#a8f3dc", 1.500, "M2-22L4-18 1.500-14 3.500-10")}${P("#6ba065", "M-8-20Q-7-30 0-31Q5-30 7-25Q3-23 1-26T-4-23T-8-20z")}</g>`).join(""),
-  lantern: () => drop(5, 2) + line("#5d3f30", 3, "M0 1V-37Q0-41 5-41H12") + line("#8a6246", 1, "M-.8 0V-37Q-.6-42 5-42") + line("#3d2a22", 1, "M11-41V-36") + `<circle cx="11" cy="-29" r="22" fill="url(#w)"/>` + P("#4b3a30", "M6.500-35L11-38 15.500-35V-33H6.500zM7-24H15V-21.500Q11-20 7-21.500z") + P("#ffe28f", "M7.500-33H14.500L14-24H8z") + P("#fff8d8", "M9.300-32H12L11.500-25H9.600z") + line("#4b3a30", .9, "M7.400-33L8-24M14.600-33L14-24"),
-  shroom: () => drop(8, 2.4) + shroom(0, 1, .9, "#d95f45", "#ef8a62") + shroom(9, 3, .55, "#d95f45", "#ef8a62"),
-  fern: () => fern(0, 1, 17, "#2b6450", "#4f9267"),
-  rock: () => drop(14, 4) + P("#6d7f7a", "M-14 1Q-16-7-9-12Q-3-17 4-15Q12-13 14-5Q15 0 11 2Q0 4-14 1z") + P("#a3b0a0", "M-14 1Q-16-7-9-12Q-3-17 4-15Q-1-9-2-5Q-9-4-11 2z") + P("#6ba065", "M-11-10Q-3-17 4-15Q9-14 11-11Q6-9 2-12T-5-10T-11-10z")
-};
-/* [이름, 반너비, 밑 깊이, [소품, x, y, 크기]…] */
-const ISLES = {
-  oak: [42, 36, ["oak", -3, 1, 1.05], ["shroom", 21, 8, .95], ["fern", -27, 8, .7]],
-  cabin: [50, 42, ["fir", 25, -8, .82], ["cabin", -9, 6, .98], ["shroom", 27, 10, .7]],
-  camp: [44, 36, ["fir", -21, -7, 1], ["fir", 22, -9, .78], ["fire", 3, 7, .82]],
-  shrooms: [38, 34, ["shrooms", 0, 2, 1.12], ["fern", 21, 6, .62]],
-  axe: [40, 34, ["fir", -15, -6, 1.08], ["stump", 11, 5, .9]],
-  stones: [40, 34, ["stones", 0, -9, .92]]
-};
-for (const [name, [w, deep, ...props]] of Object.entries(ISLES)) small(`isle-${name}`, "-60 -100 120 170", isle(w, w * .46, deep) + props.map(([p, x, y, s]) => group(x, y, s, PROPS[p]())).join(""));
-for (const n of fs.readdirSync(OUT)) if (n === "near.svg") fs.unlinkSync(OUT + n);
-console.log(fs.readdirSync(OUT).map(n => `${n} ${Math.round(fs.statSync(OUT + n).size / 1024)}KB`).join("  "));

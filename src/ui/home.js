@@ -1,11 +1,11 @@
 import { installMotion } from "./motion.js";
-import { collection } from "../app/collection.js";
+import { collection, ownsCard } from "../app/collection.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { showCardTooltip } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
 import { modeSceneHTML } from "./mode-scenes.js";
-import { STAGES, landOf, road } from "../app/road.js";
+import { PER, STAGES, landOf, road } from "../app/road.js";
 import { bannerSVG } from "./road-art.js";
 import { state_ui_results } from "./results.js";
 import { renderSetup, state_ui_setup } from "./setup.js";
@@ -21,7 +21,7 @@ export function savedTeams() {
 }
 /** 마지막으로 쓴 덱. 다음 편성 때 그대로 채워지고, 첫 카드가 길 위에 선다. */
 export function rememberTeam(deck, league = null) {
-  const ids = (deck || []).filter(id => cardOf(id) && collection().owns(cardOf(id).formGroup || id));
+  const ids = (deck || []).filter(id => cardOf(id) && ownsCard(cardOf(id)));
   if (!ids.length) return;
   const teams = { ...savedTeams(), last: ids, ...(league ? { [league]: [...deck] } : {}) };
   try { localStorage.setItem(TEAM_KEY, JSON.stringify(teams)); } catch { /* 저장이 막히면 이번 판만 쓰고 잊는다 */ }
@@ -41,14 +41,14 @@ export function bindStands(root) {
 export function syncWallet() {
   byId("ticketCount").textContent = collection().tickets;
   byId("shardCount").textContent = collection().shards;
-  byId("tabs").children[1].classList.toggle("has-new", collection().arrivals.length > 0);
+  byId("tabs").children[1].classList.toggle("has-new", collection().arrivals.length > 0 || collection().usable);
 }
 function renderHome() {
   road().reload();
   const at = Math.min(road().at, STAGES.length - 1), art = byId("roadBanner");
   byId("roadNext").textContent = STAGES[at].id;
   const land = art.dataset.land = landOf(STAGES[at].id);
-  if (art.clientHeight) art.innerHTML = bannerSVG([0, 1, 2].map(i => landOf(STAGES[at + i]?.id) === land && STAGES[at + i].id.split("-")[1]), art.clientWidth / art.clientHeight, land);
+  if (art.clientHeight) art.innerHTML = bannerSVG(at % PER, art.clientWidth / art.clientHeight, land, n => road().opened(STAGES[at - at % PER + n].id));
 }
 /* 모음과 뽑기는 나눠 받는다. 받아 둔 뒤에는 화면이 바뀌는 그 자리에서 채워 빈 장면이 끼지 않는다. */
 const SCREENS = { collect: () => import("./collect.js"), draw: () => import("./draw.js"), road: () => import("./road.js") }, ready = {};
@@ -90,7 +90,7 @@ function openLeague() {
 /** 리그마다 마지막 덱을 기억해, 규칙과 보유 상태에 아직 맞으면 채워 둔다. */
 export function fillSavedDeck() {
   const mode = state_ui_deck.leagueSelection, deck = savedTeams()[mode], rules = state_ui_deck.LeagueFormatOwner;
-  if (!deck?.every(id => cardOf(id) && collection().owns(cardOf(id).formGroup || id)) || !rules.completeValid(deck, mode, state_ui_deck.comprehensiveComposition, null, "P")) return;
+  if (!deck?.every(id => cardOf(id) && ownsCard(cardOf(id))) || !rules.completeValid(deck, mode, state_ui_deck.comprehensiveComposition, null, "P")) return;
   for (const c of deck.map(cardOf)) if (c.formGroup) state_ui_setup.DeckDraftApplication.changeForm(c.formGroup, c.id);
   state_ui_setup.DeckDraftApplication.commit(deck, null);
 }

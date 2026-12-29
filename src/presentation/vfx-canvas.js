@@ -1,4 +1,5 @@
 // 전투 이펙트 전용 캔버스. 입자·궤적·번개·베기 자국을 한 장에 그리고, 살아 있는 것이 없으면 멈춘다.
+import { remake } from './redraw.js';
 const TAU = Math.PI * 2;
 const native = { raf: globalThis.requestAnimationFrame?.bind(globalThis) };
 // 전투 난수를 건드리지 않는 연출 전용 난수.
@@ -26,6 +27,7 @@ const shapes = {
   note(g) { g.lineWidth = 6; g.beginPath(); g.arc(18, 32, 34, -.9, .9); g.stroke(); }
 };
 const white = new Map(), tinted = new Map();
+remake(white, tinted);
 function sprite(name, color) {
   const key = name + color;
   let c = tinted.get(key);
@@ -43,11 +45,12 @@ function sprite(name, color) {
 const MAX = 520;
 // 두 장: 위(top)는 캐릭터 앞, 바닥(ground)은 경기장 그림 바로 위·캐릭터와 HP바 아래.
 const layers = [];
-let canvas, ctx, host, items = [], fresh = [], running = false, last = 0, frozenUntil = 0, dpr = 1, frozenFrom = 0, calm;
+let canvas, ctx, host, items = [], fresh = [], running = 0, beat = 0, last = 0, frozenUntil = 0, dpr = 1, frozenFrom = 0, calm, runs = 0;
 
 function mount() {
   const arena = document.querySelector('.arena');
   if (!arena) return false;
+  if (layers.some(({ g }) => g.isContextLost?.())) { for (const { c } of layers) c.remove(); layers.length = 0; }   // 휴대폰이 그림 메모리를 거둬 갔다
   if (!layers.length) for (const cls of ['vfx-canvas', 'vfx-ground']) { const c = canvasOf(1); c.className = cls; c.setAttribute('aria-hidden', 'true'); layers.push({ c, g: c.getContext('2d') }); }
   canvas = layers[0].c;
   if (canvas.parentNode !== arena || layers[1].c.parentNode !== arena) { arena.append(layers[0].c, layers[1].c); host = arena; items = []; fresh = []; }
@@ -59,8 +62,16 @@ function mount() {
   }
   return w > 0 && h > 0;
 }
-function start() { if (!running) { running = true; last = performance.now(); native.raf(tick); } }
+/** 멈춰 있으면 돌린다. 돌고 있어야 하는데 한참 소식이 없으면(예약이 취소됐거나 오래 가려졌으면) 새로 돌린다 */
+function start() {
+  const now = performance.now();
+  if (running && now - beat < 400) return;
+  last = beat = now;
+  schedule(++runs);
+}
+const schedule = run => { running = run; native.raf(now => run === running && tick(now)); };
 function tick(now) {
+  beat = performance.now();
   let dt = Math.min(400, now - last);
   last = now;
   if (now > frozenFrom && now < frozenUntil) dt *= .06;
@@ -70,16 +81,18 @@ function tick(now) {
   for (const it of items) {
     it.age += dt;
     if (it.age < 0) { next.push(it); continue; }
-    if (it.age >= it.life) { it.end?.(it); continue; }
-    ctx = layers[it.ground ? 1 : 0].g;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = it.add ? 'lighter' : 'source-over';
-    it.step(it, dt / 1000, it.age / it.life);
-    next.push(it);
+    try {   // 하나가 잘못돼도 나머지는 계속 그린다
+      if (it.age >= it.life) { it.end?.(it); continue; }
+      ctx = layers[it.ground ? 1 : 0].g;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = it.add ? 'lighter' : 'source-over';
+      it.step(it, dt / 1000, it.age / it.life);
+      next.push(it);
+    } catch (error) { for (const { c } of layers) c.width = c.width; reportError(error); }   // 그리다 만 오려내기·변형까지 되돌린다
   }
   items = next.concat(fresh);   // 그리는 도중 새로 생긴 것
   fresh = [];
-  if (items.length) native.raf(tick); else running = false;
+  if (items.length) schedule(running); else running = 0;
 }
 const push = it => { if (vfx.ready && items.length + fresh.length < MAX) fresh.push(it); };
 
@@ -249,6 +262,7 @@ const MATTER = {
   ice: { lit: ['#ffffff', '#a8e4fb'], dark: ['#7cc8ee', '#2f74b8'], edge: '#1c4f86', speck: ['#ffffff', '#dff7ff'] }
 };
 const blocks = new Map();
+remake(blocks);
 function block(kind, index) {
   const key = kind + index;
   if (blocks.has(key)) return blocks.get(key);

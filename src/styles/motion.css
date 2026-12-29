@@ -31,17 +31,7 @@ html body .tabs [aria-current=true] svg{scale:1.08}
 
 /* ── 홈 ── */
 
-/* ── 카드 한 장 ── */
-html body .char-tile.char-tile.char-tile.char-tile.char-tile{padding:0 !important;border-radius:11px !important;background:var(--edge) !important;box-shadow:inset 0 0 0 .5px #3f2f2526,inset 0 1px 0 #fff,0 1px 2px #3f2f253d,0 8px 14px -4px #3f2f2540 !important;aspect-ratio:63/88}
-html body .char-tile .tile-art{inset:4px 4px 25px !important;border-radius:7px 7px 3px 3px !important;background:var(--tile-scene) !important;box-shadow:inset 0 0 0 .5px #3f2f2559}
-html body .char-tile .tile-art::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,#ffffff5c,#ffffff1f 26%,#fff0 27%),linear-gradient(#00000000 70%,#2d221b40);pointer-events:none}
-html body .char-tile .tile-art :is(.char-emoji,.character-sprite){filter:drop-shadow(0 4px 3px #2d221b59)}
-html body .char-tile .tile-name{left:4px !important;right:4px !important;bottom:4px !important;height:19px !important;line-height:19px !important;border-radius:3px 3px 7px 7px !important;background:#fffffff2 !important;box-shadow:inset 0 0 0 .5px #3f2f2533;font-size:11.5px !important}
-html body .char-tile.selected.selected.selected.selected.selected.selected{box-shadow:0 0 0 3px var(--go),0 10px 18px -2px #2f6bea73 !important;translate:0 -3px}
-html body .char-tile .tile-order{background:linear-gradient(#6aa8ff,#2a63e6) !important;box-shadow:0 0 0 2px #fff,0 3px 6px #3f2f2566 !important;animation:pop .38s var(--spring)}
 @keyframes pop{from{scale:0}}
-html body .char-tile.league-slot-blocked:not(.unowned){opacity:1;filter:none !important}
-html body .char-tile.league-slot-blocked:not(.unowned)::before{content:"";position:absolute;inset:0;z-index:7;border-radius:inherit;background:#fbf4ecb3;pointer-events:none;animation:fadeIn .2s}
 @keyframes fadeIn{from{opacity:0}}
 
 /* 모음: 가진 것은 카드, 없는 것은 카드첩에 눌린 자국 */
@@ -78,9 +68,8 @@ html body .card-info-tooltip.page .info-scene{background:radial-gradient(120vw 6
 /* 카드는 그림판 한 장이다. 겹을 나누지 않아야 돌릴 때 버벅이거나 깜빡이지 않는다(card-canvas.js) */
 .lc-canvas{position:absolute;left:-25%;top:calc((1.39682 - 1.9)/2/1.39682*100%);width:150%;height:calc(1.9/1.39682*100%);max-width:none;pointer-events:none}
 /* 그림판을 못 쓰는 기기와 움직임을 줄인 화면에서 보이는 멈춘 카드 */
-.lc-flat{position:absolute;inset:0;overflow:hidden;border:calc(var(--cw)*.026) solid #faf4ec;border-radius:calc(var(--cw)*.05);background:var(--sc,url(./scenes/meadow.svg)) 50% 100%/cover;box-shadow:0 14px 28px #2d221b59}
+.lc-flat{position:absolute;inset:0;overflow:hidden;border:calc(var(--cw)*.026) solid #0000;border-radius:calc(var(--cw)*.05);background:var(--scene) var(--scene-at)/cover padding-box,var(--metal) border-box;box-shadow:0 14px 28px #2d221b59}
 .painted .lc-flat{display:none}
-.livecard[data-land=dunes]{--sc:url(./scenes/dunes.svg)}.livecard[data-land=glacier]{--sc:url(./scenes/glacier.svg)}.livecard[data-land=canyon]{--sc:url(./scenes/canyon.svg)}.livecard[data-land=crystal]{--sc:url(./scenes/crystal.svg)}
 .lc-flat :is(.char-emoji,.character-sprite){--fig:calc(var(--cw)*.86);position:absolute;left:0;right:0;bottom:17%;display:block;width:auto;height:var(--fig);min-height:0;margin:0 auto;padding:0;line-height:1;font-size:var(--fig) !important;text-align:center}
 .lc-flat .character-sprite__image{height:100%;width:auto;max-width:none}
 .lc-plate{position:absolute;left:0;right:0;bottom:0;padding:calc(var(--cw)*.13) calc(var(--cw)*.05) calc(var(--cw)*.04);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(#291e1800,#291e18b3 62%,#291e18d9);color:#fff}
@@ -150,7 +139,5 @@ html body #modal#modal#modal .energy button.e.R:not(.primary){--g1:#ff7b84;--g2:
 html body #modal#modal#modal .energy button.e.B:not(.primary){--g1:#5a6480;--g2:#262d42;--gt:#fff}
 html body #modal#modal#modal .energy button.e.chosen:not(.primary){translate:0 -5px;box-shadow:inset 0 1.5px 0 #ffffffb3,0 0 0 3px #fff,0 0 0 6px #3d7ff7,0 12px 18px #2a63e659 !important}
 
-html body .char-tile.char-tile .tile-art .char-emoji{font-size:min(96cqw,96cqh) !important;height:auto !important;line-height:1;padding:0 !important}
-html body .char-tile.char-tile .tile-art{container-type:size;display:grid !important;place-items:end center}
 html body .vs-half.top > div{padding-bottom:11dvh}
 

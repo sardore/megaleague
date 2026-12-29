@@ -71,12 +71,10 @@ html body .road-chest:disabled{opacity:1}
 
 /* 판을 누르면 뜨는 창 */
 .stage-sheet{display:grid;gap:14px;width:100%}
-html body .stage-sheet .char-tile .tile-name{font-size:10.5px !important;letter-spacing:-.07em;padding:0 !important;text-overflow:clip}
 html body .stage-sheet h2{margin:0;font-size:26px;font-weight:900;letter-spacing:-.04em}
 html body .stage-sheet .stage-rule{justify-self:start;margin:-4px 0 0;padding:7px 13px;border-radius:99px;background:#fff0cf;color:#935c12 !important;font-size:14px;font-weight:800}
 html body .stage-side h3{margin:0 0 7px;font-size:13px;color:var(--ink2) !important}
 .stage-side > div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-html body .stage-side .char-tile.char-tile{position:relative;inset:auto;width:auto;height:auto;min-height:0;margin:0;overflow:hidden}
 .stage-go{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;margin-top:4px}
 html body .stage-go button{min-height:52px;margin:0;font-size:16px;font-weight:800;border-radius:99px !important}
 /* 스테이지 덱을 고를 때 정해진 것은 감춘다 */

@@ -1,4 +1,4 @@
-/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경과 장식 섬은 tools/build-road-scene.mjs 와 build-sea-scene.mjs 가 그린다.
+/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경은 tools/build-road-scene.mjs 와 build-sea-scene.mjs, 장식 섬은 build-isles.mjs 가 그린다.
    땅마다 다른 색은 --stone-* 로 받는다(road.css). */
 import { firefliesHTML } from "./forest.js";
 
@@ -53,10 +53,10 @@ export const chestSVG = open => `<svg viewBox="-34 -34 68 62" aria-hidden="true"
   : `<path d="M-18-13V-17Q-18-28-8-28H8Q18-28 18-17V-13z" fill="#e0a566"/><path d="M4-13V-28H8Q18-28 18-17V-13z" fill="#c98a4c"/><path d="M-18-15.500H18V-11H-18z" fill="#ffcf5c"/><path d="M-4.5-17H4.500V-7Q0-3.5-4.5-7z" fill="#ffe08a"/><circle cx="0" cy="-11.5" r="1.7" fill="#8a512b"/>`}
 <path d="M-13.5 5V${open ? -13 : -26.5}M13.5 5V${open ? -13 : -26.5}" stroke="#ffcf5c" stroke-width="3"/></svg>`;
 
-/** 홈의 모험 그림. 길과 같은 땅, 같은 판이고 지금 설 판에서 오른쪽 위로 다음 판들이 이어진다. 놓일 자리의 가로세로에 맞춰 벌려 그린다 */
-const SCENERY = { forest: ["oak", "cabin"], sea: ["sea-garden", "sea-wreck"] };
-export const bannerSVG = ([now, next, after], ratio, land) => {
-  const w = Math.max(330, 200 * ratio), h = w / ratio, A = [w * .445, h * .53], B = [w * .69, h * .39], C = [w * .885, h * .24], bare = svg => svg.replace(/<\/?svg[^>]*>/g, "");
-  const tile = (state, label, [x, y], s) => label ? `<g transform="translate(${x} ${y}) scale(${s})">${bare(tileSVG(state, label))}</g>` : "", step = ([x, y], [u, v], r) => pebble(x + (u - x) * .54, y + (v - y) * .54 + 5, r);
-  return `${firefliesHTML(9)}<svg viewBox="0 0 ${w} ${h}"><image href="./assets/media/road/isle-${SCENERY[land][0]}.svg" x="${w * .02}" y="${h * .5 - 98}" width="88" height="125"/><image href="./assets/media/road/isle-${SCENERY[land][1]}.svg" x="${w - 104}" y="${h - 112}" width="86" height="122"/>${tile("later", after, C, .6)}${after ? step(B, C, 5.5) : ""}${tile("later", next, B, .8)}${next ? step(A, B, 7) : ""}${tile("now", now, A, 1.1)}</svg>`;
+/** 홈의 모험 그림: 실제 지도에서 지금 설 판 둘레를 그대로 비추는 창. 숲은 위로, 바다는 아래로 앞길이 보인다.
+    왼쪽 아래는 제목 자리라 비워 둔다 */
+export const bannerSVG = (now, ratio, land, opened) => {
+  const { spots, isles, chests, gate } = LAYOUT[land], w = Math.max(470, 250 * ratio), h = w / ratio, x = Math.min(SIZE.w + 8 - w, spots[now][0] - w * .5), down = spots[1][1] > spots[0][1], y = spots[now][1] - h * (down ? .27 : .7);
+  const bare = svg => svg.replace(/<\/?svg[^>]*>/g, ""), seen = (py, r) => py > y - r && py < y + h + r, put = ([px, py], body) => `<g transform="translate(${px} ${py})">${body}</g>`;
+  return `${firefliesHTML(9)}<svg viewBox="${x} ${y} ${w} ${h}">${steps(LAYOUT[land])}${isles.map(([name, px, py]) => seen(py, 90) && (px - x > w * .46 || py - y < h * .55) ? `<image href="./assets/media/road/isle-${name}.svg" x="${px - 60}" y="${py - 100}" width="120" height="170"/>` : "").join("")}${gate && seen(gate[1], 90) ? `<image href="./assets/media/road/isle-spring.svg" x="${gate[0] - 60}" y="${gate[1] - 100}" width="120" height="170"/>` : ""}${Object.entries(chests).map(([n, p]) => seen(p[1], 40) ? put(p, bare(chestSVG(opened(+n)))) : "").join("")}${spots.map((p, i) => seen(p[1], 70) ? put(p, bare(tileSVG(i < now ? "done" : i > now ? "later" : "now", i < now ? "" : String(i + 1), i === 9))) : "").join("")}</svg>`;
 };

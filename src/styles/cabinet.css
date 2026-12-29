@@ -19,14 +19,10 @@ html body .tier h2{display:flex;align-items:center;gap:8px;height:36px;margin:0;
 .shelf:last-child::after{height:3px}
 .shelf + .shelf{background:linear-gradient(var(--in2) 6px,#0000 0)}
 /* 카드 */
-html body .shelf .spot.char-tile{z-index:1;width:100%;margin:0;cursor:pointer;border-radius:10px 10px 7px 7px !important;box-shadow:inset 0 0 0 .5px #3f2f2526,inset 0 1px 0 #fff,0 0 0 .5px #3f2f251f,3px 0 0 -.5px #5f3d2026 !important}
-.shelf .spot :is(.tile-stars,.tile-gold,.tile-order,.tile-corner){display:none !important}
-html body .shelf .spot .tile-name{height:17px !important;padding:0 !important;font-size:10.5px !important;line-height:17px !important;letter-spacing:-.075em;text-overflow:clip}
-html body .shelf .spot .tile-art{inset:3.500px 3.500px 22px !important}
-@media (hover:hover){.shelf .spot:hover{translate:0 -4px}}
+html body .shelf .spot.spot.spot{z-index:1;width:100%;border-radius:10px 10px 7px 7px !important;box-shadow:inset 0 0 0 .5px #3f2f2526,inset 0 1px 0 #fff,0 0 0 .5px #3f2f251f,3px 0 0 -.5px #5f3d2026 !important}
 html body .shelf .spot:focus-visible{outline:3px solid var(--go);outline-offset:1px}
-html body .shelf .spot.unowned.unowned.unowned.char-tile{background:var(--in2) !important;box-shadow:none !important}
-html body .shelf .spot.picked.picked.picked.char-tile{box-shadow:0 0 0 3px var(--go) !important}
+html body .shelf .spot.spot.spot.spot.unowned{background:var(--in2) !important;box-shadow:none !important}
+html body .shelf .spot.spot.spot.spot.picked{box-shadow:0 0 0 3px var(--go) !important}
 /* 마룻바닥과 오크통. 통은 수납장 앞에 놓인다 */
 .cab-floor{position:relative;z-index:1;height:210px;margin-top:-76px;background:url(./media/cabinet/floor.svg) 50% 100%/1600px 210px no-repeat;pointer-events:none}
 #collect.trading .cab-floor{margin-bottom:70px}
@@ -39,7 +35,15 @@ html body .shelf .spot.picked.picked.picked.char-tile{box-shadow:0 0 0 3px var(-
 
 /* 데려오기 */
 html body .trade{position:fixed;z-index:40;left:calc(var(--rail) + 10px);right:10px;bottom:calc(var(--tab) + 10px);max-width:560px;margin:auto;padding:10px;border-radius:24px !important;background:var(--cream) !important;box-shadow:0 0 0 1px #3f2f2514,0 12px 28px -4px #3f2f2559}
-.trade-art{border-radius:15px;background:linear-gradient(118deg,#ffffff66,#ffffff1f 28%,#fff0 29%),var(--scene) 50% 100%/cover;box-shadow:inset 0 0 0 .5px #3f2f2559}
+.trade-art{border-radius:15px;background:linear-gradient(118deg,#ffffff5c,#ffffff1f 26%,#fff0 27%),var(--scene) var(--scene-at)/cover;box-shadow:inset 0 0 0 .5px #3f2f2559}
 
 /* 새로 온 카드가 있으면 탭에 점이 찍힌다 */
 .tabs button.has-new::before{content:"";position:absolute;left:calc(50% + 11px);top:9px;width:9px;height:9px;border-radius:50%;background:#ff5d5d;box-shadow:0 0 0 2px #fff}
+/* 폼을 여는 재료: 쓸 수 있는 동안 테두리가 천천히 빛난다 */
+.spot.item:not(.unowned)::after{content:"";position:absolute;z-index:6;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px #fff,inset 0 0 14px 4px #fff;animation:itemGlow 1.7s ease-in-out infinite alternate}
+@keyframes itemGlow{from{opacity:.15}}
+.item-use{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:700;color:#86705c;white-space:nowrap}
+.item-use i{width:6px;height:6px;border:solid #b49a80;border-width:2.2px 2.2px 0 0;rotate:45deg;margin-left:-3px}
+html body .trade .trade-lack.trade-lack{background:#f3e8d6 !important;color:var(--ink) !important;box-shadow:none !important;font-size:12.5px;line-height:1.3}
+html body .trade .trade-buy{align-content:center}
+@media (prefers-reduced-motion:reduce){.spot.item::after{animation:none}}

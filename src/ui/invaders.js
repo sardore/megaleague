@@ -27,7 +27,7 @@ function tileElement({
   tile.className = card ? characterTileClass(card, null, "portal-tile", "selected") : "char-tile portal-tile portal-empty";
   tile.innerHTML = card ? characterTileInner(card, null, {
     slotIndex
-  }) : `<i class="tile-gold" aria-hidden="true"></i><div class="tile-art"><i class="portal-glyph"></i></div><span class="tile-stars"></span><i class="tile-order"></i><div class="tile-corner"></div><b class="tile-name">초차원 포탈</b>`;
+  }) : `<div class="tile-art"><i class="portal-glyph"></i></div><span class="tile-stars"></span><i class="tile-order"></i><div class="tile-corner"></div><b class="tile-name">초차원 포탈</b>`;
   tile.onclick = onOpen || null;
   tile.onkeydown = event => {
     if (event.key === "Enter" || event.key === " ") {

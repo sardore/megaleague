@@ -2,6 +2,7 @@
 // 움직이는 것(햇살·구름·깃발·바닥 빛·풀)은 제 층을 CSS 로 옮길 뿐이라 다시 그리지 않는다.
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 import { hasPlace, paintPlace } from './stage-places.js';
+import { onReturn } from './redraw.js';
 let stage, observer, waiting = 0, painted = '';
 
 export function syncStageScene() {
@@ -49,6 +50,13 @@ function paintStage() {
   const sun = sunAt(w, horizon);
   for (const [name, value] of [['--sun-x', sun.x + 'px'], ['--sun-y', sun.y + 'px'], ['--ray', P.sun], ['--floor', horizon + 'px'], ['--rays', Math.max(w, horizon * 2) * 1.5 + 'px']]) stage.style.setProperty(name, value);
 }
+
+onReturn(() => {
+  painted = ''; woods.shot = null;
+  if (stage?.offsetParent) paintStage();
+  for (const door of document.querySelectorAll('canvas.zc-portal-art')) delete door.dataset.size;
+  paintDoors(); paintResultStage(document);
+});
 
 /** 좀비굴 문 너머로 보이는 다음 지역 */
 export function paintDoors(root = document) {

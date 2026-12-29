@@ -290,13 +290,13 @@ export function initializeUiDeck() {
       if (!group) return [];
       const family = state_catalog_cards.FormFamilyOwner.members(group);
       const index = (deck || []).findIndex(id => state_catalog_cards.CARDS.find(c => c.id === id)?.formGroup === group);
-      return family.filter(id => {
+      return ownedForms(family.filter(id => {
         if (!this.cardAllowed(id, mode, composition)) return false;
         if (index < 0) return true;
         const next = [...deck];
         next[index] = id;
         return this.partialValid(next, mode, composition, plusStarChoice, team);
-      });
+      }));
     },
     setupPool(mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition, deck = state_ui_battle_state.selected, plusStarChoice = null, team = "P") {
       const entries = [],
@@ -472,8 +472,14 @@ export function setupCardId(id) {
   const group = state_catalog_cards.CARDS.find(c => c.id === id)?.formGroup;
   return setupFormState(group) || id;
 }
+/** 고를 수 있는 폼. 연 폼이 하나도 없으면 무엇이 있는지 보이도록 다 남긴다 */
+const ownedForms = ids => {
+  const owned = ids.filter(id => ownsCard(state_catalog_cards.CARDS.find(c => c.id === id)));
+  return owned.length ? owned : ids;
+};
 export function otherFormId(id) {
-  return state_catalog_cards.FormFamilyOwner.next(id);
+  const forms = ownedForms(state_catalog_cards.FormFamilyOwner.members(state_catalog_cards.FormFamilyOwner.group(id)));
+  return forms[(forms.indexOf(id) + 1) % forms.length] || null;
 }
 export function nextLeagueFormId(group, current, deck = state_ui_battle_state.selected, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition, plusStarChoice = state_ui_deck.plusStarSelection, team = "P") {
   const legal = state_ui_deck.LeagueFormatOwner.eligibleForms(group, deck, mode, composition, plusStarChoice, team);

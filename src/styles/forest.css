@@ -37,13 +37,6 @@ html body .play:focus-visible{outline:3px solid var(--go);outline-offset:2px}
 }
 @media (prefers-reduced-motion:reduce){.forest b,#roadBanner b{animation:none;opacity:.7}.road-flag{animation:none}}
 
-/* ── 아직 없는 카드: 종이에 눌린 빈자리. 어느 편성 창에서나 같다 ── */
-html body .char-tile.char-tile.char-tile.char-tile.char-tile.unowned{background:linear-gradient(#eadcc4,#f4ead8) !important;box-shadow:inset 0 2px 5px #6b4a2a45,inset 0 0 0 1px #6b4a2a1a,0 1px 0 #fff !important}
-html body .char-tile.unowned .tile-art.tile-art{background:none !important;box-shadow:none;filter:none}
-.char-tile.unowned .tile-art.tile-art::after{display:none}
-html body .char-tile.unowned .tile-art :is(.char-emoji,.character-sprite){filter:brightness(0) invert(.3) sepia(.6) !important;opacity:.2}
-html body .char-tile.unowned .tile-name.tile-name{background:none !important;box-shadow:none !important;color:#a68c6b !important}
-.char-tile.unowned .tile-stars{display:none !important}
 
 /* ── 편성: 출전할 카드를 꽂는 자리. 모음의 빈칸과 같은 모양이다 ── */
 html body .roster #lineup > span{border-radius:13px !important;background:#efe2cb !important;box-shadow:inset 0 2px 0 #3f2f250f !important;color:#b89c78 !important;font-size:19px !important;font-weight:800}
@@ -55,9 +48,6 @@ html body .roster #lineup > button{border-radius:13px !important;background:#fff
 html body .composition-choice{min-height:44px;margin:0;padding:0 6px;border:0;border-radius:15px;background:#f3e8d6;box-shadow:none;color:var(--ink2);font-size:14px;font-weight:800;letter-spacing:-.04em;white-space:nowrap}
 html body .composition-choice.active{background:#fffdf8;box-shadow:inset 0 0 0 2.5px var(--go);color:var(--ink)}
 
-/* ── 뽑은 카드: 이름은 자르지 않고 좁히고, 별은 그림 앞에 둔다 ── */
-html body .char-tile .tile-stars{z-index:5;filter:drop-shadow(0 0 1.500px #2d221bcc)}
-html body .draw-cell .tile-name.tile-name{padding:0 !important;font-size:10.5px !important;letter-spacing:-.075em;text-overflow:clip}
 
 /* ── 창 ── */
 .online-entry-actions{position:sticky;z-index:2;bottom:-16px;margin:8px -14px -16px !important;padding:12px 14px 16px;background:linear-gradient(#fbf4e800,#fbf4e8 14px);box-shadow:0 24px 0 #fbf4e8}

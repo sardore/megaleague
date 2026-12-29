@@ -49,6 +49,7 @@ body:has(#game.active) {background:var(--b0) !important}
 .stage-scene [data-layer=cloth] {transform-origin:50% 12%;animation:stageCloth 2.6s ease-in-out infinite alternate}
 @keyframes stageCloth {from {transform:skewX(-2.4deg)} to {transform:skewX(3deg) scaleY(.985)}}
 .stage-scene [data-layer=grass] {transform-origin:50% 100%;animation:sway 2.8s ease-in-out infinite alternate}
+@keyframes sway{from{transform:skewX(-2.6deg)}to{transform:skewX(3.4deg)}}
 .stage-scene .shade {top:var(--floor);height:calc(100% - var(--floor));opacity:.7}
 .dust {inset:0}
 .dust i {position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:3px;height:3px;border-radius:50%;background:var(--ray);opacity:0;animation:moteUp var(--t,9s) linear calc(var(--y)*-.2s) infinite}
