@@ -115,10 +115,12 @@ export function open(section) {
     root.addEventListener("scroll", () => requestAnimationFrame(drift), { passive: true });
     root.querySelector(".page-back").onclick = () => go("home");
     root.querySelector(".road-map").onclick = event => {
-      const tile = event.target.closest(".road-tile") || event.target.closest(".road-hero,.road-boss") && root.querySelector(".road-tile.now"), chest = event.target.closest(".road-chest");
+      const hit = event.target, stop = i => root.querySelector(`.road-tile[data-i="${i}"]`), chest = hit.closest(".road-chest"), at = road().at;
+      const tile = hit.closest(".road-tile") || (hit.closest(".road-boss") ? stop(9) : hit.closest(".road-hero") && stop(at));   // 발판 위에 선 것을 눌러도 그 발판을 누른 것이다
       const no = el => el.animate([0, -5, 5, -3, 0].map(x => ({ transform: `translateX(${x}px)` })), 260);   // 자리는 translate 로 잡혀 있으므로 그것을 덮지 않는다
       if (chest) chest.classList.contains("ready") ? openChest(+chest.dataset.i, chest) : no(chest);
-      else if (tile) tile.classList.contains("later") ? no(tile) : openStage(STAGES[tile.dataset.i]);
+      else if (tile && +tile.dataset.i > at) { no(tile); if (tile === stop(9)) no(root.querySelector(".road-boss")); }
+      else if (tile) openStage(STAGES[tile.dataset.i]);
     };
   }
   paint(now);
