@@ -568,3 +568,50 @@ weller.u
 = 점액막
 보호막 있음 ? {cut:50%} 상대 단일 기술을 끌어옴
 - 그동안 기술 사용·후퇴 불가
+angler.0
+{D:20} {slow:2}
+angler.1
+대상이 감속 ? {D:120}
+아니면 ? {D:80}
+pearlClam.t
+시작 실드 60
+pearlClam.0
+{D:60}
+pearlClam.1
+[자신] {inv:다음 내 차례 전까지} {S:+40}
+- 실드 최대 60
+hornSeahorse.0
+{D:30}
+hornSeahorse.1
+[아군 하나] {atk:+10} {H:40}
+sealRaccoon.0
+{D:40} {tseal:2}
+sealRaccoon.1
+{D:70}
+mantaRay.t
+{imm:마비}
+mantaRay.0
+대상이 마비 ? {D:90}
+아니면 ? {D:60}
+mantaRay.1
+[적 전체] {D:40} {para:1}
+plesio.0
+{D:65}
+plesio.1
+[아군 전체] {B:50}
+- 20씩 줄어듦
+plesio.2
+지금 > {inv}
+다음 내 차례 > {D:110}
+moonOwl.t
+맞을 때 {%:20} ? 회피
+moonOwl.0
+[아군 하나] 상태이상 전부 해제 → {H:60}
+moonOwl.1
+{D:55} [대상] 공격·방어 상승분 전부 제거
+twinRam.0
+[자신] {atk:+15}
+twinRam.1
+{D:45} {x:2}
+twinRam.2
+{D:75} → [자신] 준 피해의 1/4 받음

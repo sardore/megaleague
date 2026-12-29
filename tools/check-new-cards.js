@@ -318,5 +318,33 @@ try{
    return out;})()`);
   assert.deepEqual(r,{hp:150,grade:'2☆',costs:['B','**'],canRetreat:false,switchLegal:false,afterTaken:10,afterNonAttack:10,whip:40,afterUsed:20,capped:25,drive:true,healed:50,shield:50,driveAgain:false});
  });
+ await check('sea and land newcomers do exactly what their cards say through the normal action path',async page=>{
+  const play=(id,sid,o={})=>page.evaluate(`(()=>{${setup(id)}
+   u.speedDelayTurns=0;const ally=g.teams.P.field[1],foe2=g.teams.A.field[1];for(const x of [t,foe2]){x.hp=x.maxHp=999;x.shield=0;x.defenseMod=0;}
+   (${o.before||'()=>{}'})({g,u,t,ally,foe2});u.energy=[{c:'R',a:3},{c:'W',a:3},{c:'B',a:3}];const e0=probe.energy.totalEnergy(u);
+   const list=Megaleague.legalActions(g,'P',0).filter(a=>a.skill==='${sid}');
+   const a=list.find(a=>(${o.pick||'()=>true'})(a));if(!a)return{missing:list.length};
+   const ok=Megaleague.execute(g,'P',0,a);probe.timeCommitPendingTurnAdvance(g);
+   return{ok,cost:e0-probe.energy.totalEnergy(u),dmg:999-t.hp,dmg2:999-foe2.hp,st:t.statuses,st2:foe2.statuses,shield:u.shield,hp:u.hp,allyHp:ally.hp,allySt:ally.statuses,atk:u.attackMod||0,allyAtk:ally.attackMod||0,bars:[u,ally].map(x=>(x.hpProtectionBarriers||[]).map(b=>b.amount)),later:u.scheduledAction?.kind||null,tAtk:t.attackMod||0,tDef:t.defenseMod||0};})()`);
+  const foe=`a=>a.target?.team==='A'&&a.target.slot===0`,mate=`a=>a.target?.team==='P'&&a.target.slot===1`;let r;
+  r=await play('angler','lureLight',{pick:foe});assert.deepEqual([r.dmg,r.st.slow,r.cost],[20,2,1]);
+  r=await play('angler','gulp',{pick:foe});assert.deepEqual([r.dmg,r.cost],[80,3]);
+  r=await play('angler','gulp',{pick:foe,before:'({t})=>{t.statuses.slow=2}'});assert.equal(r.dmg,120);
+  r=await play('pearlClam','clamShut',{pick:foe});assert.deepEqual([r.dmg,r.shield],[60,60]);
+  r=await play('pearlClam','pearlShell',{before:'({u})=>{u.shield=10}'});assert.deepEqual([r.shield,r.cost],[50,2]);
+  r=await play('pearlClam','pearlShell',{before:'({u})=>{u.shield=50}'});assert.equal(r.shield,60);
+  r=await play('hornSeahorse','chargeHorn',{pick:mate,before:'({ally})=>{ally.hp=30}'});assert.deepEqual([r.allyHp,r.allyAtk,r.atk],[70,10,0]);
+  r=await play('sealRaccoon','sealCharm',{pick:foe});assert.deepEqual([r.dmg,r.st.traitSeal],[40,2]);
+  r=await play('sealRaccoon','trickBash',{pick:foe});assert.equal(r.dmg,70);
+  r=await play('mantaRay','stormCurrent');assert.deepEqual([r.dmg,r.dmg2,r.st.paralyze,r.st2.paralyze,r.cost],[40,30,1,1,3]);   // 둘째 자리는 방어 10인 철갑거북
+  r=await play('mantaRay','tailShock',{pick:foe,before:'({t})=>{t.statuses.paralyze=2}'});assert.equal(r.dmg,90);
+  r=await play('plesio','tideVeil');assert.deepEqual(r.bars,[[50],[50]]);
+  r=await play('plesio','abyssDive',{pick:foe});assert.equal(r.dmg,0);assert.ok(r.later,JSON.stringify(r));
+  r=await play('moonOwl','moonGlow',{pick:mate,before:'({ally})=>{ally.hp=20;ally.statuses.poison=3;ally.statuses.burn=2}'});assert.equal(r.allyHp,80);assert.ok(!r.allySt.poison&&!r.allySt.burn);
+  r=await play('moonOwl','hushWing',{pick:foe,before:'({t})=>{t.attackMod=30;t.defenseMod=0}'});assert.deepEqual([r.dmg,r.tAtk],[55,0]);
+  r=await play('twinRam','hornGrind');assert.deepEqual([r.atk,r.cost],[15,1]);
+  r=await play('twinRam','twinHorn',{pick:foe,before:'({u})=>{u.attackMod=15}'});assert.equal(r.dmg,120);
+  r=await play('twinRam','cliffLeap',{pick:foe});assert.equal(r.dmg,75);assert.equal(r.hp,160-19);
+ });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

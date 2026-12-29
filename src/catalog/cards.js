@@ -1049,7 +1049,131 @@ export function initializeCatalogCards() {
       max: 25,
       label: "텃세"
     }
-}), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{
+}), state_catalog_cards.C("angler", "초롱아귀", 150, "감속 연계 딜러", "없음.", [state_catalog_cards.S("lureLight", "초롱불", "W", "20D. 감속 2턴.", "enemy", [{
+    type: "damage",
+    amount: 20
+  }, {
+    type: "status",
+    status: "slow",
+    duration: 2
+  }], ["damage", "status"]), state_catalog_cards.S("gulp", "덥석", "B**", "대상이 감속이면 120D, 아니면 80D.", "enemy", [{
+    type: "damage",
+    amount: 80,
+    targetStatusBonus: {
+      status: "slow",
+      amount: 40
+    }
+  }], ["damage"])], {
+    grade: "2☆",
+    tags: ["water"]
+  }), state_catalog_cards.C("pearlClam", "진주조개", 80, "실드·무적 탱커", "시작 실드 60.", [state_catalog_cards.S("clamShut", "조가비 물기", "B*", "60D.", "enemy", [{
+    type: "damage",
+    amount: 60
+  }], ["damage"]), state_catalog_cards.S("pearlShell", "껍데기 닫기", "W*", "다음 내 차례 전까지 무적. 실드 +40(최대 60).", "self", [{
+    type: "fullInvulnerableUntilOwnTurn"
+  }, {
+    type: "selfShield",
+    amount: 40,
+    max: 60
+  }], ["defense", "shield"])], {
+    grade: "2☆",
+    shield: 60,
+    tags: ["water"]
+  }), state_catalog_cards.C("hornSeahorse", "나팔해마", 135, "공격 지원", "없음.", [state_catalog_cards.S("seaSpit", "물뿜기", "W", "30D.", "enemy", [{
+    type: "damage",
+    amount: 30
+  }], ["damage"]), state_catalog_cards.S("chargeHorn", "돌격나팔", "W*", "아군 하나 공격 +10, HP 40 회복.", "ally", [{
+    type: "attackMod",
+    amount: 10
+  }, {
+    type: "heal",
+    amount: 40
+  }], ["heal", "buff"])], {
+    grade: "2☆",
+    tags: ["water"]
+  }), state_catalog_cards.C("sealRaccoon", "봉인너구리", 120, "특성 봉인 견제", "없음.", [state_catalog_cards.S("sealCharm", "봉인부적", "W*", "40D. 특성봉인 2턴.", "enemy", [{
+    type: "damage",
+    amount: 40
+  }, {
+    type: "status",
+    status: "traitSeal",
+    duration: 2
+  }], ["damage", "status"]), state_catalog_cards.S("trickBash", "둔갑치기", "R*", "70D.", "enemy", [{
+    type: "damage",
+    amount: 70
+  }], ["damage"])], {
+    grade: "2☆"
+  }), state_catalog_cards.C("mantaRay", "번개가오리", 150, "광역 마비 딜러", "마비 면역.", [state_catalog_cards.S("tailShock", "꼬리전격", "W*", "대상이 마비면 90D, 아니면 60D.", "enemy", [{
+    type: "damage",
+    amount: 60,
+    targetStatusBonus: {
+      status: "paralyze",
+      amount: 30
+    }
+  }], ["damage"]), state_catalog_cards.S("stormCurrent", "전격해류", "W**", "적 전체 40D. 마비 1턴.", "enemyField", [{
+    type: "zFieldHit",
+    amount: 40,
+    status: "paralyze",
+    duration: 1
+  }], ["damage", "status", "field"], {
+    aiProfile: {
+      kind: "zombieCave",
+      mode: "field"
+    }
+  })], {
+    grade: "3☆",
+    paralyzeImmune: true,
+    tags: ["water"]
+  }), state_catalog_cards.C("plesio", "파도수장룡", 190, "전체 보호 탱커", "없음.", [state_catalog_cards.S("neckSweep", "목 휘두르기", "B*", "65D.", "enemy", [{
+    type: "damage",
+    amount: 65
+  }], ["damage"]), state_catalog_cards.S("tideVeil", "물의 장막", "W*", "아군 전체에게 HP 보호막 50(20씩 감소).", "self", [{
+    type: "zBarrier",
+    amount: 50,
+    decay: 20
+  }], ["shield", "field"], {
+    aiProfile: {
+      kind: "zombieCave",
+      mode: "barrier"
+    }
+  }), state_catalog_cards.S("abyssDive", "심해 강하", "B**", "무적. 다음 내 차례에 110D.", "enemy", [{
+    type: "delayedAttack",
+    amount: 110,
+    invulnerable: true
+  }], ["damage", "defense"])], {
+    grade: "3☆",
+    speed: -1,
+    tags: ["water", "dragon"]
+  }), state_catalog_cards.C("moonOwl", "달빛부엉이", 130, "회복·해제 지원", "20% 회피.", [state_catalog_cards.S("moonGlow", "달빛", "W*", "아군 하나 상태이상 전부 해제, HP 60 회복.", "ally", [{
+    type: "cleanse"
+  }, {
+    type: "heal",
+    amount: 60
+  }], ["heal"]), state_catalog_cards.S("hushWing", "고요한 날갯짓", "W*", "55D. 대상의 공격·방어 상승분 전부 제거.", "enemy", [{
+    type: "damage",
+    amount: 55
+  }, {
+    type: "zStatReset",
+    scope: "target"
+  }], ["damage", "debuff"])], {
+    grade: "3☆",
+    attackEvasionChance: 0.2,
+    tags: ["wind"]
+  }), state_catalog_cards.C("twinRam", "쌍뿔산양", 160, "강화 연타 딜러", "없음.", [state_catalog_cards.S("hornGrind", "뿔갈기", "*", "자신 공격 +15.", "self", [{
+    type: "attackMod",
+    target: "self",
+    amount: 15
+  }], ["buff"]), state_catalog_cards.S("twinHorn", "쌍뿔치기", "R**", "45D씩 2회.", "enemy", [{
+    type: "damage",
+    amount: 45,
+    hits: 2
+  }], ["damage", "multi"]), state_catalog_cards.S("cliffLeap", "절벽도약", "R*", "75D. 준 피해의 1/4을 자신도 받는다.", "enemy", [{
+    type: "damage",
+    amount: 75,
+    recoilFraction: 0.25
+  }], ["damage"])], {
+    grade: "3☆"
+  }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{
     type: "circuitRoundKick"
   }], ["damage", "multi"]), state_catalog_cards.S("armsBlade", "암즈블레이드", "WW", "대상 최대 HP 25% 피해. 마비1. B1, R1 획득.", "enemy", [{
     type: "circuitArmsBlade"
