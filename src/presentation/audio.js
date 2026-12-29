@@ -352,7 +352,7 @@ export function playGameSfxFromLog(g, msg, cls = "") {
   if (/교체|출전/.test(s)) return state_presentation_audio.PresentationAudioOwner.play("switch");
 }
 export function normalizeGameNumberText(value) {
-  return String(value ?? "").replace(/(?:undefined|null|NaN)/gi, "").replace(/(-?\d+)\.5(?=(?:개 분량|개|E|에너지|\s*(?:제거|획득|지불|버림)))/g, (_, whole) => `${whole}½`).replace(/\s{2,}/g, " ").replace(/\s*·\s*/g, "·").replace(/\s+([.,:])/g, "$1").trim();
+  return String(value ?? "").replace(/(?:undefined|null|NaN)/gi, "").replace(/(-?\d+)\.5(?=(?:개 분량|개|E|에너지|\s*(?:제거|획득|지불|버림)))/g, (_, whole) => `${whole}½`).replace(/\s{2,}/g, " ").replace(/\s+([.,:])/g, "$1").trim();
 }
 export function log(g, msg, cls = "") {
   msg = dmCleanDisplayText(normalizeGameNumberText(msg));

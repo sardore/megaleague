@@ -7,7 +7,7 @@ import { renderRaidBattleStatus } from "../features/boss-raid.js";
 import { specDecorateBattle } from "../features/spectators.js";
 import { syncOnlineChatUI } from "../online/chat.js";
 import { ensureOnlineLeaveButton } from "../online/transport.js";
-import { renderAromaField, scrubUserFacingUndefined } from "../features/elixian.js";
+import { renderAromaField } from "../features/elixian.js";
 import { renderSummonZones } from "../features/summons.js";
 import { timeSyncSuppressionVisuals } from "../features/timeora.js";
 import { state_engine_actions, other, unitAt } from "../engine/actions.js";
@@ -40,7 +40,6 @@ export function render() {
     syncStageScene();
     renderSummonZones();
     renderAromaField();
-    scrubUserFacingUndefined();
     ensureOnlineLeaveButton();
     timeSyncSuppressionVisuals(current);
     syncOnlineChatUI();

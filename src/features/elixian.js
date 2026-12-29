@@ -10,7 +10,7 @@ import { healingBecomesDamage } from '../engine/status-rules.js';
 import { allEnergy, canPayAction, gainEnergy, status } from "../engine/energy.js";
 import { card, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillDefHasEffect, skillDefHasTag, state_engine_entities } from "../engine/entities.js";
 import { dmChooseMemoryOption, dmCostLabel, dmLocalTurn } from "./dragon-memory.js";
-import { log, normalizeGameNumberText } from "../presentation/audio.js";
+import { log } from "../presentation/audio.js";
 import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
 import { escapeUIHTML } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
@@ -193,35 +193,6 @@ export function installArenaAromaEffect(goodDisplay) {
     topPane.innerHTML = goodTop ? aromaButterfliesHtml() : aromaVortexHtml();
     bottomPane.innerHTML = goodTop ? aromaVortexHtml() : aromaButterfliesHtml();
   }
-}
-export function scrubUserFacingUndefined(root = document.body) {
-  if (!root) return;
-  /*
-   * 사용자에게 보이는 일반 텍스트만 정리한다.
-   * STYLE/SCRIPT까지 normalizeGameNumberText()에 넣으면
-   * `.screen.active .arena`의 공백이 제거되어 `.screen.active.arena`가 되는 등
-   * CSS descendant selector가 렌더할 때마다 파괴된다.
-   */
-  const blocked = "script,style,template,noscript";
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest(blocked)) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
-    }
-  });
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  for (const node of nodes) {
-    const clean = normalizeGameNumberText(node.nodeValue);
-    if (clean !== node.nodeValue) node.nodeValue = clean;
-  }
-  root.querySelectorAll?.("[title],[aria-label]").forEach(el => {
-    if (el.closest?.(blocked)) return;
-    for (const attr of ["title", "aria-label"]) {
-      if (el.hasAttribute(attr)) el.setAttribute(attr, normalizeGameNumberText(el.getAttribute(attr)));
-    }
-  });
 }
 export function listResonanceActions(g, t, s) {
   let actions = [],

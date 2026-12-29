@@ -478,7 +478,7 @@ export function openCustomNaturalGather(a, t, s, u) {
   }
   const seen = new Set(),
     root = state_ui_battle_state.$("#modalContent");
-  root.innerHTML = `<h2>${u.name} 에너지 최대</h2><p>이번 직접 수급은 <b>${col}${amt === .5 ? "½" : ""}</b>. 기존 에너지 하나만 버릴 수 있습니다.${Math.abs(totalEnergy(u) - 3.5) < .001 ? " 현재 3.5E이므로 반에너지 하나도 선택 가능합니다." : ""}</p><div id="jcDiscard" class="choice-list"></div><div class="choice-list"><button id="jcDiscardNew">새 에너지 포기</button><button id="jcGatherCancel">취소</button></div>`;
+  root.innerHTML = `<h2>${u.name} 에너지 최대</h2><p>이번 직접 수급은 <b>${col}${amt === .5 ? "½" : ""}</b>. 기존 에너지 하나만 버릴 수 있습니다.${Math.abs(totalEnergy(u) - 3.5) < .001 ? " 현재 3½E이므로 반에너지 하나도 선택 가능합니다." : ""}</p><div id="jcDiscard" class="choice-list"></div><div class="choice-list"><button id="jcDiscardNew">새 에너지 포기</button><button id="jcGatherCancel">취소</button></div>`;
   const box = state_ui_battle_state.$("#jcDiscard");
   store.forEach((e, i) => {
     if (e.a + .001 < overflow) return;

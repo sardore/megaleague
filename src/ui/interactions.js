@@ -102,7 +102,7 @@ function openAbyssCannonChoiceR25(actions) {
     const chosen = matching[0] || null;
     const poison = counts.R > 0 && counts.W > 0 && counts.B > 0;
     const damage = chosen ? Math.max(0, 100 - 40 * (4 - Number(chosen.baseCostCount || 0))) : 0;
-    preview.textContent = chosen ? `선택 ${total}E · ${damage}D${poison ? " · 독 부여" : ""}` : `선택 ${total}E · 사용할 수 없는 조합입니다. 0~4E의 실제 에너지를 고르세요.`;
+    preview.textContent = chosen ? `선택 ${energyAmountText(total)}E · ${damage}D${poison ? " · 독 부여" : ""}` : `선택 ${energyAmountText(total)}E · 사용할 수 없는 조합입니다. 0~4E의 실제 에너지를 고르세요.`;
     confirm.disabled = !chosen;
     return {
       chosen,

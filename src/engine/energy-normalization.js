@@ -2,7 +2,6 @@ import { TimerManager } from "../runtime/timers.js";
 import { unitAt } from "./actions.js";
 import { energyStore, energyStores, normalizeStore, status, totalEnergy, triggerEnergyGainResult } from "./energy.js";
 import { card, cardHasCapability } from "./entities.js";
-import { scrubUserFacingUndefined } from "../features/elixian.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 export function initializeEngineEnergyNormalization() {
@@ -42,13 +41,6 @@ export function initializeEngineEnergyNormalization() {
   }
 }
 let HARD_LEAVE_IDS;
-function normalizeVisibleMiddleDots(root = document.body) {
-  try {
-    scrubUserFacingUndefined(root);
-  } catch (error) {
-    systems.__megaRecordRecoveredError(error, "fullFileAuditR29:normalizeVisibleMiddleDots");
-  }
-}
 function canonicalizeEnergyStore(unit) {
   if (!unit || typeof energyStores !== "function") return;
   for (const store of energyStores(unit)) {
@@ -141,7 +133,6 @@ function cleanTransientDom() {
   for (const el of document.querySelectorAll(".time-hyper-clock,.time-hyper-clock-overlay,.time-clock-effect-layer")) {
     if (!el.isConnected || !document.getElementById("game")?.classList.contains("active") && getComputedStyle(el).position === "fixed") el.remove();
   }
-  normalizeVisibleMiddleDots(document.body);
   canonicalizeGameEnergy();
   try {
     systems.__megaSyncOnlineChatUI?.();

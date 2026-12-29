@@ -139,7 +139,7 @@ export function playerGather(a) {
       e
     });
   });
-  root.innerHTML = `<h2>에너지 최대</h2><p>새 ${col}${amt === 0.5 ? "½" : ""}을 보관하려면 기존 에너지 <b>하나만</b> 버리세요.${Math.abs(totalEnergy(u, actor) - 3.5) < .001 ? " 현재 3.5E이므로 반에너지 하나도 버릴 수 있습니다." : ""}</p><div class="choice-list energy-single-discard"></div><div class="choice-list"><button id="discardNew">새 에너지 버리기</button><button id="gatherCancel">취소</button></div>`;
+  root.innerHTML = `<h2>에너지 최대</h2><p>새 ${col}${amt === 0.5 ? "½" : ""}을 보관하려면 기존 에너지 <b>하나만</b> 버리세요.${Math.abs(totalEnergy(u, actor) - 3.5) < .001 ? " 현재 3½E이므로 반에너지 하나도 버릴 수 있습니다." : ""}</p><div class="choice-list energy-single-discard"></div><div class="choice-list"><button id="discardNew">새 에너지 버리기</button><button id="gatherCancel">취소</button></div>`;
   const list = root.querySelector('.energy-single-discard');
   for (const {
     i,

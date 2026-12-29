@@ -77,7 +77,7 @@ export function draw(note) {
   return html;
 }
 const made = new Map();
-const find = text => SKILL_NOTES[print(text)];
+const find = text => SKILL_NOTES[print(text.replace(/\s*·\s*/g, "·"))];   // 열쇠는 가운뎃점을 붙여 쓴 글로 만들었다
 export const hasNote = text => !!find(normalizeGameNumberText(text));
 /** 설명 한 덩이. mini: 전투 중에 쓰는 짧은 줄(작은 글은 카드 설명에서 본다). tile: 위력을 이미 크게 적은 전투 단추에서는 맨 앞 피해 숫자를 되풀이하지 않는다. */
 export function noteHTML(raw, { tile = false, mini = tile } = {}) {
