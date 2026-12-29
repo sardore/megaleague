@@ -1,7 +1,6 @@
 import './styles/game.css';
 import './styles/weller.css';
 import './styles/title.css';
-import './styles/zombie-scenes.css';
 import './styles/zombie-cave.css';
 import './styles/skill-fx.css';
 import './styles/battle.css';
@@ -29,3 +28,4 @@ import './styles/forest.css';
 import './styles/road.css';
 import './styles/cabinet.css';
 import './styles/skill-notes.css';
+import './styles/grades.css';

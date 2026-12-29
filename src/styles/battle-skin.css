@@ -54,7 +54,9 @@ body:has(#game.active) {background:var(--b0) !important}
 .dust i {position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:3px;height:3px;border-radius:50%;background:var(--ray);opacity:0;animation:moteUp var(--t,9s) linear calc(var(--y)*-.2s) infinite}
 .dust i:nth-child(1){--x:12;--y:62}.dust i:nth-child(2){--x:26;--y:44;--t:12s}.dust i:nth-child(3){--x:38;--y:78;--t:10s}.dust i:nth-child(4){--x:49;--y:52;--t:13s}.dust i:nth-child(5){--x:58;--y:88}.dust i:nth-child(6){--x:67;--y:40;--t:11s}.dust i:nth-child(7){--x:76;--y:70;--t:12s}.dust i:nth-child(8){--x:86;--y:55;--t:10s}.dust i:nth-child(9){--x:92;--y:84;--t:13s}
 @media (prefers-reduced-motion:reduce) {.stage-scene *,.stage-scene ::before {animation:none !important}}
-body.zombie-cave-active #game .stage-scene {display:none}
+body[data-zc-region] .stage-scene .rays {display:none}
+/* 깊이 내려갈수록 붉은 기운이 번진다 */
+body.zombie-cave-active .stage-scene::after {content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 40%,#0000 30%,#a81428);opacity:calc(var(--zc-depth)*.42)}
 body.forest-battle .stage-scene :is(.rays,[data-layer=cloth]) {display:none}
 body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8c}
 #game .side,#game .side .slots {overflow:visible !important}

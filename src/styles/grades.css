@@ -1,0 +1,30 @@
+/* ===== 등급이 오를수록 화려하게 =====
+   그림은 tools/build-grade-frames.mjs(테두리·발밑 문양)와 tools/build-character-art.js(캐릭터 윤곽)가 만든다.
+   움직이는 것은 제자리에 붙은 얇은 층을 밀거나 밝기만 바꾼다. 다시 칠하는 것은 없다. */
+.grade-t30{--frame:url(./media/frames/t30.svg);--frame-card:url(./media/frames/t30-card.svg);--ring:url(./media/frames/ring-t30.svg)}
+.grade-t35{--frame:url(./media/frames/t35.svg);--frame-card:url(./media/frames/t35-card.svg);--ring:url(./media/frames/ring-t35.svg)}
+.grade-t40{--frame:url(./media/frames/t40.svg);--frame-card:url(./media/frames/t40-card.svg);--ring:url(./media/frames/ring-t40.svg)}
+.grade-t45{--frame:url(./media/frames/t45.svg);--frame-card:url(./media/frames/t45-card.svg);--ring:url(./media/frames/ring-t45.svg)}
+
+/* ── 카드 칸 ── */
+.char-tile[class*=grade-t]:not(.unowned)::after{content:"";position:absolute;inset:0;z-index:3;background:var(--frame) 50% 50%/100% 100% no-repeat;pointer-events:none}
+.char-tile:is(.grade-t40,.grade-t45):not(.unowned) .tile-art{overflow:clip}
+/* 별은 이름 바로 위로 내려 테두리 장식을 가리지 않는다 */
+html body .char-tile .tile-stars.tile-stars{left:0 !important;right:0;top:auto !important;bottom:27px;z-index:4;text-align:center;font-size:10.5px !important;letter-spacing:.2px;color:#ffe27a !important;text-shadow:0 0 2px #1a1f4d,0 0 2px #1a1f4d,0 1px 3px #1a1f4d !important}
+html body .char-tile .tile-stars.tile-stars .half{background:linear-gradient(90deg,#ffe27a 50%,#ffffff80 50%);background-clip:text;-webkit-background-clip:text;text-shadow:none}
+/* 4☆부터 카드 위로 빛이 지나간다 */
+.char-tile:is(.grade-t40,.grade-t45):not(.unowned):not(.portal-tile) .tile-art::before{content:"";position:absolute;z-index:2;inset:-10% -60% -10% auto;width:46%;background:linear-gradient(90deg,#fff0,#ffffff73 45%,#ffffffb3 50%,#ffffff40 58%,#fff0);transform:translateX(-420%) skewX(-18deg);animation:gradeShine 5.2s ease-in-out infinite;pointer-events:none}
+.char-tile.grade-t45:not(.unowned):not(.portal-tile) .tile-art::before{background:linear-gradient(90deg,#ff9bd600,#ff9bd673 25%,#fff3a68c 45%,#8ff3ff99 65%,#b18cff73 82%,#b18cff00);width:62%;animation-duration:3.8s}
+.char-tile:nth-child(3n+2) .tile-art::before{animation-delay:.9s !important}
+.char-tile:nth-child(3n) .tile-art::before{animation-delay:1.8s !important}
+@keyframes gradeShine{0%,62%{transform:translateX(-420%) skewX(-18deg)}100%{transform:translateX(160%) skewX(-18deg)}}
+
+/* ── 전투: 발밑 문양 ── */
+#game .side .slot .field-card[class*=grade-t]:not(.dead,.zombified) .unit-stage::after{content:"";position:absolute;z-index:0;left:50%;bottom:calc(2px + var(--fig)*.085);width:calc(var(--fig)*1.36);aspect-ratio:416/126;transform:translate(-50%,50%);background:var(--ring) 50% 50%/100% 100% no-repeat;pointer-events:none}
+#game .side .slot .field-card:is(.grade-t40,.grade-t45):not(.dead,.zombified) .unit-stage::after{width:calc(var(--fig)*1.5);animation:gradeRing 2.4s ease-in-out infinite alternate}
+@keyframes gradeRing{from{opacity:.62}to{opacity:1}}
+
+/* ── 큰 카드를 못 그리는 기기의 멈춘 카드 ── */
+.livecard-seat[class*=grade-t] .lc-flat::after{content:"";position:absolute;inset:calc(var(--cw)*-.026);background:var(--frame-card) 50% 50%/100% 100% no-repeat}
+
+@media (prefers-reduced-motion:reduce){.char-tile .tile-art::before{display:none !important}#game .side .slot .field-card .unit-stage::after{animation:none !important}}

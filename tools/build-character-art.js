@@ -20,6 +20,7 @@ angel=angel-wings:white grange=cactus:moss flappis=whirlwind:mint eterna=octopus
 aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe:red heroncaptain=heron:ice shuvi=evil-bat:crimson phantomMuner=top-hat:violet magSnail=spiked-snail:red
 thornJellyfish=jellyfish:violet sunflower=sunflower:gold megaWing=curly-wing:blue tube=life-buoy:red bush=berry-bush:green helmetShark=shark-jaws:blue snakeArmor=snake:toxic
 sandcastle=sand-castle:sand frost=ice-cube:ice cherryberry=cherry:crimson birdKnight=winged-sword:steel windupMouse=seated-mouse:brown cupcake=cupcake:rose stakeToad=toad-teeth:moss
+angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet twinRam=ram-profile:sand
 circuit=vintage-robot:gold weller=raise-zombie:rot timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
 summonToucan=toucan:orange summonAnaconda=snake-tongue:green summonJaguar=saber-toothed-cat-head:gold
 zc_walker=shambling-zombie:rot zc_runner=sprint:rot zc_hound=wolf-head:rot zc_rotter=vomiting:toxic zc_shield=skull-shield:steel zc_spitter=slime:toxic zc_brute=gorilla:storm zc_ghoul=devil-mask:red
@@ -39,10 +40,34 @@ const boxes = await page.evaluate(list => { const s = document.body.appendChild(
 await browser.close();
 await fs.rm(dir, { recursive: true, force: true }); await fs.mkdir(dir, { recursive: true });
 const hash = crypto.createHash('sha256'), n = v => +v.toFixed(1);
+// 등급이 오를수록 귀한 테두리와 빛이 더해진다: 2☆ 민무늬, 3☆ 금, 3.5☆ 얼음, 4☆ 붉은 금과 반짝임, 4.5☆ 무지개
+const sources = (await Promise.all(['src/catalog/cards.js', ...['foxious', 'elixian', 'genocider', 'timeora', 'weller', 'zombie-cave'].map(f => `src/features/${f}.js`)].map(f => fs.readFile(f, 'utf8')))).join('\n');
+const tierOf = id => {
+  if (id === 'red_timeora') return 4;
+  const at = sources.search(new RegExp(`(?:C|zombie)\\(\\s*["']${id}["']|id: ["']${id}["']`)); if (at < 0) return 0;
+  const next = sources.slice(at + 8).search(/(?:\.C|zombie)\(\s*["']/), g = parseFloat(sources.slice(at, next < 0 ? at + 6000 : at + 8 + next).match(/grade: ["']([\d.]+)☆/)?.[1] || 2);
+  return Math.max(0, [2, 3, 3.5, 4, 4.5].indexOf(g));
+};
+const EDGE = [null, ['#fff3b8', '#f0bd4a', '#fff0b0', '#b9781f'], ['#ffffff', '#86d4f7', '#e9fbff', '#3c8fd0'], ['#fff0b4', '#ff9a4d', '#ffe39a', '#d42f55'], ['#ff9fdc', '#a58bff', '#7fe6ff', '#ffe58a']];
+const star = (x, y, r) => `M${n(x)} ${n(y - r)}Q${n(x)} ${n(y)} ${n(x + r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y + r)}Q${n(x)} ${n(y)} ${n(x - r)} ${n(y)}Q${n(x)} ${n(y)} ${n(x)} ${n(y - r)}z`;
+const lin = (id, stops, x1, y1, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}">${stops.map((c, i) => `<stop offset="${n(i / (stops.length - 1) * 100)}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
 for (const [i, [id, { d, c }]] of Object.entries(art).entries()) {
   // 크기는 같게, 발은 바닥에 맞춘다. 외곽선 20, 아래로 16만큼 두께.
-  const [x, y, w, h] = boxes[i], size = Math.max(w + 44, h + 60), vx = x + w / 2 - size / 2, vy = y + h + 38 - size, cut = `M${n(vx)} ${n(vy)}h${n(size)}v${n(size * .3)}L${n(vx)} ${n(vy + size * .62)}z`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(vx)} ${n(vy)} ${n(size)} ${n(size)}"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-character-art.js --><defs><path id="p" d="${d}"/><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y)}" x2="0" y2="${n(y + h)}"><stop stop-color="${c[0]}"/><stop offset=".42" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><clipPath id="c"><path d="${cut}"/></clipPath></defs><g fill="#1a1f4d" stroke="#1a1f4d" stroke-width="40" stroke-linejoin="round"><use xlink:href="#p" y="16"/><use xlink:href="#p"/></g><use xlink:href="#p" fill="url(#g)"/><g clip-path="url(#c)"><use xlink:href="#p" fill="#fff" opacity=".24"/></g></svg>\n`;
+  const tier = tierOf(id), k = [0, 11, 12, 15, 17][tier], [x, y, w, h] = boxes[i], m = k + (tier > 2 ? 8 : 0), size = Math.max(w + 44, h + 60) + m * 2, vx = x + w / 2 - size / 2, vy = y + h + 38 + m - size, cut = `M${n(vx)} ${n(vy)}h${n(size)}v${n(size * .3)}L${n(vx)} ${n(vy + size * .62)}z`;
+  const use = (dy, rest) => `<use xlink:href="#p"${dy ? ` y="${dy}"` : ''}${rest}/>`, both = rest => `<g ${rest} stroke-linejoin="round">${use(16, '')}${use(0, '')}</g>`;
+  const defs = [`<path id="p" d="${d}"/>`, `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="${n(y)}" x2="0" y2="${n(y + h)}"><stop stop-color="${c[0]}"/><stop offset=".42" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>`, `<clipPath id="c"><path d="${cut}"/></clipPath>`];
+  const back = [], front = [];
+  if (tier) {
+    const e = EDGE[tier]; defs.push(lin('e', tier === 4 ? [...e, e[0]] : [e[0], e[1], e[2], e[1], e[3]], x, y, x + w * .55, y + h), '<clipPath id="s"><use xlink:href="#p"/></clipPath>');
+    if (tier > 2) back.push(both(`fill="none" stroke="${tier === 4 ? '#c9a8ff' : '#ffb259'}" stroke-opacity=".38" stroke-width="${40 + k * 2 + 16}"`));
+    back.push(both(`fill="url(#e)" stroke="url(#e)" stroke-width="${40 + k * 2}"`));
+    // 안쪽 윗변에 맺힌 빛, 아랫변에 되비친 빛
+    front.push(`<g clip-path="url(#s)" fill="none" stroke-width="${9 + tier}">${tier > 1 ? use(-(4.5 + tier / 2), ` stroke="${e[1]}" stroke-opacity=".5"`) : ''}${use(4.5 + tier / 2, ` stroke="#fff" stroke-opacity="${.5 + tier * .05}"`)}</g>`);
+    if (tier > 1) { const X = vx + size * .2, L = size * (.05 + tier * .008); front.push(`<g clip-path="url(#s)"><path d="M${n(X + size * .62)} ${n(vy)}h${n(L)}L${n(X + L)} ${n(vy + size)}h${n(-L)}z" fill="#fff" opacity=".3"/></g>`); }
+    if (tier === 4) { defs.push(lin('i', ['#ff7fd0', '#ffd27a', '#8bf5c8', '#6fc3ff', '#c08bff'], x, y, x + w, y + h)); front.unshift(use(0, ' fill="url(#i)" opacity=".24"')); }
+    if (tier > 2) { const r = size * (tier === 4 ? .062 : .052), at = [[.13, .16, 1], [.9, .3, .72], [.82, .07, .5], ...(tier === 4 ? [[.07, .62, .62], [.95, .74, .85]] : [])]; front.push(`<path d="${at.map(([a, b, m]) => star(vx + size * a, vy + size * b, r * m)).join('')}" fill="#fff" stroke="${e[1]}" stroke-width="${n(r * .16)}" paint-order="stroke"/>`); }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(vx)} ${n(vy)} ${n(size)} ${n(size)}"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-character-art.js --><defs>${defs.join('')}</defs>${back.join('')}<g fill="#1a1f4d" stroke="#1a1f4d" stroke-width="40" stroke-linejoin="round"><use xlink:href="#p" y="16"/><use xlink:href="#p"/></g><use xlink:href="#p" fill="url(#g)"/><g clip-path="url(#c)"><use xlink:href="#p" fill="#fff" opacity=".24"/></g>${front.join('')}</svg>\n`;
   hash.update(svg); await fs.writeFile(`${dir}/${id}.svg`, svg);
 }
 await fs.writeFile('src/ui/character-art.js', `// tools/build-character-art.js 가 만든 파일: assets/media/characters 에 임시 그림이 있는 캐릭터.\nexport const CHARACTER_ART = new Set("${Object.keys(art).join(' ')}".split(" "));\nexport const CHARACTER_ART_VERSION = "${hash.digest('hex').slice(0, 10)}";\n`);

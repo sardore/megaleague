@@ -8,7 +8,7 @@ const VERT = `#version 300 es
 in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`;
 const FRAG = `#version 300 es
 precision highp float;in vec2 q;out vec4 O;
-uniform sampler2D art,map,scene,text,back;uniform mat3 inv,lit;uniform vec2 tilt,fig;uniform float t,tier,relief,zoom;uniform vec3 tint;
+uniform sampler2D art,map,scene,text,back,frame;uniform mat3 inv,lit;uniform vec2 tilt,fig;uniform float t,tier,relief,zoom;uniform vec3 tint;
 const vec2 HALF=vec2(.5,.69841),WIN=vec2(.474,.67241);
 vec3 o,d;float face;
 vec2 hit(float z){return (o+d*((z-o.z)/d.z)).xy;}
@@ -37,16 +37,19 @@ void main(){
   if(w<.01){
     vec3 v=layer(-.26,1.12,0.).rgb;vec4 a=layer(-.12,1.055,1.);v=a.rgb+v*(1.-a.a);a=layer(-.045,1.02,2.);v=a.rgb+v*(1.-a.a);
     float g=dot(p,normalize(vec2(.90,.42)))*5.5+tilt.x*1.5+tilt.y*.8;
+    if(tier>.5){vec2 rp=hit(-.2)-vec2(0.,.05);float an=atan(rp.y,rp.x),rl=length(rp),ry=pow(.5+.5*sin(an*(tier<3.?8.:12.)+t*.22),3.)*smoothstep(.04,.22,rl)*exp(-rl*(tier<3.?3.2:1.9));
+      vec3 rc=tier<2.?vec3(1.,.86,.46):tier<3.?vec3(.7,.95,1.):tier<4.?vec3(1.,.80,.40):mix(vec3(1.),hue(an*.32+t*.05),.75);v+=rc*ry*(tier<2.?.34:tier<3.?.42:tier<4.?.72:.85);}
     if(tier>.5){float line=pow(.5+.5*sin(g*3.1),8.);vec3 fo=tier<2.?vec3(1.,.76,.24):tier<3.?vec3(.5,.86,1.):tier<4.?vec3(1.,.58,.3):hue(g*.32);
       float str=tier<2.?.30:tier<3.?.34:tier<4.?.38:.46;if(tier>3.5)line=.35+.65*line;fo*=line*str*(.35+.65*exp(-2.2*dot(p-tilt*vec2(.35,-.4),p-tilt*vec2(.35,-.4))));v=v/max(1.-fo,.35);}
-    if(tier>2.5){vec2 e=p*13.,i=floor(e);float h=hash(i);vec2 r=fract(e)-.5-(vec2(hash(i+3.),hash(i+7.))-.5)*.6;float tw=pow(max(0.,sin(h*40.+t*1.3+tilt.x*7.+tilt.y*5.)),10.);
-      float m=max(0.,1.-length(r)*9.)+max(0.,1.-abs(r.x)*30.)*max(0.,1.-abs(r.y)*4.5)+max(0.,1.-abs(r.y)*30.)*max(0.,1.-abs(r.x)*4.5);v+=step(.62,h)*tw*m*.9;}
+    if(tier>2.5){vec2 e=p*(tier>3.5?16.:13.),i=floor(e);float h=hash(i);vec2 r=fract(e)-.5-(vec2(hash(i+3.),hash(i+7.))-.5)*.6;float tw=pow(max(0.,sin(h*40.+t*1.3+tilt.x*7.+tilt.y*5.)),10.);
+      float m=max(0.,1.-length(r)*9.)+max(0.,1.-abs(r.x)*30.)*max(0.,1.-abs(r.y)*4.5)+max(0.,1.-abs(r.y)*30.)*max(0.,1.-abs(r.x)*4.5);v+=step(tier>3.5?.42:.55,h)*tw*m*(tier>3.5?1.25:1.);}
     vec2 sh=hit(-.05)-vec2(.045-tilt.x*.05,-.05-tilt.y*.03);sh=vec2(sh.x/fig.x+.5,1.-(sh.y-fig.y)/fig.x);float da=all(lessThan(abs(sh-.5),vec2(.56)))?textureLod(art,clamp(sh,0.,1.),4.3).a:0.;
     vec2 gr=(hit(-.045)-vec2(0.,fig.y+.012))/vec2(fig.x*.40,.055);da=max(da*.40,.55*exp(-dot(gr,gr)*1.4));v*=1.-da*vec3(.95,.88,.72);
     float dk=smoothstep(-.20,-.56,p.y);v=mix(v,vec3(.043,.082,.212),dk*.88);
     float gl=dot(p,normalize(vec2(.92,.38)))+tilt.x*.55;v+=.11*exp(-pow((gl-.12)*6.,2.))+.10*exp(-3.5*dot(p-vec2(-tilt.x*.4,.22+tilt.y*.5),p-vec2(-tilt.x*.4,.22+tilt.y*.5)));
     v*=1.-.35*smoothstep(-.012,0.,w);f=mix(f,v,wk);
   }
+  if(tier>.5){vec2 e=vec2(p.x+.5,.5-p.y/1.39682);vec4 fr=texture(frame,clamp(e,0.,1.));float sw=dot(p,normalize(vec2(.62,-.78)))*1.25+tilt.x*.7-tilt.y*.45,gs=pow(.5+.5*sin(sw*7.+t*.35),7.);f=f*(1.-fr.a)+fr.rgb*(.90+.16*sin(sw*7.+.6))+fr.a*gs*(tier>3.5?mix(vec3(1.),hue(sw*.9),.4):vec3(1.,.97,.88))*.42;}
   over(c,vec4(clamp(f,0.,1.)*k,k));
   vec2 u;vec4 a=figureAt(u);
   if(a.a>.003){
@@ -62,19 +65,21 @@ void main(){
     if(tier>2.5){float b=u.x*.8+u.y*.55-tilt.x*.7-tilt.y*.45-.1;if(relief>.5)col+=hue(b*2.2+n.x*.5)*exp(-pow(fract(b)*2.4-1.2,2.)*9.)*(tier>3.5?.42:.24)*(.25+.75*col);}
     over(c,vec4(clamp(col,0.,1.)*a.a,a.a));
   }
-  {vec2 r=hit(.05);vec2 e=vec2(r.x/.948+.5,(-.6524-r.y)/-.1667);e.y=1.-e.y;if(all(greaterThan(e,vec2(0.)))&&all(lessThan(e,vec2(1.))))over(c,texture(text,e));}
+  {vec2 r=hit(.05);float in1=step(.5,tier);vec2 e=vec2(r.x/mix(.948,.905,in1)+.5,(-.6524+.017*in1-r.y)/-mix(.1667,.1591,in1));e.y=1.-e.y;if(all(greaterThan(e,vec2(0.)))&&all(lessThan(e,vec2(1.))))over(c,texture(text,e));}
   O=c;
 }`;
-const NAMES = ["art", "map", "scene", "text", "back"], cache = new Map();
+const NAMES = ["art", "map", "scene", "text", "back", "frame"], cache = new Map();
 let gl = null, canvas = null, at = {}, owner = 0, size = 1, /* 돌리는 동안 / 멈춰 있을 때의 촘촘함 */ pace = [{ size: 1, limit: 21, floor: .45, step: .72, wait: 350 }, { size: 1, limit: 45, floor: .7, step: .86, wait: 1500 }], spin = null, backReady = false;
 const grab = src => {
   if (!cache.has(src)) {
     if (cache.size > 24) cache.delete(cache.keys().next().value);
     cache.set(src, (async () => { const i = new Image(); i.src = src; await i.decode(); if (!src.includes(".svg")) return i;
-      const c = document.createElement("canvas"); c.width = c.height = 1024; c.getContext("2d").drawImage(i, 0, 0, 1024, 1024); return c; })().catch(e => { cache.delete(src); throw e; }));
+      const c = document.createElement("canvas"); c.width = 1024; c.height = src.includes("/frames/") ? 1430 : 1024; c.getContext("2d").drawImage(i, 0, 0, c.width, c.height); return c; })().catch(e => { cache.delete(src); throw e; }));
   }
   return cache.get(src);
 };
+const FRAMES = [null, "t30", "t35", "t40", "t45"], LAND_TIER = { dunes: 1, glacier: 2, canyon: 3, crystal: 4 };
+const frameSrc = tier => FRAMES[tier] ? `./assets/media/frames/${FRAMES[tier]}-card.svg?v=${CHARACTER_ART_VERSION}` : null;
 const partsOf = (id, land) => {
   const sprite = CHARACTER_SPRITES[id]?.src;
   return [sprite || figureSrc(id), null, `./assets/media/figures/card/${land}.webp?v=${CHARACTER_ART_VERSION}`];
@@ -82,7 +87,7 @@ const partsOf = (id, land) => {
 /** 누르기 전에 미리 받아 둔다. 처음 펼칠 때 멈칫하지 않는다. */
 export function preloadCard(id, land = "meadow") {
   if (!gl) boot();
-  for (const src of partsOf(id, land)) if (src) grab(src).catch(() => {});
+  for (const src of [...partsOf(id, land), frameSrc(LAND_TIER[land])]) if (src) grab(src).catch(() => {});
 }
 function put(i, image) {
   gl.activeTexture(gl.TEXTURE0 + i); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, i !== 1);
@@ -136,9 +141,9 @@ export function paintCard(host, { id, land, tier, name, stars }) {
   const mine = ++owner, sprite = CHARACTER_SPRITES[id], seat = host.parentNode; let ready = false, last = 0, px = 0, py = 0, busy = 0;
   const [art, map, scene] = partsOf(id, land), big = tier >= 3 ? .94 : .86, fs = sprite ? big * 1.12 : big;
   const fit = () => { const w = Math.round(seat.clientWidth * EXT[0] * 2 * Math.min(devicePixelRatio || 1, 3) * size); if (canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * EXT[1] / EXT[0]); gl.viewport(0, 0, canvas.width, canvas.height); } };
-  Promise.all([grab(art), map ? grab(map).catch(() => null) : null, grab(scene)]).then(([a, m, s]) => {
+  Promise.all([grab(art), map ? grab(map).catch(() => null) : null, grab(scene), frameSrc(tier) ? grab(frameSrc(tier)) : null]).then(([a, m, s, frame]) => {
     if (mine !== owner || !gl) return;
-    put(0, a); if (m) put(1, m); put(2, s); put(3, plate(name, stars));
+    put(0, a); if (m) put(1, m); put(2, s); put(3, plate(name, stars)); if (frame) put(5, frame);
     gl.uniform1f(at.relief, m ? 1 : 0); gl.uniform1f(at.tier, tier); gl.uniform2f(at.fig, fs, -.69841 + (tier >= 3 ? .212 : .232));
     gl.uniform3fv(at.tint, [[.18, .24, .46], [.42, .28, .10], [.08, .26, .44], [.44, .16, .18], [.26, .16, .48]][tier]);
     ready = true;

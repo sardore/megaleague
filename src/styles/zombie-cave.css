@@ -97,42 +97,15 @@
 
 .unit-effect-badge.zombie-affix { border-color: #e0b84a; color: #fff0c0; background: rgba(60, 44, 8, .92); }
 
-/* ---------------------------------------------------------------- 좀비굴 배경 */
-/* 그림은 tools/zombie-scenes.py가 만든 zombie-scenes.css 변수 하나뿐이다(전투 배경과 문 선택 버튼이 같이 쓴다).
-   아래에서 위로: 하늘(::before) < 지역 장면+움직임(html::after) < 동굴 틀·포자(body::after) */
+/* ---------------------------------------------------------------- 좀비굴 지역 */
+/* 배경 그림은 src/presentation/stage-places.js 가 전투 무대에 그린다. 여기서는 그 둘레의 색만 지역에 맞춘다 */
 @property --zc-depth { syntax: '<number>'; inherits: true; initial-value: 0; }
-body.zombie-cave-active { background: #040806; transition: --zc-depth 1.6s ease; }
-body.zombie-cave-active::before,
-body.zombie-cave-active::after,
-html:has(body.zombie-cave-active)::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
-body.zombie-cave-active::before {
-  z-index: -4;
-  background:
-    radial-gradient(80% 60% at 50% 48%, rgba(170, 24, 40, calc(var(--zc-depth) * .3)), transparent 75%),
-    var(--zc-sky, linear-gradient(180deg, #0c2318 0%, #123324 46%, #07160e 100%));
-}
-html:has(body.zombie-cave-active)::after {
-  z-index: -3;
-  background: no-repeat bottom / 100% auto;
-  /* 장면은 폭과 같은 높이라 세로 화면에서는 중간에서 끝난다. 그 윗변에서도 빛이 잘리지 않게 스민다 */
-  mask: linear-gradient(transparent 6%, #000 34%), linear-gradient(transparent, #000 45%) 50% 100% / 100% 100vw no-repeat;
-  mask-composite: intersect;
-  animation: zcSceneIn .9s ease both;
-}
-@keyframes zcSceneIn { from { opacity: 0; } }
-body.zombie-cave-active::after {
-  z-index: -2;
-  background:
-    var(--zc-wall-l) left top / 70px 100% no-repeat,
-    var(--zc-wall-r) right top / 70px 100% no-repeat,
-    var(--zc-ceiling) top / 100% 130px no-repeat,
-    var(--zc-spores) center / cover no-repeat;
-}
-html:has(body[data-zc-region="graveyard"])::after { background-image: var(--zc-fx-graveyard), var(--zc-scene-graveyard); }
-html:has(body[data-zc-region="sewer"])::after { background-image: var(--zc-fx-sewer), var(--zc-scene-sewer); }
-html:has(body[data-zc-region="hospital"])::after { background-image: var(--zc-fx-hospital), var(--zc-scene-hospital); }
-html:has(body[data-zc-region="slaughter"])::after { background-image: var(--zc-fx-slaughter), var(--zc-scene-slaughter); }
-html:has(body[data-zc-region="lab"])::after { background-image: var(--zc-fx-lab), var(--zc-scene-lab); }
+body.zombie-cave-active { transition: --zc-depth 1.6s ease; }
+body[data-zc-region=graveyard] { --h: 215; }
+body[data-zc-region=sewer] { --h: 160; }
+body[data-zc-region=hospital] { --h: 225; }
+body[data-zc-region=slaughter] { --h: 25; --c: .9; }
+body[data-zc-region=lab] { --h: 285; --c: 1.2; }
 
 /* 좀비가 된 플레이어블: 같은 캐릭터에 보랏빛이 입혀진다. */
 .battle-unit-card.zombified .unit-stage > :first-child {
@@ -141,7 +114,7 @@ html:has(body[data-zc-region="lab"])::after { background-image: var(--zc-fx-lab)
 .battle-unit-card.zombified .unit-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 50% at 50% 100%, rgba(150, 70, 255, .28), transparent 70%); }
 
 /* ---------------------------------------------------------------- 문 */
-.card.zc-door-cell { position: relative; overflow: hidden; padding: 0; min-height: 132px; border: 1px solid #0c0f0d; background: var(--zc-door-wall) center / cover, #05080a; box-shadow: inset 0 0 22px #000; }
+.card.zc-door-cell { position: relative; overflow: hidden; padding: 0; min-height: 132px; border: 1px solid #0c0f0d; background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='60' height='32'><path fill='%2322282a' d='M0 0h60v32H0z'/><path fill='%234a5250' d='M1 1h28v14H1z'/><path fill='%23434b4a' d='M31 1h28v14H31zM16 17h28v14H16z'/><path fill='%23505856' d='M0 17h14v14H0zM46 17h14v14H46z'/><path fill='%23fff' opacity='.12' d='M1 1h28v1.500H1zM31 1h28v1.500H31zM16 17h28v1.500H16zM0 17h14v1.500H0zM46 17h14v1.500H46z'/></svg>") 50% 0, #05080a; box-shadow: inset 0 0 22px #000; }
 .zc-doorsvg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .zc-dl, .zc-dr { transform-box: fill-box; }
 .zc-dl { transform-origin: left center; }
@@ -164,20 +137,11 @@ html:has(body[data-zc-region="lab"])::after { background-image: var(--zc-fx-lab)
 @keyframes zcDoorR { to { transform: scaleX(.05) skewY(4deg); } }
 @keyframes zcGlow { to { opacity: 1; } }
 @keyframes zcDust { 0% { opacity: 0; transform: translateX(-50%) scale(.4); } 30% { opacity: .85; } 100% { opacity: 0; transform: translateX(-50%) translateY(-20%) scale(1.5); } }
-.zc-portal { --sky: var(--zc-sky-graveyard); --scene: var(--zc-fx-graveyard), var(--zc-scene-graveyard); position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; cursor: pointer; text-align: left; color: #fff; background: #05080a; animation: zcPortal .85s cubic-bezier(.3, .8, .2, 1) calc(var(--e) + 1s) both; }
-.zc-portal.sewer { --sky: var(--zc-sky-sewer); --scene: var(--zc-fx-sewer), var(--zc-scene-sewer); }
-.zc-portal.hospital { --sky: var(--zc-sky-hospital); --scene: var(--zc-fx-hospital), var(--zc-scene-hospital); }
-.zc-portal.slaughter { --sky: var(--zc-sky-slaughter); --scene: var(--zc-fx-slaughter), var(--zc-scene-slaughter); }
-.zc-portal.lab { --sky: var(--zc-sky-lab); --scene: var(--zc-fx-lab), var(--zc-scene-lab); }
-.zc-portal-art { position: absolute; inset: 0; background: var(--scene), var(--sky); background-repeat: no-repeat; background-position: bottom; background-size: 100% auto; transition: transform .35s ease, filter .35s ease; }
+.zc-portal { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; cursor: pointer; text-align: left; color: #fff; background: #05080a; animation: zcPortal .85s cubic-bezier(.3, .8, .2, 1) calc(var(--e) + 1s) both; }
+.zc-portal-art { position: absolute; inset: 0; transition: transform .35s ease, filter .35s ease; }
 .zc-portal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0, 0, 0, .78)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22), inset 0 0 26px rgba(0, 0, 0, .6); pointer-events: none; }
 .zc-portal:disabled { cursor: default; }
-.zc-portal:not(:disabled):hover .zc-portal-art, .zc-portal:not(:disabled):focus-visible .zc-portal-art { transform: scale(1.08); filter: brightness(1.25) saturate(1.2); }
+.zc-portal:not(:disabled):hover .zc-portal-art, .zc-portal:not(:disabled):focus-visible .zc-portal-art { position: absolute; inset: 0; transition: transform .35s ease, filter .35s ease; }
 .zc-portal-name { position: absolute; left: 10px; right: 10px; bottom: 22px; z-index: 1; font-size: 17px; font-weight: 1000; text-shadow: 0 2px 6px #000; }
 .zc-portal-foes { position: absolute; left: 10px; right: 10px; bottom: 7px; z-index: 1; font-size: 10px; opacity: .85; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes zcPortal { from { opacity: 0; clip-path: inset(22% 30% 0 30% round 80px 80px 0 0); } to { opacity: 1; clip-path: inset(0 round 0); } }
-body[data-zc-region="graveyard"] { --zc-sky: var(--zc-sky-graveyard); }
-body[data-zc-region="sewer"] { --zc-sky: var(--zc-sky-sewer); }
-body[data-zc-region="hospital"] { --zc-sky: var(--zc-sky-hospital); }
-body[data-zc-region="slaughter"] { --zc-sky: var(--zc-sky-slaughter); }
-body[data-zc-region="lab"] { --zc-sky: var(--zc-sky-lab); }
