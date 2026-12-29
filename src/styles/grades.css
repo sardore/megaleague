@@ -8,7 +8,7 @@
 
 /* ── 카드 칸: 한 덩어리 금속 위에 그림이 박혀 있고, 이름은 그 금속에 새긴다 ── */
 html body .char-tile.char-tile.char-tile.char-tile[class*=grade-t]:is(.grade-t30,.grade-t35,.grade-t40,.grade-t45):not(.unowned){background:var(--metal) !important}
-html body .char-tile:is(.grade-t30,.grade-t35,.grade-t40,.grade-t45):not(.unowned):not(.portal-tile) .tile-art{background:var(--foil) 50% 40%/100% 100% no-repeat,var(--tile-scene) !important;box-shadow:0 0 0 1px color-mix(in srgb,var(--edge) 55%,transparent),0 1.5px 0 1px #ffffff8c}
+html body .char-tile:is(.grade-t30,.grade-t35,.grade-t40,.grade-t45):not(.unowned):not(.portal-tile) .tile-art{background:var(--foil) 50% 40%/cover no-repeat,var(--tile-scene) !important;box-shadow:0 0 0 1px color-mix(in srgb,var(--edge) 55%,transparent),0 1.5px 0 1px #ffffff8c}
 html body .char-tile:is(.grade-t30,.grade-t35,.grade-t40,.grade-t45):not(.unowned) .tile-name.tile-name{background:none !important;box-shadow:none !important;color:var(--on) !important;text-shadow:0 1px 0 #ffffff73}
 .char-tile:is(.grade-t40,.grade-t45):not(.unowned) .tile-art{overflow:clip}
 /* 별은 이름 바로 위에 둔다 */
