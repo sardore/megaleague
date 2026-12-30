@@ -1,3 +1,4 @@
+import { installQuests, questBadge } from "./quests.js";
 import { installMotion } from "./motion.js";
 import { collection, ownsCard } from "../app/collection.js";
 import { state_catalog_cards } from "../catalog/cards.js";
@@ -39,6 +40,7 @@ export function bindStands(root) {
   }
 }
 export function syncWallet() {
+  questBadge();
   byId("ticketCount").textContent = collection().tickets;
   byId("shardCount").textContent = collection().shards;
   byId("tabs").children[1].classList.toggle("has-new", collection().arrivals.length > 0 || collection().usable);
@@ -100,6 +102,7 @@ export function rewardHTML(game, won) {
   return n ? `<div class="reward" aria-label="뽑기권 ${n}장 획득"><span class="ticket"><i></i><b>+${n}</b></span></div>` : "";
 }
 export function initializeHome() {
+  installQuests(syncWallet);
   for (const art of document.querySelectorAll("[data-scene]")) art.innerHTML = modeSceneHTML(art.dataset.scene);
   new ResizeObserver(renderHome).observe(byId("roadBanner"));   // 화면을 돌리면 그림을 새 자리에 맞춘다
   byId("leagueBtn").onclick = openLeague;

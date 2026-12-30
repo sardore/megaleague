@@ -1,3 +1,5 @@
+import { objectives, questLog } from "./quests.js";
+import { road } from "./road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 
 /* 뽑기와 모음. 폼이 있는 캐릭터는 가족이 한 칸이고, 등급은 가장 높은 폼을 따른다.
@@ -44,14 +46,14 @@ const OLD_FORMS = { iruma: "awakenedIruma", brkeno: "huve" };
 const withForms = ids => [...ids, ...ids.map(id => OLD_FORMS[id]).filter(id => id && !ids.includes(id))];
 /** list: 캐릭터 칸을 돌려주는 함수. 카드는 시작하는 동안 나눠 등록되므로 쓸 때마다 묻는다 */
 export function createCollection(list, storage, random = Math.random) {
-  const fresh = () => ({ owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [], shelved: [...STARTERS], items: [] });
+  const fresh = () => ({ quests: questLog(), owned: [...STARTERS], tickets: START_TICKETS, shards: 0, misses: 0, claimed: [], shelved: [...STARTERS], items: [] });
   const count = n => Math.max(0, Math.floor(Number(n) || 0));
   const read = () => {
     try {
       const s = JSON.parse(storage.getItem(KEY));
       if (!Array.isArray(s?.owned)) return fresh();
       const keep = Array.isArray(s.items) ? ids => ids : withForms;
-      return { owned: keep(s.owned), tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [], shelved: keep(Array.isArray(s.shelved) ? s.shelved : s.owned), items: s.items || [] };
+      return { quests: questLog(s.quests), owned: keep(s.owned), tickets: count(s.tickets), shards: count(s.shards), misses: count(s.misses), claimed: Array.isArray(s.claimed) ? s.claimed : [], shelved: keep(Array.isArray(s.shelved) ? s.shelved : s.owned), items: s.items || [] };
     } catch { return fresh(); }
   };
   let state = read();
@@ -80,10 +82,26 @@ export function createCollection(list, storage, random = Math.random) {
     get shards() { return state.shards; },
     get misses() { return state.misses; },
     get size() { return list().filter(u => owns(u.id)).length; },
+    missions() {
+      state = read();
+      road().reload();
+      return objectives(state.quests, road(), this.size);
+    },
+    claimQuest(id) {
+      const claims = this.missions().filter(q => q.ready && (id === "all" || q.id === id));
+      const total = claims.reduce((sum, q) => sum + q.tickets, 0);
+      if (total) {
+        state.quests.collected.push(...claims.map(q => q.id));
+        state.tickets += total;
+        save();
+      }
+      return total;
+    },
     draw(n) {
       state = read();
       if (state.tickets < n) return null;
       state.tickets -= n;
+      state.quests.draws += n;
       const got = Array.from({ length: n }, () => {
         const grade = rollGrade(state.misses, random), pool = list().filter(u => u.grade === grade), unit = pool[Math.floor(random() * pool.length)];
         state.misses = grade >= HIGH ? 0 : state.misses + 1;
@@ -114,6 +132,9 @@ export function createCollection(list, storage, random = Math.random) {
       const id = String(game?.matchId || game?.battleId || "");
       state = read();
       if (!id || game.mode === "aivai" || game.mode === "spectator" || (game.stats?.turns || 0) < MIN_TURNS || state.claimed.includes(id)) return 0;
+      state.quests.battles++;
+      if (won) state.quests.wins++;
+      if (game.stage) state.quests.adventure++;
       const n = rewardFor(game, won);
       state.tickets += n;
       state.claimed = [...state.claimed, id].slice(-30);

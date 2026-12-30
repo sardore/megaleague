@@ -1,6 +1,6 @@
 /* 모험의 배경. 스테이지 길과 홈의 모험 그림이 같은 땅을 쓴다. 그림은 tools/build-road-scene.mjs 와 build-sea-scene.mjs 가 그린다. */
 /** 배경 겹과, 길이 1만큼 움직일 때 따라 움직이는 몫. 음수는 위에 붙은 겹이다: 바다는 내려갈수록 수면이 멀어진다 */
-export const LAYERS = { forest: [["glow", .06], ["far", .16], ["rays", .1], ["mid", .36]], sea: [["sea-glow", -.6], ["sea-far", .18], ["sea-rays", -.75], ["sea-mid", .4]] };
+export const LAYERS = { volcano: [["volcano", 0], ["cinders", .24]], forest: [["glow", .06], ["far", .16], ["rays", .1], ["mid", .36]], sea: [["sea-glow", -.6], ["sea-far", .18], ["sea-rays", -.75], ["sea-mid", .4]] };
 /* 반딧불(바다에서는 물방울) 자리: 서로 떨어져 흩어진 곳만 고른다 */
 const FLIES = [];
 for (let seed = 77, tries = 0; FLIES.length < 16 && tries < 900; tries++) {

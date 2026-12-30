@@ -30,3 +30,4 @@ import './styles/cabinet.css';
 import './styles/skill-notes.css';
 import './styles/grades.css';
 import './styles/tile.css';
+import './styles/quests.css';

@@ -67,3 +67,21 @@ test('sea rules only strengthen the other side', () => {
   const whale = game(); applyStage(whale, stageOf('2-10'));
   assert.deepEqual([whale.teams.A.field[0].hp, whale.teams.A.bench[0].hp], [300, 90]);
 });
+
+test('old sea saves continue to the volcano and its boss starts without bonus energy', () => {
+  const progress = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0,20).map(s => s.id), stood:20 }) }));
+  assert.equal(STAGES[progress.at].id, '3-1');
+  assert.equal(landOf('3-10'), 'volcano');
+  assert.equal(STAGES.slice(20,29).filter(s=>s.foes.includes('bkeno')).length,8);
+  const side = () => ({field: [{hp:170,maxHp:170,energy:[]},{energy:[{c:'B',a:1}]}],bench:[{shield:10}]});
+  const g = {teams:{P:side(),A:side()}};
+  applyStage(g,stageOf('3-10'));
+  assert.deepEqual(g.teams.A.field[0],{hp:255,maxHp:255,energy:[]});
+  assert.equal(g.teams.P.field[0].hp,170);
+  applyStage(g,stageOf('3-2'));
+  applyStage(g,stageOf('3-8'));
+  for (const team of Object.values(g.teams)) {
+    assert.deepEqual(team.field[1].energy.map(e=>e.c),['B','R']);
+    assert.equal(team.bench[0].shield,60);
+  }
+});

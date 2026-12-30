@@ -95,3 +95,23 @@ test('accounts from before the items keep the forms they already had, and only o
   const now = memory({ [KEY]: JSON.stringify({ owned: ['iruma'], tickets: 5, shards: 0, misses: 0, claimed: [], items: [] }) });
   assert.equal(createCollection(units, now).owns('awakenedIruma'), false);
 });
+
+test('daily missions use rewarded matches, not repeat renders, short battles or failed draws', () => {
+  const disk = memory(), c = createCollection(all, disk, seeded());
+  const match = {battleId:'1',mode:'human',stage:'1-1',stats:{turns:9}};
+  c.reward({...match,mode:'aivai'},true);
+  c.reward({...match,stats:{turns:2}},true);
+  assert.equal(c.draw(20),null);
+  assert.equal(c.claimQuest('all'),0);
+  c.reward(match,true); c.reward(match,true);
+  assert.deepEqual(c.missions().filter(q=>q.daily).map(q=>q.current),[1,1,1,0]);
+  const id = c.missions()[0].id;
+  assert.equal(c.claimQuest(id),1);
+  assert.equal(createCollection(all,disk).claimQuest(id),0);
+  c.reward({...match,battleId:'2'},true);
+  c.reward({...match,battleId:'3'},true);
+  c.draw(1);
+  assert.equal(c.claimQuest('all'),5);
+  assert.equal(c.claimQuest('all'),0);
+  assert.equal(createCollection(all,disk).tickets,START_TICKETS+6+6-1);
+});

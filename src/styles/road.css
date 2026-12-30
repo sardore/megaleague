@@ -40,6 +40,7 @@ html body .road-chest:disabled{opacity:1}
 .road-chest.ready svg{animation:nudge 1.9s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes nudge{0%,62%,100%{rotate:0deg;translate:0 0}68%{rotate:-7deg;translate:0 -3px}76%{rotate:6deg;translate:0 -4px}84%{rotate:-4deg;translate:0 -1px}}
 .road-hero,.road-boss{position:absolute;width:0;height:0;cursor:pointer;z-index:2;font-size:17.5cqw;transform-origin:0 0}
+.road-gate.open ~ .road-hero,.road-gate.open ~ .road-hero *{pointer-events:none}
 .road-boss{font-size:25cqw;z-index:1}
 .road-hero > div{position:absolute;inset:auto;animation:breathe 1.9s ease-in-out infinite;transform-origin:50% 0}
 .road-hero :is(.char-emoji,.character-sprite),.road-boss :is(.char-emoji,.character-sprite){position:absolute;left:0;bottom:-.1em;width:auto;height:1em;min-height:0;margin:0;padding:0;font-size:inherit;line-height:1;translate:-50% 0;filter:drop-shadow(0 .05em .04em #2b476b66)}
@@ -85,3 +86,24 @@ html body #setup:not([data-stage=""])[data-stage] .settings{background:none !imp
 
 @media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-scene em,.road-gate img,.road-chest.ready svg,.road-hero > div{animation:none}}
 .modalbox:has(.stage-sheet) #closeModal{position:absolute;z-index:3;right:14px;top:16px;float:none;margin:0}
+
+:is(#road,#roadBanner)[data-land=volcano]{
+  --night:#341e39;--stone-top:#b8969a;--stone-rim:#e4b69f;--stone-inlay:#815863;--stone-inner:#9b747b;--stone-l:#744656;--stone-r:#53374e;--stone-ink:#ffead3;
+  --stone-under-l:#512636;--stone-under-r:#2b1b35;--turf:#ffc269;--turf-l:#a1524b;--turf-r:#5c3347;
+  --pebble:#c87057;--pebble-top:#ffbb60;--pebble-l:#904148;--pebble-r:#582f42
+}
+#road[data-land=volcano] .forest i:first-child{height:100%;background-size:cover;background-position:center 20%}
+#road[data-land=volcano] .forest::after{background:linear-gradient(#2c122318,transparent 24%,#26142b44)}
+#road[data-land=volcano] .road-soon{top:10%}
+#road .road-soon[hidden]{display:none}
+#roadBanner[data-land=volcano]{background:#532639 url(./media/road/volcano.svg) center 20%/cover}
+:is(#road,#roadBanner)[data-land=volcano] b[style*="--k"],body.volcano-battle .dust i{background:#ffde88;box-shadow:0 0 9px #ff692a;border-radius:2px;rotate:45deg}
+.road-dive.molten{background:linear-gradient(#ffa445,#b34135,#4b263c)}
+.road-dive.molten::before,.road-dive.molten::after,body.volcano-battle .stage-scene .rays{display:none}
+body[data-screen=road] .wallet .shard{display:none}
+body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
+@media(max-width:365px){
+  .road-head{gap:5px;padding-inline:6px}
+  .road-head div{font-size:13px;padding-inline:9px}
+  body[data-screen=road] .wallet{right:5px}
+}

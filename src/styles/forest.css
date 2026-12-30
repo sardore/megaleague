@@ -15,7 +15,7 @@ html body :is(.play-main,.play-road){grid-column:1/-1;border-radius:32px;aspect-
 .play-art{position:absolute;inset:0;overflow:hidden;border-radius:23px;container-type:size}
 :is(.play-main,.play-road) .play-art{border-radius:28px}
 .play-art .mode-stage{bottom:0;width:max(100cqw,176cqh)}
-.play-main .mode-stage{left:54%}
+.play-main .mode-stage{left:50%}
 .play-art::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(#0a162a00,#0a162ab3)}
 :is(.play-main,.play-road) .play-art::after{inset:0;background:linear-gradient(18deg,#0a162acc,#0a162a00 40%)}
 .play > b{position:absolute;z-index:1;left:0;right:0;bottom:9px;font-size:15.5px;font-weight:900;line-height:1;letter-spacing:-.055em;text-align:center;text-shadow:0 1px 5px #0a162acc;white-space:nowrap;word-spacing:.1em}

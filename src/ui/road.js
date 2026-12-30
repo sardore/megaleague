@@ -6,7 +6,7 @@ import { pictogramHTML, showCardTooltip } from "./cards.js";
 import { setLeague, state_ui_deck } from "./deck.js";
 import { fillSavedDeck, go, savedTeams, setupFor, syncWallet } from "./home.js";
 import { LAYERS, firefliesHTML, schoolsHTML } from "./forest.js";
-import { LAYOUT, SIZE, chestSVG, groundSVG, islesHTML, tileSVG } from "./road-art.js";
+import { gateURL, LAYOUT, SIZE, chestSVG, groundSVG, islesHTML, tileSVG } from "./road-art.js";
 import { startStage } from "./stage-start.js";
 import { characterTileClass, characterTileInner } from "./tiles.js";
 
@@ -86,6 +86,8 @@ function paint(now) {
   }
   const boss = root.querySelector(".road-boss");
   boss.hidden = now > last();
+  const soon = root.querySelector(".road-soon");
+  if (soon) soon.hidden = now <= last();
   boss.classList.toggle("now", now === last());
   root.querySelector(".road-gate")?.classList.toggle("open", now > last());
   root.querySelector(".road-count").textContent = `${Math.min(PER, Math.max(0, now - first()))}/${PER}`;
@@ -99,7 +101,7 @@ function drift() {
 }
 /** 길에 선 이의 자리. 우두머리 차례면 그 앞에서 기다리고, 다 깼으면 다음 지역의 문이나 마지막 판에 선다 */
 const spotOf = i => { const { spots: list, wait, gate } = spots(), n = i - first(); return n === PER - 1 ? wait : n >= PER ? gate || list[PER - 1] : list[Math.max(0, n)]; };
-const look = (i, smooth) => root.scrollTo({ top: root.querySelector(".road-map").offsetHeight * spotOf(i)[1] / SIZE.h - root.clientHeight * (view ? .42 : .56), behavior: smooth ? "smooth" : "instant" });
+const look = (i, smooth) => root.scrollTo({ top: root.querySelector(".road-map").offsetHeight * spotOf(i)[1] / SIZE.h - root.clientHeight * (land() === "sea" ? .42 : .56), behavior: smooth ? "smooth" : "instant" });
 const place = i => { root.querySelector(".road-hero").style.cssText = at(spotOf(i)); };
 /** 깬 판에서 다음 판으로 뛰어간다 */
 function hop(from, to) {
@@ -120,7 +122,7 @@ function show(v) {
   for (const el of root.querySelectorAll(".road-turn")) el.setAttribute("aria-label", REGIONS[v + +el.dataset.turn]?.name || "");
   const { spots: list, chests, gate } = spots(), boss = STAGES[last()], next = REGIONS[v + 1];
   root.querySelector(".road-region").innerHTML = `<div class="road-scene" aria-hidden="true"><div class="forest">${LAYERS[land()].map(([n, by]) => `<i class="${by < 0 ? "top" : ""}" style="background-image:url(./assets/media/road/${n}.svg)"></i>`).join("")}${land() === "sea" ? schoolsHTML() : ""}${firefliesHTML()}</div></div>
-<div class="road-map">${groundSVG(land())}${islesHTML(land())}${gate ? `<button type="button" class="road-gate" aria-label="${next.name}" style="${at(gate)}"><img src="./assets/media/road/isle-spring.svg" alt="" draggable="false"></button>` : `<p class="road-soon">다음 지역 준비 중</p>`}${list.map((p, n) => `<button type="button" class="road-tile" data-i="${first() + n}" style="${at(p)};--i:${n}"></button>`).reverse().join("")}
+<div class="road-map">${groundSVG(land())}${islesHTML(land())}${gate ? `<button type="button" class="road-gate" aria-label="${next.name}" style="${at(gate)}"><img src="${gateURL(land())}" alt="" draggable="false"></button>` : `<p class="road-soon">다음 지역 준비 중</p>`}${list.map((p, n) => `<button type="button" class="road-tile" data-i="${first() + n}" style="${at(p)};--i:${n}"></button>`).reverse().join("")}
 <div class="road-boss" style="${at(list[PER - 1])}">${pictogramHTML("default", boss.foes[0])}<b class="road-flag">${boss.id}</b></div>${Object.entries(chests).map(([n, p]) => `<button type="button" class="road-chest" data-i="${first() + +n}" aria-label="뽑기권 상자" style="${at(p)}"></button>`).join("")}<div class="road-hero"></div></div>`;
 }
 /** 지금 지역을 그리고, 길에 선 이를 i 번째 판에 세운다 */
@@ -136,12 +138,12 @@ function settle(i) {
 let diving = false;
 /** 물결 한 장이 화면을 쓸고 지나가는 사이에 지역을 바꾼다. 바다로 갈 때는 차오르고 숲으로 갈 때는 빠진다 */
 async function dive(v) {
-  if (diving || v === view) return;
+  if (diving || v === view || !reachable(v)) return;
   diving = true;
   const change = () => { show(v); settle(road().at); }, down = v > view;
   if (calm()) change();
   else {
-    const water = Object.assign(document.createElement("div"), { className: "road-dive" }), [a, b] = down ? ["118%", "-118%"] : ["-118%", "118%"], move = (p, q, easing) => water.animate([{ transform: `translateY(${p})` }, { transform: `translateY(${q})` }], { duration: 520, easing, fill: "both" }).finished;
+    const water = Object.assign(document.createElement("div"), { className: v === 2 || view === 2 ? "road-dive molten" : "road-dive" }), [a, b] = down ? ["118%", "-118%"] : ["-118%", "118%"], move = (p, q, easing) => water.animate([{ transform: `translateY(${p})` }, { transform: `translateY(${q})` }], { duration: 520, easing, fill: "both" }).finished;
     root.append(water);
     await move(a, "0%", "cubic-bezier(.3,.1,.3,1)");
     change();

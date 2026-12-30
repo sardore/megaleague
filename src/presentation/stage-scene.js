@@ -134,9 +134,44 @@ function surface(target, x, y, width, height) {
 const sunAt = (w, H) => ({ x: w * .5, y: H * .64, R: Math.min(w * .1, H * .13) });
 
 /** 좀비굴의 지역과 모험의 바다는 제 그림이 있다 */
-const placeName = () => { const name = document.body.classList.contains('sea-battle') ? 'sea' : document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
+const placeName = () => { if (document.body.classList.contains("volcano-battle")) return "volcano"; const name = document.body.classList.contains('sea-battle') ? 'sea' : document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
+
+function caldera(layer, w, h, H) {
+  usePalette(BLOOD);
+  const g = layer("front", 0, 0, w, h);
+  g.fillStyle = ramp(g, 0, 0, 0, H, "#643359", "#ff8a59", "#ffd086");
+  g.fillRect(0,0,w,h);
+  g.fillStyle = "#ffdc89";
+  g.beginPath(); g.arc(.61*w,.55*H,.27*H,0,TAU); g.fill();
+  const ridge = (color, ...pts) => fill(g,color,...pts.map(([x,y])=>[w*x,H*y]));
+  ridge("#b14c4c",[0,1],[0,.48],[.16,.75],[.31,.52],[.59,.88],[.87,.38],[1,.62],[1,1]);
+  ridge("#623246",[0,1],[.3,.68],[.45,.32],[.55,.32],[.69,.69],[1,1]);
+  ridge("#ff853f",[.41,.42],[.45,.32],[.55,.32],[.61,.48],[.53,.38],[.58,.61],[.5,.39],[.45,.64],[.47,.38]);
+  g.fillStyle=ramp(g,0,H,0,h,"#ffb449","#ef5d37","#ac3343"); g.fillRect(0,H,w,h-H);
+  const depth=h-H;
+  for(let i=0;i<6;i++){
+    const y=H+i*depth/6, bottom=y+depth/6, edge=i%2?.04:.09;
+    fill(g,i%2?"#583345":"#65394a",[w*edge,y+2],[w*(1-edge),y+2],[w*(1-edge+.03),bottom],[w*(edge-.03),bottom]);
+    for(let j=0;j<4;j++){
+      const x=(.18+j*.23+(i%2)*.1)*w;
+      fill(g,"#44283b",[x,y],[x+2,y],[x+depth*.02,bottom],[x+depth*.02-3,bottom]);
+    }
+  }
+  for (const side of [0,1]) {
+    const d=side?-1:1;
+    for (let i=0;i<8;i++) {
+      const x=w*side,y=H*.78+h*i*.125,r=w*(i%2?.055:.085)*d;
+      fill(g,"#342138",[x,y-h*.13],[x+r,y],[x+r*.7,y+h*.09],[x,y+h*.17]);
+      fill(g,"#944951",[x,y-h*.13],[x+r,y],[x,y+h*.02]);
+    }
+  }
+}
 
 function paint(layer, w, h, H) {
+  if (placeName() === "volcano") {
+    for (const name of ["sky","clouds","beams","cloth","grass"]) layer(name,0,0,1,1);
+    return caldera(layer,w,h,H);
+  }
   if (placeName()) return paintPlace(placeName(), layer, w, h, H);
   usePalette(inWoods() ? WOODS : document.body.classList.contains('boss-raid-active') ? BLOOD : DUSK);
   if (P === WOODS) return clearing(layer, w, h, H);
