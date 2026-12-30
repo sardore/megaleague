@@ -324,7 +324,7 @@ export function initializeCatalogCards() {
     grade: "4.5☆",
     formGroup: "iruma",
     formItem: "각성의 꽃"
-  }), state_catalog_cards.C("dragonfish", "드래곤피시", 240, "상태이상 딜러", "심해 내성: 방어 -20. 독·감속 면역.", [state_catalog_cards.S("deepTornado", "심해의토네이도", "*", "60D.", "enemy", [{
+  }), state_catalog_cards.C("dragonfish", "드래곤피시", 250, "상태이상 딜러", "심해 내성: 방어 -20. 독·감속 면역.", [state_catalog_cards.S("deepTornado", "심해의토네이도", "*", "60D.", "enemy", [{
     type: "damage",
     amount: 60
   }], ["damage"]), state_catalog_cards.S("maul", "물어뜯기", "BB", "120D. 독2, 감속2.", "enemy", [{
@@ -354,9 +354,9 @@ export function initializeCatalogCards() {
   }], ["damage", "shield"], {
     once: true,
     runtimeKind: "openingGuard"
-  }), state_catalog_cards.S("silverSmash", "실버스매시", "******", "70D. 대상 에너지 1개당 코스트 * 1개 감소.", "enemy", [{
+  }), state_catalog_cards.S("silverSmash", "실버스매시", "******", "90D. 대상 에너지 1개당 코스트 * 1개 감소.", "enemy", [{
     type: "damage",
-    amount: 70
+    amount: 90
   }], ["damage", "dynamicCost"], {
     runtimeKind: "dynamicDefenseSmash"
   }), state_catalog_cards.S("dragonMemory", "드래곤메모리", "", "전투 1회. 아직 안 나온 후열 드래곤의 첫 번째 기술을 복사해 사용.", "copyDragon", [], ["copy"], {
