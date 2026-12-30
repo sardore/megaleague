@@ -1280,7 +1280,7 @@ export function effectApply(g, actor, target, e, skill, ctx) {
       return dealProportionalDamage(g, actor, target, e.basis, e.ratio, skill, ctx.sim);
     case "firstBurst":
       {
-        let d = dealProportionalDamage(g, actor, target, "max", 0.33, skill, ctx.sim),
+        let d = dealProportionalDamage(g, actor, target, e.basis, e.ratio, skill, ctx.sim),
           ally = g.teams[ctx.team].field.find(x => x && !x.dead && x.uid !== actor.uid);
         heal(g, actor, d / 2, actor, {
           reason: "first-burst",

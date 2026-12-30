@@ -426,10 +426,12 @@ export function actionHeuristicCore(g, t, s, a) {
     if (q?.kind === "zigzag") sc += 230;
     if (q?.kind === "hurricane") sc += q.damage - Math.max(0, q.remaining - 1) * 35;
   }
-  if (actionSkillHasEffect(a, "proportionalDamage") && tar) sc += tar.hp * 0.33 + (tar.hp * 0.33 >= tar.hp ? 100 : 0);
-  if (actionSkillHasEffect(a, "firstBurst") && tar) {
-    const d = tar.maxHp * 0.33;
-    sc += d + Math.min(d / 2, u.maxHp - u.hp) + (u.hp <= 140 && u.hp + d / 2 > 140 ? 70 : 0);
+  const burst = sk?.effects.find(e => e.type === "proportionalDamage" || e.type === "firstBurst");
+  if (burst && tar) {
+    const d = (burst.basis === "max" ? tar.maxHp : tar.hp) * burst.ratio;
+    sc += d;
+    if (burst.type === "firstBurst") sc += Math.min(d / 2, u.maxHp - u.hp) + (u.hp <= 140 && u.hp + d / 2 > 140 ? 70 : 0);
+    else if (d >= tar.hp) sc += 100;
   }
   if (actionSkillHasEffect(a, "lightCandelabra") && tar) {
     if (teamOf(g, tar) === t) sc += Math.min(120, tar.maxHp - tar.hp) * 1.25 + (a.wTier === 3 ? 20 : 0);else {

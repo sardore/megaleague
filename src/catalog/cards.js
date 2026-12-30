@@ -437,12 +437,14 @@ export function initializeCatalogCards() {
         }
       }
     }
-  }), state_catalog_cards.C("yggdrasil", "이그드라실", 210, "비례 피해·에너지 지원", "생명의 문턱: HP가 140 이하로 떨어지면 필드 전원 에너지 1개 제거 후 자신의 에너지가 WWWW로 바뀜(전투당 2회). 치유의 빛: 에너지를 1개나 3개 얻으면 아군 HP 30 회복, 회복할 아군이 없으면 적에게 30 피해.", [state_catalog_cards.S("lifeBurst", "라이프버스트", "***", "대상 현재 HP의 33% 피해.", "enemy", [{
+  }), state_catalog_cards.C("yggdrasil", "이그드라실", 210, "비례 피해·에너지 지원", "생명의 문턱: HP가 140 이하로 떨어지면 필드 전원 에너지 1개 제거 후 자신의 에너지가 WWWW로 바뀜(전투당 2회). 치유의 빛: 에너지를 1개나 3개 얻으면 아군 HP 30 회복, 회복할 아군이 없으면 적에게 30 피해.", [state_catalog_cards.S("lifeBurst", "라이프버스트", "***", "대상 현재 HP의 40% 피해.", "enemy", [{
     type: "proportionalDamage",
     basis: "current",
-    ratio: 0.33
-  }], ["damage", "proportional"]), state_catalog_cards.S("firstBurst", "퍼스트버스트", "WWWW", "대상 최대 HP의 33% 피해. 준 피해의 절반씩 자신과 아군 회복.", "enemy", [{
-    type: "firstBurst"
+    ratio: 0.4
+  }], ["damage", "proportional"]), state_catalog_cards.S("firstBurst", "퍼스트버스트", "WWWW", "대상 최대 HP의 40% 피해. 준 피해의 절반씩 자신과 아군 회복.", "enemy", [{
+    type: "firstBurst",
+    basis: "max",
+    ratio: 0.4
   }], ["damage", "heal", "proportional"])], {
     grade: "4☆",
     thresholdEnergy: true,
