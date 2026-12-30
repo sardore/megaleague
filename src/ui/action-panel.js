@@ -16,7 +16,7 @@ import { previewCustomGatherProposal } from "../features/summons.js";
 import { state_online_commands } from "../online/commands.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
-import { afterAction, playerGather, scheduleAI, startBattle } from "./action-choices.js";
+import { afterAction, discardForGather, playerGather, scheduleAI, startBattle } from "./action-choices.js";
 import { costPipsHTML, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML } from "./cards.js";
 import { state_ui_deck } from "./deck.js";
@@ -476,33 +476,5 @@ export function openCustomNaturalGather(a, t, s, u) {
     if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
     return;
   }
-  const seen = new Set(),
-    root = state_ui_battle_state.$("#modalContent");
-  root.innerHTML = `<h2>${u.name} 에너지 최대</h2><p>이번 직접 수급은 <b>${col}${amt === .5 ? "½" : ""}</b>. 기존 에너지 하나만 버릴 수 있습니다.${Math.abs(totalEnergy(u) - 3.5) < .001 ? " 현재 3½E이므로 반에너지 하나도 선택 가능합니다." : ""}</p><div id="jcDiscard" class="choice-list"></div><div class="choice-list"><button id="jcDiscardNew">새 에너지 포기</button><button id="jcGatherCancel">취소</button></div>`;
-  const box = state_ui_battle_state.$("#jcDiscard");
-  store.forEach((e, i) => {
-    if (e.a + .001 < overflow) return;
-    const key = `${e.c}:${e.a}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    const b = document.createElement("button");
-    b.textContent = `${e.c}${e.a === .5 ? "½" : ""} 하나 버리기`;
-    b.onclick = () => {
-      state_ui_battle_state.$("#modal").classList.remove("open");
-      a.replaceIndex = i;
-      delete a.replaceIndices;
-      if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
-    };
-    box.appendChild(b);
-  });
-  if (!box.children.length) box.innerHTML = '<p class="muted">에너지 하나만 버려서는 새 에너지를 보관할 수 없습니다.</p>';
-  state_ui_battle_state.$("#jcDiscardNew").onclick = () => {
-    state_ui_battle_state.$("#modal").classList.remove("open");
-    a.discardNew = true;
-    delete a.replaceIndex;
-    delete a.replaceIndices;
-    if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
-  };
-  state_ui_battle_state.$("#jcGatherCancel").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
-  state_ui_battle_state.$("#modal").classList.add("open");
+  discardForGather(a, t, s, u, store, { c: col, a: amt }, max);
 }

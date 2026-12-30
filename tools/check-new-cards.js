@@ -30,7 +30,10 @@ try{
     target.energy=[{c:'R',a:4}];
     probe.combat.applyStatus(g,target,'freeze',2,w);
     probe.combat.applyStatus(g,target,'paralyze',1,w);
-    const tooltip=probe.cardTooltipHTML(probe.card(target),target);
+    // 걸린 상태는 이름과 남은 턴만 적고, 누르면 규칙 한 줄이 뜬다
+    const page=document.createElement('div');page.innerHTML=probe.cardTooltipHTML(probe.card(target),target);document.body.append(page);
+    const rule=k=>{const term=page.querySelector(`.now-list [data-k="${k}"]`);term.click();return `${term.textContent} ${document.querySelector('.term-tip:not(.out)')?.textContent}`;};
+    const rules=[rule('para'),rule('freeze')];page.remove();
     const turns=[];
     for(let i=0;i<3;i++){
       g.turn=1; g.turnSerial++; g.preparedKey=null;
@@ -38,9 +41,9 @@ try{
       turns.push([...new Set(acts.map(a=>a.type))]);
       probe.execution.endTurn(g,'A',0,false);
     }
-    return [tooltip.includes('직접 에너지 모으기 불가'),tooltip.includes('기술 사용과 교체 불가'),turns];
+    return [...rules,turns];
   });
-  assert.deepEqual(result.slice(0,2),[true,true]);
+  assert.match(result[0],/마비1턴.*모으기 불가/);assert.match(result[1],/냉동2턴.*기술·교체 불가/);
   assert.deepEqual(result[2].slice(0,2),[[],['gather']]);
   assert.ok(result[2][2].includes('switch'));
  });

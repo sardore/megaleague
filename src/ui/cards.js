@@ -1,5 +1,6 @@
 import { liveCard } from "./live-card.js";
 import { closeCardPage, openCardPage } from "./motion.js";
+import { gemsHTML } from "./choice-window.js";
 import { SCENERY_BY_GRADE } from "../presentation/scenery.js";
 import { noteHTML, noteSwapHTML } from "./skill-notes.js";
 import { preloadCard } from "./card-canvas.js";
@@ -25,7 +26,7 @@ import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDo
 import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
 import { shieldLayerHTML } from "../features/foxious.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
-import { combatInt, costPipsHTML, effectsHTML, energyAmountText, energyHTML, storeHTML, state_ui_battle_state } from "./battle-state.js";
+import { combatInt, costPipsHTML, effectsHTML, energyAmountText, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
   state_ui_cards.cardTooltipState = {
     element: null,
@@ -51,8 +52,9 @@ export function pictogramHTML(kind = "default", cardId = "") {
   const cls = kind === "small" || kind === "portrait" ? "small" : "";
   return `<div class="char-emoji ${cls}" data-card-image="${cardId}" role="img" aria-label="${cardId || "캐릭터"} 그림">${figureHTML(cardId)}</div>`;
 }
-export function scheduledInfoHTML(u, ownerTeam = null) {
-  if (!u?.scheduledAction) return "";
+/** 예약해 둔 행동 한 줄(그림 메모 글) */
+function scheduledNote(u, ownerTeam = null) {
+  if (!u?.scheduledAction || u.scheduledAction.kind === "voltageBurst") return "";
   let a = u.scheduledAction,
     names = {
       sweet: "슈가스웜프 후속 공격",
@@ -66,12 +68,12 @@ export function scheduledInfoHTML(u, ownerTeam = null) {
     target = "";
   const effectiveShape = a.effectiveActionSpec?.effectiveTargetShape || null;
   if (effectiveShape === "enemyField") {
-    target = " · 적 필드 전체 예약";
+    target = "적 전체";
   } else if (a.targetTeam != null && Number.isInteger(a.targetSlot)) {
     let relation = ownerTeam && a.targetTeam === ownerTeam ? "아군" : "적";
-    target = ` · ${relation} ${a.targetSlot + 1}번 슬롯 예약`;
+    target = `${relation} ${a.targetSlot + 1}번 자리`;
   }
-  return `${names[a.kind] || "예약 행동"}${a.remaining ? ` · ${a.remaining}턴` : ""}${target}`;
+  return `${names[a.kind] || "예약 행동"} ? ${[a.remaining ? `${a.remaining}턴 남음` : "", target].filter(Boolean).join(" · ") || "예약됨"}`;
 }
 export function unitLocation(g, uid) {
   if (!g) return null;
@@ -95,12 +97,8 @@ export function cardTooltipHTML(c, u = null) {
   if (!c) return "";
   const liveUnit = u?.presentationOnly ? null : u;
   let location = liveUnit ? unitLocation(state_ui_battle_state.game, liveUnit.uid) : null,
-    statusRows = liveUnit ? [...Object.keys(liveUnit.statuses || {}).map(s => `<span class="tag">${escapeUIHTML(statusDescription(liveUnit, s))}</span>`), ...Object.entries(liveUnit.skillSeals || {}).map(([skillId, d]) => {
-      let skillName = c.skills.find(x => x.id === skillId)?.name || skillId;
-      return `<span class="tag">${skillName} 기술봉인 ${d}</span>`;
-    })].join("") : "",
     damageCap = liveUnit ? liveUnit.damageCap ?? liveUnit.damageLimit ?? liveUnit.hitDamageCap ?? null : null,
-    liveStats = liveUnit ? `<div class="card-info-section"><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div>${allEnergy(liveUnit) > 0 ? `<div class="tiny" style="margin-top:7px"><b>에너지:</b> ${cardHasCapability(liveUnit, "dualActor") ? `빙마 ${energyHTML(liveUnit, "beast")} · 기수 ${energyHTML(liveUnit, "rider")}` : energyHTML(liveUnit)}</div>` : ""}${statusRows ? `<div class="tiny" style="margin-top:7px"><b>상태:</b> ${statusRows}</div>` : ""}${effectsHTML(liveUnit)}${scheduledInfoHTML(liveUnit, location?.team) ? `<div class="effect-box tiny"><b>특수 상태</b><br>${scheduledInfoHTML(liveUnit, location?.team)}</div>` : ""}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP <b>${c.maxHp}</b></span><span>실드 <b>${c.shield || 0}</b></span><span>최대E <b>${c.maxEnergy}</b></span>${c.speed ? `<span>Speed <b>${c.speed > 0 ? "+" : ""}${c.speed}</b></span>` : ""}</div></div>`;
+    liveStats = liveUnit ? `<div class="card-info-section"><div class="card-info-stats"><span>HP ${combatInt(liveUnit.hp)}/${combatInt(liveUnit.maxHp)}</span><span>실드 ${combatInt(liveUnit.shield || 0)}</span>${state_ui_battle_state.CombatStatPresentationOwner.render(liveUnit)}${damageCap != null ? `<span>피해 상한 ${combatInt(damageCap)}</span>` : ""}${liveUnit.hpProtectionBarriers?.length ? `<span>HP 보호막 ${combatInt(liveUnit.hpProtectionBarriers.reduce((n, x) => n + Number(x.amount || 0), 0))}</span>` : ""}</div>${allEnergy(liveUnit) > 0 ? `<div class="now-energy">${cardHasCapability(liveUnit, "dualActor") ? `<b>빙마</b>${gemsHTML(energyStore(liveUnit, "beast"))}<b>기수</b>${gemsHTML(energyStore(liveUnit, "rider"))}` : gemsHTML(energyStore(liveUnit))}</div>` : ""}${effectsHTML(liveUnit, scheduledNote(liveUnit, location?.team))}</div>` : `<div class="card-info-section"><b>기본 수치</b><div class="card-info-stats"><span>HP <b>${c.maxHp}</b></span><span>실드 <b>${c.shield || 0}</b></span><span>최대E <b>${c.maxEnergy}</b></span>${c.speed ? `<span>Speed <b>${c.speed > 0 ? "+" : ""}${c.speed}</b></span>` : ""}</div></div>`;
   const effectiveView = state_catalog_cards.EffectiveCardPresentationOwner.resolve(c, u, {
     surface: "tooltip",
     sourceRevision: state_ui_battle_state.game?.networkRevision || 0
@@ -415,7 +413,7 @@ export function unitEffectBadgesHTML(u) {
   if (affixBadge) add(affixBadge.text, affixBadge.kind, affixBadge.title);
   if (u.hideHits > 0) add(`피해 -30 ×${u.hideHits}`, "guard", `모래숨기: 다음 공격 타격 ${u.hideHits}회 피해 -30`);
   if (u.queuedHeals?.length) add("예약 회복", "pending", `예약 회복 ${u.queuedHeals.map(x => `${combatInt(x.amount)}×${combatInt(x.remaining)}`).join(", ")}`);
-  if (u.scheduledAction && !["zigzag", "bloom"].includes(u.scheduledAction.kind)) add("예약 행동", "pending", scheduledInfoHTML(u, typeof state_ui_battle_state.game !== "undefined" && state_ui_battle_state.game ? teamOf(state_ui_battle_state.game, u) : null) || "예약 행동");
+  if (u.scheduledAction && !["zigzag", "bloom"].includes(u.scheduledAction.kind)) add("예약 행동", "pending", scheduledNote(u, typeof state_ui_battle_state.game !== "undefined" && state_ui_battle_state.game ? teamOf(state_ui_battle_state.game, u).replace(" ? ", " · ") : null) || "예약 행동");
   let visible = badges.slice(0, 4),
     hidden = badges.length - visible.length;
   if (hidden > 0) visible.push({

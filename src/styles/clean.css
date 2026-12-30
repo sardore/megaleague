@@ -137,7 +137,6 @@ html body #setup .roster h2 span{color:var(--go) !important}
 html body #modal#modal#modal .primary:not(:disabled),html body #modal#modal#modal .trade-buy:not(:disabled),html body #draw#draw#draw .again:not(:disabled),html body #collect#collect#collect .trade-buy:not(:disabled){background:var(--go) !important;color:#fff !important;text-shadow:none !important;box-shadow:0 4px 14px #3478f64d !important;border-radius:99px !important}
 
 /* 고르는 창의 안내 줄 */
-html body #modal :is(.boss-lobby-status,#manualPaymentPreview,#variableExtraPreview,#rampageExtraPreview,[id$=Preview]){background:#f6eddf !important;color:var(--ink) !important;border:0 !important;border-radius:12px !important}
 html body #modal .choice-list{gap:8px}
 /* 채팅 */
 html body .online-chat-panel{background:#fff !important;color:var(--ink) !important;border:0 !important;border-radius:22px !important;box-shadow:0 16px 44px #3f2f2538 !important}
@@ -150,7 +149,8 @@ html body .victory-window .victory-title{-webkit-text-stroke:0 !important;text-s
 html body .victory-window:not(:has(.mvp-card)) .victory-title{color:var(--ink) !important;text-shadow:none !important}
 html body .victory-window.defeat .mvp-stage{filter:saturate(.75) brightness(.86) !important}
 html body .victory-window :is(.mvp-name,.mvp-detail,.victory-sub,.victory-stats span){color:var(--ink) !important}
-html body .victory-window .mvp-label{color:#e99a0c !important}
+html body .victory-window .mvp-label{color:#a35f00 !important}
+html body .victory-window .victory-stats b{color:#6b5546 !important}
 html body .victory-window .victory-stats span{background:#f6eddf !important}
 html body .victory-window .result-metric-tabs button{background:none !important;border-radius:0 !important;color:var(--ink2) !important}
 html body .victory-window .result-metric-tabs button.active{color:var(--go) !important;box-shadow:inset 0 -3px 0 var(--go) !important}

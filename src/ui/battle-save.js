@@ -6,7 +6,8 @@ import { processPendingTraitChoice, scheduleAI } from "./action-choices.js";
 import { clearLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { startBgm } from "./deck.js";
 import { render } from "./payment.js";
-import { openChoice, state_ui_results } from "./results.js";
+import { openChoice } from "./choice-window.js";
+import { state_ui_results } from "./results.js";
 
 const KEY = "megaleague.battle", KEEP = 3 * 60 * 60 * 1000, LOGS = 240, EVENTS = 80;
 const solo = g => !!g && (g.mode === "human" || g.mode === "bossSolo") && !g.bossRaid?.online;
@@ -91,7 +92,7 @@ export function syncLeaveButton() {
 export function initializeBattleSave() {
   document.getElementById("leaveBattle").onclick = () => {
     if (modalOpen()) return;
-    openChoice("<h2>배틀을 그만둘까요?</h2>", [{ label: "계속하기", fn() {} }, { label: "그만두기", fn: leave }]);
+    openChoice({ title: "배틀을 그만둘까요?", items: [{ label: "계속하기", tone: "center", fn() {} }, { label: "그만두기", tone: "center danger", fn: leave }] });
   };
   addEventListener("pagehide", save);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") save(); });

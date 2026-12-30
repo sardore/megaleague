@@ -11,7 +11,9 @@ import { allEnergy, canPayAction, gainEnergy, status } from "../engine/energy.js
 import { card, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillDefHasEffect, skillDefHasTag, state_engine_entities } from "../engine/entities.js";
 import { dmChooseMemoryOption, dmCostLabel, dmLocalTurn } from "./dragon-memory.js";
 import { log } from "../presentation/audio.js";
-import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, costPipsHTML, state_ui_battle_state } from "../ui/battle-state.js";
+import { faceHTML, openChoice } from "../ui/choice-window.js";
+import { noteHTML } from "../ui/skill-notes.js";
 import { escapeUIHTML } from "../ui/cards.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { displaySideFor } from "../ui/setup.js";
@@ -130,23 +132,22 @@ export function openDragonMemoryMenu() {
     actor = unitAt(state_ui_battle_state.game, t, s);
   if (!actor || actor.dead || !firstSkillByTag(actor, "copy") || !dmLocalTurn(state_ui_battle_state.game, t)) return;
   const options = memoryOptions(state_ui_battle_state.game, t, actor);
-  const root = state_ui_battle_state.$("#modalContent");
-  root.innerHTML = `<h2>드래곤메모리</h2><p>후열에 있는 드래곤의 첫 번째 기술 중 하나를 선택하세요.</p><div id="dragonMemoryChoices" class="choice-list"></div>`;
-  const list = state_ui_battle_state.$("#dragonMemoryChoices");
-  if (!options.length) list.innerHTML = `<div class="effect-box tiny">복사할 수 있는 후열 드래곤이 없습니다.</div>`;
-  for (const option of options) {
-    const labels = option.costVariants.map(cost => dmCostLabel(state_ui_battle_state.game, t, actor, cost));
-    const payable = copiedSkillAllowed(actor, option.skill) && option.costVariants.some(cost => canPayAction(state_ui_battle_state.game, t, actor, cost));
-    const button = document.createElement("button");
-    button.className = "dragon-memory-choice";
-    button.disabled = !payable;
-    button.innerHTML = `<b>${escapeUIHTML(option.card.name)} · ${escapeUIHTML(option.skill.name)}</b> <span class="cost">${escapeUIHTML(labels.join(" 또는 "))}</span><br><span class="tiny">${escapeUIHTML(state_catalog_cards.EffectiveCardPresentationOwner.skill(option.unit, option.skill).description)}${payable ? "" : " · 현재 에너지로 사용 불가"}</span>`;
-    button.onclick = () => {
-      if (!button.disabled) dmChooseMemoryOption(option);
-    };
-    list.appendChild(button);
-  }
-  state_ui_battle_state.$("#modal").classList.add("open");
+  openChoice({
+    title: "드래곤메모리",
+    face: faceHTML(actor),
+    lead: options.length ? "빌려 쓸 기술" : "후열에 드래곤이 없음",
+    items: options.map(option => {
+      const allowed = copiedSkillAllowed(actor, option.skill),
+        payable = allowed && option.costVariants.some(cost => canPayAction(state_ui_battle_state.game, t, actor, cost));
+      return {
+        label: escapeUIHTML(option.skill.name),
+        face: faceHTML(option.unit),
+        note: `${option.costVariants.map(cost => costPipsHTML(dmCostLabel(state_ui_battle_state.game, t, actor, cost))).join(" 또는 ")}${payable ? "" : `<span class="why">${allowed ? "에너지 부족" : "조건이 안 맞음"}</span>`}${noteHTML(state_catalog_cards.EffectiveCardPresentationOwner.skill(option.unit, option.skill).description, { mini: true })}`,
+        off: !payable,
+        fn: () => dmChooseMemoryOption(option)
+      };
+    })
+  });
 }
 export function installAromaLayer(side, good) {
   if (!side) return;

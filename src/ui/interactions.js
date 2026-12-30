@@ -1,16 +1,17 @@
 import { TimerManager } from "../runtime/timers.js";
 import { unitAt } from "../engine/actions.js";
-import { findUnit } from "../engine/combat.js";
 import { energyStore } from "../engine/energy.js";
 import { vortexEnergySlots } from "../features/summons.js";
 import { systems } from "../runtime/systems.js";
-import { energyAmountText, state_ui_battle_state } from "./battle-state.js";
+import { resolvedSkillForAction } from "../app/controls.js";
+import { state_ui_battle_state } from "./battle-state.js";
+import { countsOf, faceHTML, gemsHTML, needLabel, openSheet, outcomesHTML, pickEnergy, totalOf } from "./choice-window.js";
+import { skillFaceHTML } from "./skill-tile.js";
 import { state_ui_deck } from "./deck.js";
 import { executeChosenPlayerAction } from "./payment.js";
 export function initializeUiInteractions() {
   VERSION = "requested-interaction-fix-r25";
   countsEqual = (left, right) => ["R", "W", "B"].every(color => Math.abs(Number(left?.[color] || 0) - Number(right?.[color] || 0)) < .001);
-  energyToken = entry => `${entry.c}${Number(entry.a) === .5 ? "½" : ""}`;
   activeChoiceTarget = null;
   systems.__interactionChoiceR25 = Object.freeze({
     openAbyssCannonChoice: openAbyssCannonChoiceR25,
@@ -65,289 +66,118 @@ export function initializeUiInteractions() {
 }
 let VERSION;
 let countsEqual;
-let energyToken;
 function openAbyssCannonChoiceR25(actions) {
   const [team, slot] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn];
   const actor = unitAt(state_ui_battle_state.game, team, slot);
   if (!actor || !actions?.length) return;
-  const part = actions[0].actor || null;
-  const store = energyStore(actor, part);
-  const picked = new Set();
-  const root = document.getElementById("modalContent");
-  root.innerHTML = `<h2>초저주포 · 에너지 선택</h2>
-      <p>지불할 에너지를 바로 고르세요. 선택한 실제 에너지 수가 곧 코스트가 됩니다.</p>
-      <div id="abyssDirectEnergy" class="energy abyss-direct-energy"></div>
-      <div id="abyssDirectPreview" class="effect-box"></div>
-      <div class="choice-list">
-        <button id="abyssDirectConfirm" class="primary">이 에너지로 사용</button>
-        <button id="abyssDirectClear">선택 해제</button>
-        <button id="abyssDirectCancel">취소</button>
-      </div>`;
-  const box = root.querySelector("#abyssDirectEnergy");
-  const preview = root.querySelector("#abyssDirectPreview");
-  const confirm = root.querySelector("#abyssDirectConfirm");
-  const selectedCounts = () => {
-    const result = {
-      R: 0,
-      W: 0,
-      B: 0
-    };
-    for (const index of picked) result[store[index].c] += Number(store[index].a || 0);
-    return result;
-  };
-  const refresh = () => {
-    const counts = selectedCounts();
-    const total = counts.R + counts.W + counts.B;
-    const matching = actions.filter(action => Math.abs(Number(action.baseCostCount || 0) - total) < .001 && countsEqual(action.paymentPlan, counts));
-    const chosen = matching[0] || null;
-    const poison = counts.R > 0 && counts.W > 0 && counts.B > 0;
-    const damage = chosen ? Math.max(0, 100 - 40 * (4 - Number(chosen.baseCostCount || 0))) : 0;
-    preview.textContent = chosen ? `선택 ${energyAmountText(total)}E · ${damage}D${poison ? " · 독 부여" : ""}` : `선택 ${energyAmountText(total)}E · 사용할 수 없는 조합입니다. 0~4E의 실제 에너지를 고르세요.`;
-    confirm.disabled = !chosen;
-    return {
-      chosen,
-      counts
-    };
-  };
-  store.forEach((entry, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `e ${entry.c} abyss-energy-chip`;
-    button.textContent = energyToken(entry);
-    button.onclick = () => {
-      picked.has(index) ? picked.delete(index) : picked.add(index);
-      button.classList.toggle("chosen", picked.has(index));
-      refresh();
-    };
-    box.appendChild(button);
+  const power = n => Math.max(0, 100 - 40 * (4 - n)), store = energyStore(actor, actions[0].actor || null);
+  pickEnergy({
+    title: "초저주포",
+    face: skillFaceHTML(resolvedSkillForAction(actor, actions[0])),
+    lead: "낼 에너지",
+    entries: store,
+    confirmId: "abyssDirectConfirm",
+    check(list) {
+      const plan = countsOf(list), total = totalOf(list);
+      const match = actions.find(action => Math.abs(Number(action.baseCostCount || 0) - total) < .001 && countsEqual(action.paymentPlan, plan));
+      return {
+        ok: !!match,
+        label: match ? total ? "사용" : "안 내고 사용" : needLabel(total, actions.map(action => Number(action.baseCostCount || 0))),
+        result: `<span class="pick-steps">${outcomesHTML([1, 2, 3, 4].map(n => [`${n}개`, `{D:${power(n)}}`, !!match && Math.floor(total + .001) === n]))}</span>${outcomesHTML([["{R}{W}{B} 모두", "{poison}", plan.R > 0 && plan.W > 0 && plan.B > 0]])}`,
+        match,
+        plan
+      };
+    },
+    onConfirm: ({ match, plan }) => executeChosenPlayerAction({
+      ...match,
+      paymentPlan: plan
+    })
   });
-  if (!store.length) box.innerHTML = `<span class="muted">보유 에너지 없음 · 0E로 사용할 수 있습니다.</span>`;
-  confirm.onclick = () => {
-    const {
-      chosen,
-      counts
-    } = refresh();
-    if (chosen) executeChosenPlayerAction({
-      ...chosen,
-      paymentPlan: {
-        ...counts
-      }
-    });
-  };
-  root.querySelector("#abyssDirectClear").onclick = () => {
-    picked.clear();
-    box.querySelectorAll(".chosen").forEach(node => node.classList.remove("chosen"));
-    refresh();
-  };
-  root.querySelector("#abyssDirectCancel").onclick = () => document.getElementById("modal").classList.remove("open");
-  refresh();
-  document.getElementById("modal").classList.add("open");
 }
+/** 색 바꾸기: 한 캐릭터의 에너지와 다른 캐릭터의 에너지를 차례로 누르면 색이 서로 바뀐다. 바뀐 것을 다시 누르면 되돌린다. */
 function openVortexEditorR25(actions, plan) {
-  const pairActions = new Map();
+  const pairKey = (a, b) => [a, b].sort().join("/"), pairActions = new Map();
   for (const action of actions || []) {
     const key = (action.vortexTargets || []).slice().sort().join("/");
     if (key && !pairActions.has(key)) pairActions.set(key, action);
   }
-  const units = [...state_ui_battle_state.game.teams.P.field, ...state_ui_battle_state.game.teams.A.field].filter(unit => unit && !unit.dead);
-  let firstUid = null;
-  let secondUid = null;
-  let slotsA = [];
-  let slotsB = [];
-  let chosenA = null;
-  let chosenB = null;
-  let swaps = [];
-  let vortexMessage = "";
-  const root = document.getElementById("modalContent");
-  root.innerHTML = `<h2>심해의 소용돌이</h2>
-      <p>캐릭터 두 명을 고르고, 왼쪽과 오른쪽에서 에너지를 하나씩 눌러 색을 교환하세요. 선택된 대상과 에너지는 테두리로 계속 표시됩니다.</p>
-      <div id="vortexTargets"></div>
-      <div id="vortexEditorBody"></div>
-      <div class="choice-list"><button id="vortexCancel">취소</button></div>`;
-  const targetBox = root.querySelector("#vortexTargets");
-  const body = root.querySelector("#vortexEditorBody");
-  const [actingTeam, actingSlot] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
-    actingUnit = unitAt(state_ui_battle_state.game, actingTeam, actingSlot);
-  const cloneSlots = unit => vortexEnergySlots(unit, actingUnit, plan);
-  const resetEnergyEditor = () => {
-    const first = findUnit(state_ui_battle_state.game, firstUid);
-    const second = findUnit(state_ui_battle_state.game, secondUid);
-    slotsA = first ? cloneSlots(first) : [];
-    slotsB = second ? cloneSlots(second) : [];
-    chosenA = null;
-    chosenB = null;
-    swaps = [];
-    vortexMessage = "";
+  const { game } = state_ui_battle_state, actingUnit = unitAt(game, ...game.order[game.turn]);
+  const units = [...game.teams.A.field, ...game.teams.P.field].filter(unit => unit && !unit.dead);
+  const slots = new Map(units.map(unit => [unit.uid, vortexEnergySlots(unit, actingUnit, plan)]));
+  const swaps = [];
+  let held = null;   // 먼저 누른 에너지
+  const root = openSheet({
+    title: "심해의 소용돌이",
+    face: skillFaceHTML(resolvedSkillForAction(actingUnit, actions[0])),
+    lead: "색을 바꿀 에너지 두 개",
+    body: '<div class="pick-energy vortex"></div>',
+    confirm: "사용",
+    confirmId: "vortexDone"
+  });
+  const box = root.querySelector(".pick-energy"), go = root.querySelector(".pick-go");
+  const swapOf = slot => swaps.find(pair => pair.includes(slot));
+  const usable = slot => {
+    if (swapOf(slot)) return true;
+    if (swaps.length && !swaps[0].some(x => x.uid === slot.uid)) return false;   // 한 번에 두 캐릭터끼리만 바꾼다
+    return !held || held.uid === slot.uid || held.c !== slot.c && pairActions.has(pairKey(held.uid, slot.uid));
   };
-  const pairMarks = () => {
-    const marksA = new Map();
-    const marksB = new Map();
-    swaps.forEach((swap, index) => {
-      marksA.set(swap.aIndex, index + 1);
-      marksB.set(swap.bIndex, index + 1);
-    });
-    return {
-      marksA,
-      marksB
-    };
+  const trade = ([a, b]) => { [a.c, b.c] = [b.c, a.c]; };
+  const tap = slot => {
+    const done = swapOf(slot);
+    if (done) {
+      trade(done);
+      swaps.splice(swaps.indexOf(done), 1);
+      held = null;
+    } else if (held && held.uid !== slot.uid) {
+      swaps.push([held, slot]);
+      trade([held, slot]);
+      held = null;
+    } else held = held === slot ? null : slot;
+    draw();
   };
-  const drawTargets = () => {
-    targetBox.innerHTML = "";
-    units.forEach(unit => {
-      const order = unit.uid === firstUid ? "1" : unit.uid === secondUid ? "2" : "";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `vortex-target-card${order ? " chosen" : ""}`;
-      button.dataset.order = order;
-      const visibleEnergy = cloneSlots(unit).reduce((total, entry) => total + Number(entry.a || 0), 0);
-      button.innerHTML = `<b>${unit.name}</b><br><span class="tiny">${energyAmountText(visibleEnergy)}E</span>`;
-      button.onclick = () => {
-        if (unit.uid === firstUid) {
-          firstUid = secondUid;
-          secondUid = null;
-        } else if (unit.uid === secondUid) {
-          secondUid = null;
-        } else if (!firstUid) {
-          firstUid = unit.uid;
-        } else if (!secondUid) {
-          secondUid = unit.uid;
-        } else {
-          firstUid = secondUid;
-          secondUid = unit.uid;
-        }
-        resetEnergyEditor();
-        drawTargets();
-        drawEditor();
-      };
-      targetBox.appendChild(button);
-    });
-  };
-  const addSwapIfReady = () => {
-    if (chosenA == null || chosenB == null) return;
-    const left = slotsA[chosenA];
-    const right = slotsB[chosenB];
-    if (!left || !right) return;
-    const reused = swaps.some(swap => swap.aIndex === chosenA || swap.bIndex === chosenB);
-    if (reused) {
-      vortexMessage = "이미 교환한 슬롯입니다. 파란 테두리 슬롯을 눌러 먼저 교환을 취소하세요.";
-      chosenA = null;
-      chosenB = null;
-      return;
-    }
-    const beforeA = left.c;
-    const beforeB = right.c;
-    if (beforeA === beforeB) {
-      vortexMessage = "같은 색끼리는 바뀌는 값이 없어 교환에 포함하지 않습니다.";
-      chosenA = null;
-      chosenB = null;
-      return;
-    }
-    left.c = beforeB;
-    right.c = beforeA;
-    swaps.push({
-      aIndex: chosenA,
-      bIndex: chosenB,
-      beforeA,
-      beforeB,
-      refs: [{
-        uid: left.uid,
-        actor: left.actor || null,
-        index: left.index
-      }, {
-        uid: right.uid,
-        actor: right.actor || null,
-        index: right.index
-      }]
-    });
-    chosenA = null;
-    chosenB = null;
-    vortexMessage = `교환 ${swaps.length}쌍이 선택되었습니다.`;
-  };
-  const undoSwapAt = index => {
-    const swap = swaps[index];
-    if (!swap) return;
-    if (slotsA[swap.aIndex]) slotsA[swap.aIndex].c = swap.beforeA;
-    if (slotsB[swap.bIndex]) slotsB[swap.bIndex].c = swap.beforeB;
-    swaps.splice(index, 1);
-    chosenA = null;
-    chosenB = null;
-    vortexMessage = swaps.length ? `교환 ${swaps.length}쌍이 남았습니다.` : "선택한 교환을 모두 취소했습니다.";
-  };
-  const drawEnergyButtons = (box, entries, side, marks) => {
+  function draw() {
     box.innerHTML = "";
-    entries.forEach((entry, index) => {
-      const chosen = side === "A" ? chosenA === index : chosenB === index;
-      const pairNumber = marks.get(index);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `e ${entry.c} vortex-energy-chip${chosen ? " chosen" : ""}${pairNumber ? " paired" : ""}`;
-      button.textContent = energyToken(entry);
-      if (pairNumber) button.dataset.pair = String(pairNumber);
-      button.onclick = () => {
-        if (pairNumber) {
-          undoSwapAt(pairNumber - 1);
-          drawEditor();
-          return;
-        }
-        if (side === "A") chosenA = chosenA === index ? null : index;else chosenB = chosenB === index ? null : index;
-        addSwapIfReady();
-        drawEditor();
-      };
-      box.appendChild(button);
-    });
-    if (!entries.length) box.innerHTML = `<span class="muted">에너지 없음</span>`;
-  };
-  function drawEditor() {
-    if (!firstUid || !secondUid) {
-      body.innerHTML = `<p class="muted">첫 번째와 두 번째 캐릭터를 선택하세요.</p>`;
-      return;
+    for (const unit of units) {
+      const row = document.createElement("div");
+      row.innerHTML = faceHTML(unit);
+      row.querySelector(".pick-face").setAttribute("aria-label", unit.name);
+      for (const slot of slots.get(unit.uid)) {
+        const b = document.createElement("button"), n = swaps.indexOf(swapOf(slot)) + 1;
+        b.type = "button";
+        b.className = `pick-gem${held === slot ? " chosen" : ""}${n ? " paired" : ""}`;
+        b.innerHTML = gemsHTML([slot]);
+        if (n) b.dataset.pair = n;
+        b.disabled = !usable(slot);
+        b.setAttribute("aria-pressed", String(held === slot || n > 0));
+        b.onclick = () => tap(slot);
+        row.append(b);
+      }
+      if (!slots.get(unit.uid).length) row.insertAdjacentHTML("beforeend", "<p>에너지 없음</p>");
+      box.append(row);
     }
-    const first = findUnit(state_ui_battle_state.game, firstUid);
-    const second = findUnit(state_ui_battle_state.game, secondUid);
-    if (!first || !second) return;
-    body.innerHTML = `<div class="vortex-pair-editor">
-          <section class="vortex-energy-side"><h3>1 · ${first.name}</h3><div id="vortexEnergyA" class="vortex-energy-list"></div></section>
-          <section class="vortex-energy-side"><h3>2 · ${second.name}</h3><div id="vortexEnergyB" class="vortex-energy-list"></div></section>
-        </div>
-        <div id="vortexPreview" class="effect-box">${vortexMessage || `색 교환 ${swaps.length}회`}</div>
-        <div class="choice-list">
-          <button id="vortexUndo"${swaps.length ? "" : " disabled"}>마지막 교환 취소</button>
-          <button id="vortexDone" class="primary">완료</button>
-        </div>`;
-    const {
-      marksA,
-      marksB
-    } = pairMarks();
-    drawEnergyButtons(body.querySelector("#vortexEnergyA"), slotsA, "A", marksA);
-    drawEnergyButtons(body.querySelector("#vortexEnergyB"), slotsB, "B", marksB);
-    body.querySelector("#vortexUndo").onclick = () => {
-      undoSwapAt(swaps.length - 1);
-      drawEditor();
-    };
-    body.querySelector("#vortexDone").onclick = () => {
-      const key = [firstUid, secondUid].sort().join("/");
-      const action = pairActions.get(key);
-      if (!action) return;
-      executeChosenPlayerAction({
-        ...action,
-        paymentPlan: {
-          ...(plan || action.paymentPlan || {
-            R: 0,
-            W: 0,
-            B: 0
-          })
-        },
-        vortexTargets: [firstUid, secondUid],
-        vortexSwaps: swaps.map(swap => swap.refs.map(ref => ({
-          ...ref
-        })))
-      });
-    };
+    go.textContent = swaps.length ? "사용" : "바꾸지 않고 사용";
   }
-  root.querySelector("#vortexCancel").onclick = () => document.getElementById("modal").classList.remove("open");
-  drawTargets();
-  drawEditor();
-  document.getElementById("modal").classList.add("open");
+  go.onclick = () => {
+    const action = swaps.length ? pairActions.get(pairKey(swaps[0][0].uid, swaps[0][1].uid)) : actions[0];
+    if (!action) return;
+    executeChosenPlayerAction({
+      ...action,
+      paymentPlan: {
+        ...(plan || action.paymentPlan || {
+          R: 0,
+          W: 0,
+          B: 0
+        })
+      },
+      vortexTargets: swaps.length ? [swaps[0][0].uid, swaps[0][1].uid] : action.vortexTargets,
+      vortexSwaps: swaps.map(pair => pair.map(({ uid, actor, index }) => ({
+        uid,
+        actor: actor || null,
+        index
+      })))
+    });
+  };
+  draw();
 }
 let activeChoiceTarget;
 let onlineLobbyScrollMemory;

@@ -1,3 +1,4 @@
+import { paintResultStage } from "../presentation/stage-scene.js";
 import { landOf } from "../app/road.js";
 import { rewardHTML, setLand, setModalLand } from "../ui/home.js";
 import { TimerManager } from "../runtime/timers.js";
@@ -1181,7 +1182,7 @@ function bossRewardHTML(q) {
   };
   const kind = raidKindOf(state_ui_battle_state.game);
   const head = q.floor ? `<div class="boss-reward-floor"><span>지하</span><b>${q.floor}</b><span>층 도달</span></div><h2 class="boss-reward-title">보상 선택</h2>` : `<h2 class="boss-reward-title">${q.title || "붉은 타임오러 처치 보상"}</h2>`;
-  return `<div class="boss-reward-shell ${kind}">${head}<p class="boss-reward-hint" data-boss-reward-status>세 보상 중 하나를 선택하세요. 강한 보상일수록 등장 확률이 낮습니다.</p><div class="boss-reward-grid">${q.options.map((r, i) => `<button type="button" class="boss-reward-card ${r.rarity}" style="--i:${i}" data-boss-reward="${i}"><span class="boss-reward-gem">${bossRewardIcon(r.id)}</span><span class="boss-reward-rarity">${labels[r.rarity] || r.rarity}</span><span class="boss-reward-name">${r.name}</span><span class="boss-reward-desc">${r.desc}</span></button>`).join("")}</div></div>`;
+  return `<div class="boss-reward-shell ${kind}">${head}<p class="boss-reward-hint" data-boss-reward-status></p><div class="boss-reward-grid">${q.options.map((r, i) => `<button type="button" class="boss-reward-card ${r.rarity}" style="--i:${i}" data-boss-reward="${i}"><span class="boss-reward-gem">${bossRewardIcon(r.id)}</span><span class="boss-reward-rarity">${labels[r.rarity] || r.rarity}</span><span class="boss-reward-name">${r.name}</span><span class="boss-reward-desc">${r.desc}</span></button>`).join("")}</div></div>`;
 }
 function bossRewardSetStatus(text) {
   const el = document.querySelector("[data-boss-reward-status]");
@@ -1196,7 +1197,7 @@ function bossClearRewardPickPending(reenable = false) {
   bossRewardPickPending = null;
   if (reenable) {
     bossRewardSetDisabled(false);
-    bossRewardSetStatus("세 보상 중 하나를 선택하세요. 강한 보상일수록 등장 확률이 낮습니다.");
+    bossRewardSetStatus("");
   }
 }
 function bossSendGuestRewardPick(q, index) {
@@ -1964,8 +1965,9 @@ export function showZombieCaveResult(g = state_ui_battle_state.game) {
   const units = [...g.teams.P.field, ...g.teams.P.bench, ...g.teams.P.graveyard].filter(Boolean);
   const dealt = Math.round(units.reduce((n, u) => n + Number(u.damageDealt || 0), 0)),
     taken = Math.round(units.reduce((n, u) => n + Number(u.damageTaken || 0), 0));
-  document.getElementById("modalContent").innerHTML = `<div class="victory-window defeat zombie-cave-result"><div class="victory-title">지하 ${cave.depth}층</div>${rewardHTML(g, false)}<div class="victory-sub">${record ? "새 최고 기록!" : `최고 기록 지하 ${best}층`}</div>${mvpResultHTML(g, "P", "P")}<div class="victory-stats"><span><b>처치</b><br>${cave.kills}</span><span><b>총 행동</b><br>${g.stats.turns}</span><span><b>가한 피해</b><br>${dealt}</span><span><b>받은 피해</b><br>${taken}</span></div><div class="choice-list" style="justify-content:center"><button id="zombieResultField">전장 보기</button><button id="zombieResultAgain" class="primary">다시 도전</button><button id="zombieResultMenu">메인 메뉴</button></div></div>`;
+  document.getElementById("modalContent").innerHTML = `<div class="victory-window defeat zombie-cave-result"><div class="victory-title">지하 ${cave.depth}층</div>${rewardHTML(g, false)}${mvpResultHTML(g, "P", "P")}<div class="victory-sub">${record ? "새 최고 기록!" : `최고 기록 지하 ${best}층`}</div><div class="victory-stats"><span><b>처치</b><br>${cave.kills}</span><span><b>총 행동</b><br>${g.stats.turns}</span><span><b>가한 피해</b><br>${dealt}</span><span><b>받은 피해</b><br>${taken}</span></div><div class="choice-list" style="justify-content:center"><button id="zombieResultField">전장 보기</button><button id="zombieResultAgain" class="primary">다시 도전</button><button id="zombieResultMenu">메인 메뉴</button></div></div>`;
   document.getElementById("modal").classList.add("open");
+  paintResultStage(document.getElementById("modalContent"));
   document.getElementById("zombieResultField").onclick = () => document.getElementById("modal").classList.remove("open");
   document.getElementById("zombieResultAgain").onclick = () => showRaidMenu("zombie");
   document.getElementById("zombieResultMenu").onclick = () => {

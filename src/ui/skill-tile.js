@@ -19,6 +19,8 @@ export const skillColor = sk => ELEMENTS[sk ? elementOf(sk) : "steel"].c[1];
 const FALLBACK = { fire: "foxStrike", water: "waterSplash", ice: "iceShot", bolt: "tackle", wind: "tailwind", leaf: "leafBlade", earth: "ram", poison: "poisonTail", holy: "holyLight", dark: "suppressedCurse", blood: "bloodSuck", candy: "sugarswamp", sonic: "shockwave", steel: "axeChop" };
 const iconHTML = (sk, element) => `<span class="skill-icon" aria-hidden="true"><svg><use href="#ic-${SKILL_ICONS.has(sk.id) ? sk.id : FALLBACK[element]}"/></svg></span>`;
 
+export const skillFaceHTML = sk => sk ? `<span class="pick-face skill" style="--el:${skillColor(sk)}">${iconHTML(sk, elementOf(sk))}</span>` : "";
+
 /* 큰 숫자. 설명에 적힌 대표 수치만 쓰고, 식으로 정해지는 기술은 비워 둔다. */
 export function skillPower(u, sk, description = sk.desc) {
   if (u && skillDefHasEffect(sk, "hyperClock")) return { kind: "dmg", text: timeHyperReason(u) ? "160" : "100" };

@@ -1,0 +1,174 @@
+/* ===== 전투 중 선택 창 (ui/choice-window.js) =====
+   아래에서 올라와 행동 판만 덮는다. 위의 캐릭터와 HP, 에너지를 보면서 고를 수 있어야 한다.
+   크림색 판 하나, 고를 것은 그보다 진한 칸, 고른 것은 파랑, 버릴 것은 빨강. */
+.modal:has(.pick){align-items:flex-end;padding:8px}
+.modal:has(.pick)::before{background:linear-gradient(#2b1f1826 30%,#2b1f18b3 85%)}
+.modal .modalbox:has(.pick){max-width:460px;padding:18px;max-height:calc(100dvh - 16px)}
+@media (min-aspect-ratio:1/1){.modal:has(.pick){align-items:center}.modal:has(.pick)::before{background:#2b1f1880}}
+/* 채팅 단추가 창 위에 떠서 고를 것을 가린다 */
+body:has(.modal.open .pick) #onlineChatBtn{visibility:hidden}
+
+.modalbox:has(.pick,.boss-reward-shell) #closeModal#closeModal{position:absolute;z-index:3;right:12px;top:14px;float:none;width:40px;min-width:0;height:40px;min-height:0;margin:0;padding:0;font-size:0;background:#f1e5d2 !important;box-shadow:none !important}
+.modalbox:has(.pick,.boss-reward-shell) #closeModal::before,.modalbox:has(.pick,.boss-reward-shell) #closeModal::after{content:"";position:absolute;left:12px;top:18.500px;width:16px;height:3px;border-radius:2px;background:#6b5546;transform:rotate(45deg)}
+.modalbox:has(.pick,.boss-reward-shell) #closeModal::after{transform:rotate(-45deg)}
+.modalbox:has(.pick.must) #closeModal{display:none}
+
+.pick{display:flex;flex-direction:column;gap:14px;color:var(--ink);word-break:keep-all}
+.pick header{display:flex;align-items:center;gap:11px;min-height:44px;padding-right:46px}
+.pick header > div{min-width:0}
+html body .pick h2{margin:0;font-size:19px;font-weight:800;line-height:1.2;letter-spacing:-.02em}
+html body .pick header p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin:4px 0 0;font-size:14px;font-weight:600;line-height:1.35;color:#6b5546 !important}
+/* 하얀 에너지와 아무 색 칸이 헷갈리지 않게 진한 바탕 위에 둔다: 하양은 꽉 찬 흰색, 아무 색은 빈 칸 */
+.pick .cost,.pick header .gems{display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 10px;border-radius:99px;background:#ecdcc3;color:#5b4538 !important}
+.pick .cost .pip,.pick .note .pip{width:13px;height:13px;margin:0;border:1.500px solid #5b4538 !important;border-radius:3px}
+.pick .cost .pip.W,.pick .note .pip.W{background:#fff}
+.pick .cost .pip:is(.WorB,.RorB){--w:#fff;width:15px;height:15px}
+.pick .cost .pip.any{border:2px solid #8f7860 !important}
+html body .pick h3{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;font-weight:700;line-height:1.3;color:#6b5546 !important}
+html body .pick p{margin:0;font-size:14px;color:#6b5546 !important}
+
+/* 누른 손가락 자리에 새 창의 단추가 놓여도 눌린 듯 밝아지지 않게 */
+html body #modal .pick button{filter:none !important}
+
+/* 얼굴과 기술 문양 */
+.pick-face{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#f1e5d2;overflow:hidden}
+.pick-face :is(.char-emoji,.character-sprite){float:none;width:40px !important;height:40px !important;min-height:0 !important;margin:0 !important;font-size:38px !important;display:grid;place-items:center}
+.pick-face.skill{background:color-mix(in srgb,var(--el) 78%,#fff)}
+.pick-face .skill-icon,.pick-face .skill-icon svg{display:block;width:34px;height:34px;fill:#1f1540}
+
+/* 보석: 전투 화면의 에너지와 같은 모양 */
+.gems{display:inline-flex;align-items:center;gap:7px;padding:0 3px;vertical-align:middle}
+.gem{--c:#e5484d;--edge:#8f1f27;display:block;flex:none;width:14px;height:14px;box-sizing:border-box;border:1.500px solid var(--edge);border-radius:3px;background:var(--c);transform:rotate(45deg)}
+.gem.W{--c:#fff;--edge:#75624f}
+.gem.B{--c:#30364a;--edge:#12151f}
+.gem.random{--edge:#5b4538;background:conic-gradient(from 45deg,#e5484d 33%,#fff 0 66%,#30364a 0)}
+.gem.half{background:linear-gradient(135deg,#0000 49%,var(--c) 50%);border-color:color-mix(in srgb,var(--edge) 45%,#0000) var(--edge) var(--edge) color-mix(in srgb,var(--edge) 45%,#0000)}
+.gem.random.half{background:conic-gradient(from 45deg,#0000 0 0deg,#30364a 0 60deg,#fff 0 120deg,#e5484d 0 180deg,#0000 0)}
+
+.pick-energy{display:flex;flex-direction:column;gap:10px}
+.pick-energy > div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pick-energy h3{flex:0 0 100%}
+html body #modal .pick-gem{position:relative;flex:none;display:grid;place-items:center;width:54px;height:54px;min-width:0;min-height:0;margin:0;padding:0;border:0 !important;border-radius:16px !important;background:#f1e5d2 !important;box-shadow:none !important;transition:background .14s,box-shadow .14s,scale .16s}
+html body #modal .pick-gem:active{scale:.94}
+.pick-gem .gems{padding:0}
+.pick-gem .gem{width:22px;height:22px;border-width:2px;border-radius:4px;transition:opacity .14s}
+html body #modal .pick-gem.chosen{background:#dfeaff !important;box-shadow:inset 0 0 0 3px var(--go) !important}
+html body #modal .pick-gem:disabled{background:#f7efe2 !important;opacity:1}
+.pick-gem:disabled .gem{opacity:.3}
+/* 버릴 것: 보석이 흐려지고 빗금이 그어진다 */
+html body #modal .drop .pick-gem.chosen{background:#fbdcda !important;box-shadow:inset 0 0 0 3px #d63c49 !important}
+.drop .pick-gem.chosen .gem{opacity:.35}
+.drop .pick-gem.chosen::after{content:"";position:absolute;left:11px;right:11px;top:25px;height:4px;border-radius:2px;background:#d63c49;transform:rotate(-45deg)}
+/* 색을 맞바꾼 짝 */
+.vortex > div{flex-wrap:nowrap !important}
+.vortex .pick-gem{flex:0 1 54px !important}
+.vortex .pick-face{margin-right:4px}
+html body #modal .pick-gem.paired{background:#dfeaff !important}
+.pick-gem.paired::after{content:attr(data-pair);position:absolute;right:-3px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--go);color:#fff;font-size:12px;font-weight:800;line-height:20px;text-align:center}
+
+/* 결과: 숫자를 가장 크게 */
+.pick-result{display:flex;flex-wrap:wrap;gap:8px}
+.pick-result:empty{display:none}
+.pick .note{display:inline-flex;flex-flow:row wrap;align-items:center;gap:4px 9px;font-size:15px}
+.pick .note .n-line{gap:4px 9px}
+.pick .n-i{width:18px;height:18px}
+.pick .n-t.big b{font-size:22px}
+.pick-out{display:inline-flex;align-items:center;flex:1 1 auto;justify-content:center;min-height:42px;padding:3px 12px;border-radius:13px;background:#f1e5d2}
+.pick-out.on{background:#dfeaff;box-shadow:inset 0 0 0 2.500px var(--go)}
+.pick-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1 0 100%}
+.pick-steps .pick-out{padding:6px 2px}
+.pick-steps .n-line{flex-direction:column;gap:1px !important}
+.pick-out .n-t.big b{font-size:18px}
+
+/* 하나 고르기 */
+.pick-list{display:flex;flex-direction:column;gap:8px}
+.pick-list.across{flex-flow:row wrap}
+html body #modal .pick-list.across .pick-row{flex:1 1 0;width:auto}
+html body #modal .pick-row{display:flex;align-items:center;gap:11px;width:100%;min-width:0;min-height:58px;margin:0;padding:7px 14px 7px 8px;border:0 !important;border-radius:17px !important;background:#f1e5d2 !important;color:var(--ink) !important;box-shadow:none !important;text-align:left;font-size:16px;transition:background .14s,box-shadow .14s,scale .16s}
+html body #modal .pick-row:active{scale:.985}
+html body #modal .pick-row:not(:has(.pick-face)){padding-left:16px}
+html body #modal .pick-row.chosen{background:#dfeaff !important;box-shadow:inset 0 0 0 3px var(--go) !important}
+html body #modal .pick-row.center{justify-content:center;padding:7px 14px;text-align:center}
+html body #modal .pick-row.danger{background:#fbe3df !important;color:#b3283a !important}
+html body #modal .pick-row:disabled{background:#f7efe2 !important;color:#8b7767 !important;opacity:1}
+.pick-row:disabled .pick-face{opacity:.5}
+.pick-row .pick-face{background:#fffaf1}
+.pick-name{display:flex;flex-direction:column;gap:3px;flex:1 1 auto;min-width:0}
+.pick-row.center .pick-name{flex:none}
+.pick-name b{font-size:16px;font-weight:800;line-height:1.2}
+.pick-name small{font-size:13px;font-weight:600;line-height:1.35;color:#6b5546}
+.pick-name small .note{display:flex;margin-top:4px;font-size:13px}
+.pick-value{flex:none;display:inline-flex;align-items:center}
+.pick-row .gem{width:17px;height:17px}
+.pick-row.center .gem{width:24px;height:24px;border-width:2px;border-radius:4px}
+.pick-row .gems{padding:4px;gap:9px}
+html body #modal .pick-row .n-t{color:var(--c)}
+html body #modal .pick-row .n-who.foe{color:#a92334}html body #modal .pick-row .n-who.me{color:#24539f}html body #modal .pick-row .n-who.ally{color:#0f6a41}
+.pick-name small .cost{background:#fffaf1}
+.pick-name .why{margin-left:7px;color:#b3283a !important}
+
+/* 회복 나누기 */
+.pick-split{display:flex;flex-direction:column;gap:8px}
+.split-ends{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.split-ends > div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 9px;padding:8px;border-radius:17px;background:#f1e5d2}
+.split-ends .pick-face{background:#fffaf1}
+.split-ends b{display:block;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.split-ends small{font-size:12px;font-weight:600;color:#6b5546}
+.split-ends strong{grid-column:1/-1;font-size:24px;font-weight:900;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums;color:#14804f}
+.split-ends > :last-child strong{color:#2566cc}
+html body #modal .pick-split input{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;padding:0;border:0;background:none !important;touch-action:pan-y}
+.pick-split input::-webkit-slider-runnable-track{height:16px;border-radius:9px;background:linear-gradient(90deg,#2fa66c var(--p),#4a87ea var(--p))}
+.pick-split input::-moz-range-track{height:16px;border-radius:9px;background:linear-gradient(90deg,#2fa66c var(--p),#4a87ea var(--p))}
+.pick-split input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-9px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 2px #3f2f2540,0 3px 10px #3f2f2559}
+.pick-split input::-moz-range-thumb{width:34px;height:34px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 2px #3f2f2540,0 3px 10px #3f2f2559}
+.eterna-discard{display:contents}
+
+/* 큰 단추 하나 */
+html body #modal#modal#modal .pick-go.pick-go{width:100%;min-height:52px;margin:2px 0 0;font-size:17px;font-weight:800;border-radius:17px !important}
+html body #modal#modal#modal .pick-go.pick-go:disabled{background:#eadcc6 !important;color:#6b5546 !important;box-shadow:none !important;opacity:1}
+
+/* ===== 전투 중 카드 설명의 '지금' 칸: HP, 에너지, 걸린 효과 ===== */
+.now-energy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin-top:10px}
+.now-energy .gem{width:16px;height:16px}
+.now-energy .gems + b{margin-left:10px}
+.now-energy b{font-size:13px;font-weight:700;color:#6b5546}
+.now-list{margin-top:10px}
+.now-list .n-fork > *{background:#f9f1e4}
+.now-list .n-fork .n-q{background:#ecdcc3;font-weight:700}
+.now-list .n-line{gap:6px 14px}
+.notes-raw .now-list.note{display:flex}
+html body .card-info-tooltip .card-info-stats .combat-stat-chip{border:0 !important;box-shadow:none !important}
+/* 코스트: 하얀 에너지는 꽉 찬 흰 칸, 아무 색은 빈 칸. 크림색 판에서도 둘이 또렷하게 갈린다 */
+.card-info-tooltip .pip,.now-list .pip{border-color:#5b4538 !important}
+.card-info-tooltip .pip.W{background:#fff}
+.card-info-tooltip .pip:is(.WorB,.RorB){--w:#fff}
+.card-info-tooltip .pip.any{border-color:#8f7860 !important}
+html body .card-info-tooltip .cost:not(.free){color:#5b4538 !important}
+/* 시계: 판은 크림색, 시계 얼굴만 어둡게 */
+html body .card-info-tooltip .time-mini-clock-wrap.time-mini-clock-wrap{border:0;border-radius:16px;background:#f9f1e4}
+html body .card-info-tooltip .time-mini-clock-wrap > div:not(.time-mini-clock){font-size:14px;line-height:1.5}
+html body .card-info-tooltip .time-mini-clock-wrap > div:not(.time-mini-clock),html body .card-info-tooltip .time-mini-clock-wrap > div:not(.time-mini-clock) *{color:var(--ink) !important;text-shadow:none !important}
+html body .card-info-tooltip .time-mini-clock-wrap .time-mini-state.time-mini-state{font-weight:800}
+html body .card-info-tooltip .time-mini-clock-wrap .time-mini-state.aligned{color:#a35f00 !important}
+html body .card-info-tooltip .time-mini-clock-wrap .time-mini-state:is(.stopped,.cancelled){color:#6b5546 !important}
+html body .card-info-tooltip .time-mini-clock:not(.red){background:radial-gradient(#3b4160,#141728) !important}
+
+/* ===== 레이드 보상 고르기: 위 선택 창의 한 줄짜리 칸과 같다 ===== */
+.boss-reward-shell{display:grid;gap:10px;color:var(--ink)}
+.boss-reward-floor{display:flex;align-items:baseline;gap:6px;font-size:15px;font-weight:700;color:#6b5546}
+.boss-reward-floor b{font-size:44px;font-weight:900;line-height:1;color:#14804f;font-variant-numeric:tabular-nums}
+html body .boss-reward-title{margin:8px 46px 6px 0;font-size:19px;font-weight:800;letter-spacing:-.02em}
+.boss-reward-hint:empty{display:none}
+html body .boss-reward-hint{margin:-6px 0 4px;font-size:14px;font-weight:600;color:#6b5546 !important}
+.boss-reward-grid{display:grid;gap:8px}
+html body #modal .boss-reward-card{--c:#6b5546;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:2px 12px;width:100%;min-height:72px;margin:0;padding:10px 14px 10px 10px;border:0 !important;border-radius:17px !important;background:#f1e5d2 !important;color:var(--ink) !important;box-shadow:none !important;text-align:left;transition:scale .16s}
+html body #modal .boss-reward-card:not(:disabled):hover{filter:none !important;transform:none}
+html body #modal .boss-reward-card:active{scale:.985}
+html body #modal .boss-reward-card:disabled{opacity:.6}
+.boss-reward-card.uncommon{--c:#14804f !important}.boss-reward-card.rare{--c:#6a45c4 !important}.boss-reward-card.legendary{--c:#a35f00 !important}
+html body #modal .boss-reward-card.legendary{background:#ffe9b8 !important}
+.boss-reward-gem{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#fffaf1;color:var(--c) !important}
+.boss-reward-icon{width:26px;height:26px;fill:currentColor;fill-opacity:.22;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.boss-reward-name{grid-column:2;grid-row:1;align-self:end;font-size:16px;font-weight:800;line-height:1.25}
+.boss-reward-desc{grid-column:2/4;grid-row:2;align-self:start;font-size:13px;font-weight:600;line-height:1.4;color:#6b5546;word-break:keep-all}
+.boss-reward-rarity{grid-column:3;grid-row:1;align-self:end;font-size:13px;font-weight:800;color:var(--c) !important}

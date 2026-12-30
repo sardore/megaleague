@@ -21,26 +21,30 @@ import { randomId, stableOnlinePlayerId } from "../online/transport.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { openCustomNaturalGather, state_ui_action_panel } from "./action-panel.js";
-import { clearLocalAutoTurnTimer, combatInt, energyAmountText, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
+import { clearLocalAutoTurnTimer, combatInt, scheduleLocalAutoTurnTimer, state_ui_battle_state } from "./battle-state.js";
 import { escapeUIHTML } from "./cards.js";
 import { startBgm, state_ui_deck } from "./deck.js";
-import { render, residualEnergyEntries } from "./payment.js";
-import { openChoice, state_ui_results } from "./results.js";
+import { deepMindChoice, render, residualEnergyEntries } from "./payment.js";
+import { closeSheet, faceHTML, gemsHTML, hpText, openChoice, pickDiscard, pickEnergy, pickSplit, resultHTML, totalOf } from "./choice-window.js";
+import { skillFaceHTML } from "./skill-tile.js";
+import { state_ui_results } from "./results.js";
 import { buildAIDeck } from "./setup.js";
 import { state_ui_targeting } from "./targeting.js";
 export function openTimeAccelerationGather(a, t, s, u) {
-  const peek = timePeekGather(u, state_ui_battle_state.game, t),
-    root = state_ui_battle_state.$("#modalContent");
-  root.innerHTML = `<h2>시간 가속 · 첫 에너지 ${peek.first}</h2><p>첫 결과를 유지하면 총 ${energyAmountText(peek.amt + .5)}E를 수급합니다. 버리면 한 번만 재추첨하며 1E만 수급합니다.</p><div class="choice-list"><button id="timeGatherKeep" class="primary">첫 결과 유지 · 총 ${energyAmountText(peek.amt + .5)}E 수급</button><button id="timeGatherReroll">재추첨 · 1E 수급</button><button id="timeGatherCancel">취소</button></div>`;
-  state_ui_battle_state.$("#timeGatherKeep").onclick = () => timeOpenGatherOverflow(a, "keep", peek);
-  state_ui_battle_state.$("#timeGatherReroll").onclick = () => timeOpenGatherOverflow(a, "reroll", peek);
-  state_ui_battle_state.$("#timeGatherCancel").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
-  state_ui_battle_state.$("#modal").classList.add("open");
+  const peek = timePeekGather(u, state_ui_battle_state.game, t);
+  openChoice({
+    title: "시간 가속",
+    face: faceHTML(u),
+    lead: "에너지 모으기",
+    items: [
+      { id: "timeGatherKeep", label: "이대로 받기", value: gemsHTML([{ c: peek.first, a: peek.amt }, { c: "random", a: .5 }]), fn: () => timeOpenGatherOverflow(a, "keep", peek) },
+      { id: "timeGatherReroll", label: "다시 뽑기", value: gemsHTML([{ c: "random", a: peek.amt }]), fn: () => timeOpenGatherOverflow(a, "reroll", peek) }
+    ]
+  });
 }
 /* 한 번에 여러 에너지를 얻는 수급(시간 가속·다중 수급)의 공용 교환 창. 초과가 없으면 곧바로 실행한다. */
 export function openGatherGainsOverflow(a, t, s, u, gains, {
   title,
-  identity,
   extra = {}
 }) {
   const game = state_ui_battle_state.game,
@@ -62,8 +66,8 @@ export function openGatherGainsOverflow(a, t, s, u, gains, {
       return;
     }
     submitted = false;
-    const state = state_ui_battle_state.$("#modalContent")?.querySelector("p");
-    if (state) state.textContent = "전투 상태가 바뀌어 이 교환을 적용할 수 없습니다. 창을 닫고 다시 시도하세요.";
+    const lead = state_ui_battle_state.$("#modalContent header p");
+    if (lead) lead.textContent = "전투 상황이 바뀜. 닫고 다시 하기";
   };
   if (overflow <= .001) {
     submit({
@@ -73,11 +77,8 @@ export function openGatherGainsOverflow(a, t, s, u, gains, {
   }
   state_features_timeora.EnergyOverflowPresentationOwner.open({
     title,
-    sourceActionIdentity: a?.actionId || a?.commandId || identity,
-    pendingTransactionIdentity: a?.transactionId || a?.commandId || null,
-    current: energyStore(u).map(e => ({
-      ...e
-    })),
+    face: faceHTML(u),
+    owned: energyStore(u),
     incoming: gains,
     max,
     onConfirm: ({
@@ -103,8 +104,7 @@ export function playerGather(a) {
   if (u && multiGatherCount(state_ui_battle_state.game, u)) {
     const peek = peekMultiGather(state_ui_battle_state.game, t, u);
     return openGatherGainsOverflow(a, t, s, u, peek.gains, {
-      title: "에너지 모으기 · 에너지 교환",
-      identity: `multiGather:${state_ui_battle_state.game?.turnSerial || 0}:${u.uid}`,
+      title: "에너지 가득 참",
       extra: {
         gatherPreviewState: peek.previewState
       }
@@ -125,91 +125,60 @@ export function playerGather(a) {
     if (executed) afterAction();
     return;
   }
-  const overflow = totalEnergy(u, actor) + amt - max,
-    root = state_ui_battle_state.$("#modalContent"),
-    seen = new Set(),
-    items = [];
-  store.forEach((e, i) => {
-    if (Number(e.a || 0) + .001 < overflow) return;
-    const key = `${e.c}:${e.a}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    items.push({
-      i,
-      e
-    });
-  });
-  root.innerHTML = `<h2>에너지 최대</h2><p>새 ${col}${amt === 0.5 ? "½" : ""}을 보관하려면 기존 에너지 <b>하나만</b> 버리세요.${Math.abs(totalEnergy(u, actor) - 3.5) < .001 ? " 현재 3½E이므로 반에너지 하나도 버릴 수 있습니다." : ""}</p><div class="choice-list energy-single-discard"></div><div class="choice-list"><button id="discardNew">새 에너지 버리기</button><button id="gatherCancel">취소</button></div>`;
-  const list = root.querySelector('.energy-single-discard');
-  for (const {
-    i,
-    e
-  } of items) {
-    const b = document.createElement('button');
-    b.textContent = `${e.c}${e.a === .5 ? '½' : ''} 하나 버리고 새 ${col}${amt === .5 ? '½' : ''} 보관`;
-    b.onclick = () => {
-      state_ui_battle_state.$("#modal").classList.remove("open");
-      a.replaceIndex = i;
-      delete a.replaceIndices;
-      delete a.discardNew;
-      if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
-    };
-    list.appendChild(b);
-  }
-  if (!items.length) list.innerHTML = `<p class="muted">에너지 하나만 버려서는 새 에너지를 보관할 수 없습니다.</p>`;
-  root.querySelector("#discardNew").onclick = () => {
+  discardForGather(a, t, s, u, store, { c: col, a: amt }, max);
+}
+/** 모은 에너지가 넘칠 때: 가진 것과 새것 중 하나를 버린다 */
+export function discardForGather(a, t, s, u, store, fresh, max) {
+  const commit = () => {
     state_ui_battle_state.$("#modal").classList.remove("open");
-    a.discardNew = true;
-    delete a.replaceIndex;
-    delete a.replaceIndices;
     if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
   };
-  root.querySelector("#gatherCancel").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
-  state_ui_battle_state.$("#modal").classList.add("open");
+  delete a.replaceIndices;
+  pickDiscard({
+    title: "에너지 가득 참",
+    face: faceHTML(u),
+    owned: store,
+    incoming: [fresh],
+    max,
+    once: true,
+    onConfirm({ discardCurrentIndices: [index] }) {
+      a.replaceIndex = index;
+      delete a.discardNew;
+      commit();
+    },
+    onDropNew() {
+      a.discardNew = true;
+      delete a.replaceIndex;
+      commit();
+    }
+  });
 }
 export function openMysticExtras(actions, plan) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
-    u = unitAt(state_ui_battle_state.game, t, s),
-    entries = residualEnergyEntries(u, actions[0]?.actor || null, plan).filter(e => e.a >= 1 - 1e-6),
-    chosen = new Set(),
-    picked = {
-      R: 0,
-      W: 0,
-      B: 0
-    };
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>미스틱버스트 2단계 — 추가 에너지</h2><p>기본 WB* 결제 후 남은 에너지 중 추가할 것을 고르세요.</p><div id="mysticExtraEnergy" class="energy mystic-extra-energy"></div><div id="mysticPreview" class="effect-box"></div><button id="mysticConfirm" class="primary">사용 확정</button>`;
-  let box = state_ui_battle_state.$("#mysticExtraEnergy"),
-    preview = state_ui_battle_state.$("#mysticPreview"),
-    renderPreview = () => {
-      preview.textContent = `추가 ${"R".repeat(picked.R)}${"W".repeat(picked.W)}${"B".repeat(picked.B) || "없음"} · 예상 ${100 + 30 * picked.R}D · 회복 ${50 * picked.W} · 무작위 상태 ${picked.B}`;
-    };
-  entries.forEach((e, i) => {
-    let b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = e.c;
-    b.onclick = () => {
-      chosen.has(i) ? chosen.delete(i) : chosen.add(i);
-      b.classList.toggle("chosen", chosen.has(i));
-      picked = {
-        R: 0,
-        W: 0,
-        B: 0
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+    u = unitAt(state_ui_battle_state.game, t, s);
+  pickEnergy({
+    title: "미스틱버스트",
+    face: skillFaceHTML(skillOf(u, actions[0].skill)),
+    lead: "더 낼 에너지",
+    empty: "더 낼 에너지가 없음",
+    entries: residualEnergyEntries(u, actions[0]?.actor || null, plan).filter(e => e.a >= 1 - 1e-6),
+    confirmId: "mysticConfirm",
+    check(list) {
+      const n = { R: 0, W: 0, B: 0 };
+      for (const e of list) n[e.c]++;
+      const match = actions.find(x => ["R", "W", "B"].every(c => x.extraColors[c] === n[c]));
+      return {
+        ok: !!match,
+        label: match ? "사용" : "이만큼은 낼 수 없음",
+        result: resultHTML(`{D:${100 + 30 * n.R}}${n.W ? ` {H:${50 * n.W}}` : ""}${n.B ? ` 무작위 상태이상 ${n.B}개` : ""}`),
+        match
       };
-      for (const j of chosen) picked[entries[j].c] += 1;
-      renderPreview();
-    };
-    box.appendChild(b);
+    },
+    onConfirm({ match }) {
+      state_ui_battle_state.$("#modal").classList.remove("open");
+      if (execute(state_ui_battle_state.game, t, s, match)) afterAction();
+    }
   });
-  renderPreview();
-  state_ui_battle_state.$("#mysticConfirm").onclick = () => {
-    let a = actions.find(x => x.extraColors.R === picked.R && x.extraColors.W === picked.W && x.extraColors.B === picked.B);
-    if (!a) return;
-    state_ui_battle_state.$("#modal").classList.remove("open");
-    let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn];
-    if (!execute(state_ui_battle_state.game, t, s, a)) return;
-    afterAction();
-  };
-  state_ui_battle_state.$("#modal").classList.add("open");
 }
 export function openTargetEnergyInteraction(actions, target) {
   const base = actions[0],
@@ -233,46 +202,28 @@ export function openTargetEnergyInteraction(actions, target) {
     interactionAmount: 0,
     interactionPlan: []
   });
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${escapeUIHTML(skill?.name || "기술")} · 에너지 ${transfer ? "강탈" : "제거"}</h2><p>${target.name}의 ${transfer ? "강탈할" : "제거할"} 에너지 아이콘을 선택하세요.</p><div class="energy interaction-energy"></div><div id="interactionPreview" class="effect-box"></div><button id="interactionConfirm">확정</button>`;
-  const box = state_ui_battle_state.$("#modalContent .interaction-energy"),
-    preview = state_ui_battle_state.$("#interactionPreview"),
-    confirm = state_ui_battle_state.$("#interactionConfirm"),
-    renderPreview = () => {
-      const selected = [...picked].map(i => entries[i]),
-        n = selected.reduce((sum, entry) => sum + Number(entry?.a || 0), 0);
-      if (transfer) preview.textContent = selected.length ? `선택 ${selected.map(e => `${e.c}${e.a === 0.5 ? "½" : ""}`).join(" + ")} · ${energyAmountText(n)} 강탈` : "강탈할 에너지 하나를 선택하세요.";else {
-        const selfDamage = Number(effect.selfDamagePerEnergy ?? effect.perEnergyDamage ?? 0) * n,
-          enemyDamage = attackNullified(target, state_ui_battle_state.game) ? 0 : Number(effect.perEnergyDamage ?? 0) * n;
-        preview.textContent = `에너지 ${energyAmountText(n)} 제거 · 자신 ${combatInt(selfDamage)} / 대상 ${combatInt(enemyDamage)} 피해`;
-      }
-      confirm.disabled = transfer && picked.size !== maxPicks;
-      return n;
-    };
-  entries.forEach((e, i) => {
-    const b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.actor === "beast" ? "빙" : e.actor === "rider" ? "기" : ""}${e.c}${e.a === 0.5 ? "½" : ""}`;
-    b.onclick = () => {
-      if (transfer && !picked.has(i) && picked.size >= maxPicks) picked.clear();
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      [...box.children].forEach((button, index) => button.classList.toggle("chosen", picked.has(index)));
-      renderPreview();
-    };
-    box.appendChild(b);
-  });
-  renderPreview();
-  confirm.onclick = () => {
-    if (transfer && picked.size !== maxPicks) return;
-    const n = renderPreview();
-    commit({
+  pickEnergy({
+    title: escapeUIHTML(skill?.name || "기술"),
+    face: faceHTML(target),
+    lead: `${target.name} 에너지 ${transfer ? "가져오기" : "없애기"}`,
+    entries: entries.map(e => ({ ...e, group: e.actor === "beast" ? "빙마" : e.actor === "rider" ? "기수" : "" })),
+    limit: maxPicks,
+    confirmId: "interactionConfirm",
+    check(list) {
+      if (transfer) return { ok: list.length === maxPicks, label: list.length === maxPicks ? "가져오기" : `${maxPicks - list.length}개 고르기` };
+      const n = totalOf(list),
+        selfDamage = Number(effect.selfDamagePerEnergy ?? effect.perEnergyDamage ?? 0) * n,
+        enemyDamage = attackNullified(target, state_ui_battle_state.game) ? 0 : Number(effect.perEnergyDamage ?? 0) * n;
+      return { ok: true, label: "사용", result: resultHTML(`[상대] {D:${combatInt(enemyDamage)}} [자신] {D:${combatInt(selfDamage)}}`) };
+    },
+    onConfirm: (_, indices, list) => commit({
       ...base,
-      interactionAmount: n,
-      interactionPlan: [...picked].map(i => ({
+      interactionAmount: totalOf(list),
+      interactionPlan: indices.map(i => ({
         ...entries[i]
       }))
-    });
-  };
-  state_ui_battle_state.$("#modal").classList.add("open");
+    })
+  });
 }
 export function playerChooseTarget(tar) {
   const feature = systems.__interactionChoiceR25;
@@ -291,15 +242,12 @@ export function processPendingTraitChoice() {
     const source = findUnit(state_ui_battle_state.game, pending.sourceUid),
       targets = (pending.targetUids || []).map(uid => findUnit(state_ui_battle_state.game, uid)).filter(u => u && !u.dead && allEnergy(u) > .001);
     if (!source || source.dead || !traitsActive(source) || !targets.length) return processPendingTraitChoice();
-    openChoice(`<h2>아비게이트 · 딥마인드</h2><p>에너지 0.5를 제거할 상대를 선택하세요.</p>`, targets.map(u => ({
-      label: `${u.name} · ${energyAmountText(allEnergy(u))}E`,
-      fn: () => {
-        removeDeepMindHalf(state_ui_battle_state.game, u, source);
-        render();
-        broadcastOnlineState();
-        if (!processPendingTraitChoice()) scheduleAI();
-      }
-    })));
+    openChoice(deepMindChoice(source, targets, u => {
+      removeDeepMindHalf(state_ui_battle_state.game, u, source);
+      render();
+      broadcastOnlineState();
+      if (!processPendingTraitChoice()) scheduleAI();
+    }));
     return true;
   }
   if (pending?.kind === "bloomHeal") {
@@ -312,7 +260,10 @@ export function processPendingTraitChoice() {
   if (!u || u.dead || !traitsActive(u)) return processPendingTraitChoice();
   if (q.kind === "yggLight") {
     let items = q.targetUids.map(uid => findUnit(state_ui_battle_state.game, uid)).filter(x => x && !x.dead).map(target => ({
-      label: `${target.name} ${q.damage ? "30 피해" : "30 회복"}`,
+      label: target.name,
+      face: faceHTML(target),
+      note: hpText(target),
+      value: resultHTML(q.damage ? "{D:30}" : "{H:30}"),
       fn: () => {
         q.damage ? nonAttackDamage(state_ui_battle_state.game, target, 30, "치유의 빛") : heal(state_ui_battle_state.game, target, 30, u, {
           reason: "ygg-light",
@@ -323,51 +274,57 @@ export function processPendingTraitChoice() {
       }
     }));
     if (!items.length) return processPendingTraitChoice();
-    openChoice(`<h2>이그드라실 · 치유의 빛</h2><p>${q.damage ? "회복할 대상이 없습니다. 피해 대상을 선택하세요." : "회복 대상을 선택하세요."}</p>`, items);
+    openChoice({
+      title: "치유의 빛",
+      face: faceHTML(u),
+      lead: q.damage ? "피해 줄 대상" : "회복할 대상",
+      items,
+      must: true
+    });
     return true;
   }
-  let store = energyStore(u),
+  const store = energyStore(u),
     max = card(u).maxEnergy || 4,
-    rejectItem = {
-      label: "이번 특성 발동 거절",
-      fn: () => {
-        log(state_ui_battle_state.game, `${u.name}: 에너지 직조 발동을 거절.`);
-        render();
-        if (!processPendingTraitChoice()) scheduleAI();
-      }
+    fresh = { c: q.col, a: q.amount },
+    text = e => `${e.c}${e.a === 0.5 ? "½" : ""}`,
+    next = () => {
+      render();
+      if (!processPendingTraitChoice()) scheduleAI();
     },
-    items = [];
-  if (totalEnergy(u) + q.amount <= max + 0.001) {
-    items.push({
-      label: `${q.col}${q.amount === 0.5 ? "½" : ""} 획득`,
-      fn: () => {
+    reject = () => {
+      log(state_ui_battle_state.game, `${u.name}: 에너지 직조 발동을 거절.`);
+      next();
+    },
+    sheet = { title: "에너지 직조", face: faceHTML(u) };
+  if (totalEnergy(u) + q.amount <= max + 0.001) openChoice({
+    ...sheet,
+    lead: q.reason,
+    items: [{
+      label: "받기",
+      value: gemsHTML([fresh]),
+      fn() {
         gainTraitEnergyNow(state_ui_battle_state.game, u, q.col, q.amount, q.reason);
-        render();
-        if (!processPendingTraitChoice()) scheduleAI();
+        next();
       }
-    });
-  } else {
-    const need = totalEnergy(u) + q.amount - max,
-      token = e => `${e.c}${e.a === 0.5 ? "½" : ""}`,
-      seen = new Set();
-    store.forEach((e, i) => {
-      if (Number(e.a || 0) + 1e-6 < need) return;
-      const key = `${e.c}:${e.a}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      items.push({
-        label: `${token(e)} 하나 버리고 ${q.col}${q.amount === 0.5 ? "½" : ""} 획득`,
-        fn: () => {
-          const ok = gainEnergy(state_ui_battle_state.game, u, q.col, q.amount, i);
-          if (ok) log(state_ui_battle_state.game, `${u.name} 특성 · 에너지 직조: ${q.reason}, ${token(e)} 하나 교체 후 ${q.col}${q.amount === 0.5 ? "½" : ""} 획득.`);
-          render();
-          if (!processPendingTraitChoice()) scheduleAI();
-        }
-      });
-    });
-  }
-  items.push(rejectItem);
-  openChoice(`<h2>플래피스 · 에너지 직조</h2><p>${q.reason}. 특성을 발동할까요?</p>`, items);
+    }, { label: "받지 않기", fn: reject }]
+  });
+  else pickDiscard({
+    ...sheet,
+    owned: store,
+    incoming: [fresh],
+    max,
+    once: true,
+    onConfirm({ discardCurrentIndices: [i] }) {
+      const old = text(store[i]);
+      closeSheet();
+      if (gainEnergy(state_ui_battle_state.game, u, q.col, q.amount, i)) log(state_ui_battle_state.game, `${u.name} 특성 · 에너지 직조: ${q.reason}, ${old} 하나 교체 후 ${text(fresh)} 획득.`);
+      next();
+    },
+    onDropNew() {
+      closeSheet();
+      reject();
+    }
+  });
   return true;
 }
 export function openBloomHealSlider(q) {
@@ -382,36 +339,23 @@ export function openBloomHealSlider(q) {
     if (!processPendingTraitChoice()) scheduleAI();
     return;
   }
-  let maxLeft = Math.max(0, pool),
-    initial = Math.max(0, Math.min(maxLeft, Math.round(maxLeft / 20) * 10));
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>피어나는생명 회복 분배</h2><p>회복 자원 ${pool}을 10단위 막대로 배분합니다.</p><div class="heal-allocation"><div class="heal-allocation-head"><span>${units[0].name}</span><span>${units[1].name}</span></div><div class="heal-allocation-track"><span id="bloomSplitLeft" class="heal-allocation-left"></span><span id="bloomSplitRight" class="heal-allocation-right"></span><span id="bloomSplitKnob" class="heal-allocation-knob"></span><input id="bloomSlider" type="range" min="0" max="${maxLeft}" step="10" value="${initial}" aria-label="피어나는생명 회복 분배"></div><div class="heal-allocation-values"><span id="bloomSplitLeftValue"></span><span id="bloomSplitRightValue"></span></div></div><button id="bloomSplitConfirm" class="primary">분배 확정</button>`;
-  let slider = state_ui_battle_state.$("#bloomSlider"),
-    left = state_ui_battle_state.$("#bloomSplitLeft"),
-    right = state_ui_battle_state.$("#bloomSplitRight"),
-    knob = state_ui_battle_state.$("#bloomSplitKnob"),
-    leftValue = state_ui_battle_state.$("#bloomSplitLeftValue"),
-    rightValue = state_ui_battle_state.$("#bloomSplitRightValue"),
-    show = () => {
-      let n = Number(slider.value),
-        pct = maxLeft ? n / maxLeft * 100 : 50;
-      left.style.width = `${pct}%`;
-      right.style.width = `${100 - pct}%`;
-      knob.style.left = `${pct}%`;
-      leftValue.textContent = `${units[0].name} +${n}`;
-      rightValue.textContent = `${units[1].name} +${pool - n}`;
-    };
-  slider.oninput = show;
-  show();
-  state_ui_battle_state.$("#bloomSplitConfirm").onclick = () => {
-    state_ui_battle_state.$("#modal").classList.remove("open");
-    applyBloomAllocation(state_ui_battle_state.game, units, pool, Number(slider.value), findUnit(state_ui_battle_state.game, q.uid), {
-      reason: "blooming-life",
-      effectId: "bloomingLife"
-    });
-    render();
-    if (!processPendingTraitChoice()) scheduleAI();
-  };
-  state_ui_battle_state.$("#modal").classList.add("open");
+  pickSplit({
+    title: "피어나는생명",
+    face: faceHTML(findUnit(state_ui_battle_state.game, q.uid) || units[0]),
+    units,
+    pool,
+    step: 10,
+    must: true,
+    onConfirm(left) {
+      closeSheet();
+      applyBloomAllocation(state_ui_battle_state.game, units, pool, left, findUnit(state_ui_battle_state.game, q.uid), {
+        reason: "blooming-life",
+        effectId: "bloomingLife"
+      });
+      render();
+      if (!processPendingTraitChoice()) scheduleAI();
+    }
+  });
 }
 export function afterAction() {
   if (state_ui_battle_state.game?.bossRaid) return commitRaidActionPresentation();

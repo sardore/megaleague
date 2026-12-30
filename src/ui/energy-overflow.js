@@ -1,5 +1,5 @@
 import { unitAt } from "../engine/actions.js";
-import { teamOf } from "../engine/combat.js";
+import { findUnit, teamOf } from "../engine/combat.js";
 import { energyStore, gainEnergy, normalizeStore, totalEnergy, triggerEnergyGainResult } from "../engine/energy.js";
 import { RNG, actionSkillHasEffect, card } from "../engine/entities.js";
 import { execute } from "../engine/execution.js";
@@ -8,6 +8,7 @@ import { state_features_timeora } from "../features/timeora.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "./battle-state.js";
+import { faceHTML } from "./choice-window.js";
 import { state_ui_deck } from "./deck.js";
 import { finalizeChosenPlayerAction } from "./payment.js";
 export function initializeUiEnergyOverflow() {
@@ -58,6 +59,10 @@ export function initializeUiEnergyOverflow() {
     },
     interceptGrant(g, u, color, amount = 1, specs = null, actor = null) {
       const max = card(u).maxEnergy || 4;
+      // 버릴 에너지를 이미 골랐으면(이터너힐) 그대로 따른다
+      if (specs?.length) return {
+        handled: false
+      };
       if (overflowRuntime && !forcedByOpponent(g, u) && totalEnergy(u, actor) + amount > max + .001) return {
         handled: true,
         value: gainEnergy(g, u, color, amount, null, actor)
@@ -243,15 +248,15 @@ function openOverflowChoice(action, selections, event, finalizeBase) {
   }));
   const best = new Set(bestKeepIds(event.pool, event.max));
   return state_features_timeora.EnergyOverflowPresentationOwner.open({
-    title: `에너지 초과 · ${event.recipientName}`,
-    instructions: "현재 에너지와 새로 받을 에너지를 함께 표시했습니다. 첫 줄에서 보관할 새 에너지를, 둘째 줄에서 버릴 현재 에너지를 선택하세요.",
-    sourceActionIdentity: action?.actionId || action?.commandId || `${state_ui_battle_state.game?.battleId || state_ui_battle_state.game?.matchId || "battle"}:${state_ui_battle_state.game?.turnSerial || 0}:energy-overflow`,
-    pendingTransactionIdentity: action?.transactionId || action?.commandId || null,
-    current,
+    title: "에너지 가득 참",
+    face: faceHTML(findUnit(state_ui_battle_state.game, event.recipientUid)),
+    owned: current,
     incoming,
     max: event.max,
-    initialKeepIncomingIndices: incoming.map((item, index) => best.has(item.id) ? index : null).filter(index => index != null),
-    initialDiscardCurrentIndices: current.map((item, index) => !best.has(item.id) ? index : null).filter(index => index != null),
+    start: {
+      owned: current.flatMap((item, index) => best.has(item.id) ? [] : [index]),
+      incoming: incoming.flatMap((item, index) => best.has(item.id) ? [] : [index])
+    },
     onConfirm: ({
       keepIncomingIndices,
       discardCurrentIndices

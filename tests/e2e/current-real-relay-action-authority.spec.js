@@ -124,9 +124,11 @@ test('switch, target/payment modal, damaging skill and Timeora overflow each com
     expect(overflowActorState.turnSerial).toBe(10);expect(overflowActorState.actorCard).toBe('timeora');
     const gather=overflowActor.page.locator(LEGAL).filter({hasText:/에너지\s*모으기/}).first();await expect(gather).toBeVisible();await gather.tap();
     await expect(overflowActor.page.locator('#timeGatherKeep')).toBeVisible();await overflowActor.page.locator('#timeGatherKeep').tap();
-    await expect(overflowActor.page.locator('#timeDiscardNew')).toBeVisible();
+    const fresh=overflowActor.page.locator('#modal .pick-energy > div').filter({hasText:'새 에너지'}).locator('button'),discard=overflowActor.page.locator('#pickConfirm');
+    await expect(fresh.first()).toBeVisible();await expect(discard).toBeDisabled();await overflowActor.page.waitForTimeout(400);
     evidence.overflowPrompt=await overflowActor.page.locator('#modalContent').innerText();
-    await overflowActor.page.locator('#timeDiscardNew').tap();
+    for(const gem of await fresh.all())await gem.tap();
+    await expect(discard).toBeEnabled();await discard.tap();
     const overflowStep=await waitCanonicalActionCommit({host:host.page,guest:guest.page,beforeHost:overflowBeforeHost,beforeGuest:overflowBeforeGuest});
     expect(overflowStep.commit.actionType).toBe('gather');expect(overflowStep.begin.action.gatherDeclineOverflow).toBe(true);
     evidence.actions.push({serial:10,kind:'overflow-gather',actor:overflowActor.name,actionId:overflowStep.commit.actionId,action:overflowStep.begin.action});

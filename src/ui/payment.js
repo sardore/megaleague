@@ -15,7 +15,7 @@ import { renderBattleBoard, grandVisualOwner } from "./setup.js";
 import { activeAbigate, isNonAttackSkill, resolvedSkillForAction } from "../app/controls.js";
 import { effectiveSkillCost, state_catalog_cards } from "../catalog/cards.js";
 import { findUnit } from "../engine/combat.js";
-import { lifeRainHealPool } from "../engine/effects.js";
+import { collectTargetEnergyEntries, lifeRainHealPool } from "../engine/effects.js";
 import { owedFor } from "../engine/neg-energy.js";
 import { allEnergy, energyStore, findPaymentPlan, reqAcceptsCounts, spendPaymentPlan, switchCost, transformedSkillReq } from "../engine/energy.js";
 import { actionSkillHasEffect, actionSkillHasTag, card, cardHasCapability, skillDefHasEffect, skillOf } from "../engine/entities.js";
@@ -28,8 +28,9 @@ import { normalizeGameNumberText } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 import { saveBattleSoon, syncLeaveButton } from "./battle-save.js";
 import { afterAction, openMysticExtras, openTargetEnergyInteraction } from "./action-choices.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "./battle-state.js";
-import { openChoice } from "./results.js";
+import { combatInt, costPipsHTML, state_ui_battle_state } from "./battle-state.js";
+import { bindSplit, countsOf, faceHTML, gemsHTML, hpText, needLabel, openChoice, openSheet, outcomesHTML, pickEnergy, pickSplit, resultHTML, splitHTML, totalOf } from "./choice-window.js";
+import { skillFaceHTML } from "./skill-tile.js";
 export function render() {
   const current = state_ui_battle_state.game;
   const previous = state_engine_actions.timeTraitGame;
@@ -122,273 +123,176 @@ export function residualDualEnergyEntries(u, baseActor, plan) {
   }
   return out;
 }
-/** 비트마스크로 에너지 부분집합을 개수 적은 순으로 훑어 처음 통과하는 것을 돌려준다(없으면 null) */
-function firstPayableSubset(store, ok) {
+/** 낼 수 있는 조합 중 개수가 가장 적은 것. 미리 골라 두고, 바꾸고 싶으면 그대로 눌러 고친다. */
+function cheapestPick(store, ok) {
   const n = store.length;
-  if (!n || n > 14) return null;
-  const masks = [];
-  for (let m = 1; m < 1 << n; m++) masks.push(m);
-  const bits = m => { let k = 0; for (; m; m &= m - 1) k++; return k; };
-  masks.sort((a, b) => bits(a) - bits(b) || a - b);
-  return masks.find(ok) ?? null;
+  if (n > 14) return [];
+  const picks = Array.from({ length: 1 << n }, (_, mask) => store.flatMap((_, i) => mask & 1 << i ? [i] : []));
+  picks.sort((a, b) => a.length - b.length);
+  return picks.find(pick => ok(pick.map(i => store[i]))) || [];
 }
-export function openManualPayment(actions, done, title = "기술 코스트 선택") {
+const skillFace = (u, a) => skillFaceHTML(resolvedSkillForAction(u, a));
+/** outcome(낸 개수, 맞는 행동들): 낸 에너지에 따라 결과가 달라지는 기술만 넘긴다 */
+export function openManualPayment(actions, done, title, { outcome } = {}) {
   if (!state_ui_battle_state.game || !Array.isArray(actions) || !actions.length) return;
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
-    a0 = actions[0],
-    actor = a0.actor || null;
+    a0 = actions[0];
   if (!u) return;
-  const store = energyStore(u, actor),
-    picked = new Set();
-  const requirements = actions.map(a => {
-    const cost = paymentCostForAction(u, a);
-    const transformed = transformedSkillReq(state_ui_battle_state.game, t, u, cost);
-    const need = Object.values(transformed.req).reduce((n, x) => n + Number(x || 0), 0);
+  const store = energyStore(u, a0.actor || null);
+  const requirements = actions.map(action => {
+    const transformed = transformedSkillReq(state_ui_battle_state.game, t, u, paymentCostForAction(u, action));
     return {
-      action: a,
-      cost,
+      action,
       transformed,
-      need
+      need: Object.values(transformed.req).reduce((n, x) => n + Number(x || 0), 0)
     };
   });
-  const uniqueLabels = [...new Set(requirements.map(x => x.transformed.tokens.join(" ") || "없음"))];
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${title}</h2><p>필요 코스트: <b>${uniqueLabels.join(" 또는 ")}</b>. 실제로 지불할 에너지를 선택하세요.</p><div class="energy manual-payment-energy"></div><div id="manualPaymentPreview" class="effect-box"></div><div class="choice-list"><button id="manualPaymentCancel">취소</button><button id="manualPaymentConfirm" class="primary" disabled>이 에너지로 지불</button></div>`;
-  const box = state_ui_battle_state.$("#modalContent .manual-payment-energy"),
-    preview = state_ui_battle_state.$("#manualPaymentPreview"),
-    confirm = state_ui_battle_state.$("#manualPaymentConfirm");
-  const counts = () => {
-    const c = {
-      R: 0,
-      W: 0,
-      B: 0
-    };
-    for (const i of picked) {
-      const e = store[i];
-      if (e) c[e.c] += Number(e.a || 0);
-    }
-    return c;
-  };
   const planMatches = (reqInfo, c) => {
-    const total = c.R + c.W + c.B;
-    if (Math.abs(total - reqInfo.need) > .001) return false;
+    if (Math.abs(c.R + c.W + c.B - reqInfo.need) > .001) return false;
     if (!reqAcceptsCounts(reqInfo.transformed.req, c, u)) return false;
     const p = reqInfo.action.paymentPlan;
-    if (p && (Math.abs(Number(p.R || 0) - c.R) > .001 || Math.abs(Number(p.W || 0) - c.W) > .001 || Math.abs(Number(p.B || 0) - c.B) > .001)) return false;
-    return true;
+    return !p || ["R", "W", "B"].every(x => Math.abs(Number(p[x] || 0) - c[x]) <= .001);
   };
-  const refresh = () => {
-    const c = counts(),
-      total = c.R + c.W + c.B;
-    const matchingInfo = requirements.filter(x => planMatches(x, c));
-    const matching = matchingInfo.map(x => x.action);
-    const targetNeeds = [...new Set(requirements.map(x => energyAmountText(x.need)))].join(" 또는 ");
-    const abyssInfo = actionSkillHasEffect(a0, "abyssCannon") ? ` · 예상 기본 피해 ${Math.max(0, 100 - 40 * (4 - (Number(a0.baseCostCount) || 0)))}D · 독 조건 ${c.R > 0 && c.W > 0 && c.B > 0 ? "충족" : "불충족"}` : "";
-    preview.textContent = `선택 ${c.R ? `R${energyAmountText(c.R)} ` : ""}${c.W ? `W${energyAmountText(c.W)} ` : ""}${c.B ? `B${energyAmountText(c.B)}` : ""} · ${matching.length ? "지불 가능" : `총 ${energyAmountText(total)}/${targetNeeds}, 코스트 조건 불충족`}${abyssInfo}`;
-    confirm.disabled = !matching.length;
+  const check = list => {
+    const plan = countsOf(list), matching = requirements.filter(x => planMatches(x, plan)).map(x => x.action);
     return {
-      c,
+      ok: matching.length > 0,
+      label: matching.length ? "사용" : needLabel(totalOf(list), requirements.map(x => x.need)),
+      result: outcome?.(plan, matching),
+      plan,
       matching
     };
   };
-  store.forEach((e, i) => {
-    const b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.c}${Number(e.a) === .5 ? "½" : ""}`;
-    b.title = `${e.c} 에너지 ${energyAmountText(e.a)}`;
-    b.onclick = () => {
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      b.classList.toggle("chosen", picked.has(i));
-      refresh();
-    };
-    box.appendChild(b);
-  });
-  // 낼 수 있는 조합 중 에너지 개수가 가장 적은 것을 미리 골라 둔다. 바꾸고 싶으면 그대로 눌러 고친다.
-  const preset = firstPayableSubset(store, mask => {
-    picked.clear();
-    store.forEach((_, i) => mask & 1 << i && picked.add(i));
-    return requirements.some(x => planMatches(x, counts()));
-  });
-  picked.clear();
-  if (preset != null) store.forEach((_, i) => { if (preset & 1 << i) { picked.add(i); box.children[i]?.classList.add("chosen"); } });
-  state_ui_battle_state.$("#manualPaymentCancel").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
-  confirm.onclick = () => {
-    const {
-      c,
-      matching
-    } = refresh();
-    if (!matching.length) return;
-    done(matching.map(a => ({
+  pickEnergy({
+    title,
+    face: skillFace(u, a0),
+    lead: [...new Set(requirements.map(x => x.transformed.tokens.join(" ")))].map(costPipsHTML).join("<span>또는</span>"),
+    entries: store,
+    start: cheapestPick(store, list => check(list).ok),
+    boxClass: "manual-payment-energy",
+    confirmId: "manualPaymentConfirm",
+    check,
+    onConfirm: ({ plan, matching }) => done(matching.map(a => ({
       ...a,
-      paymentPlan: {
-        ...c
-      }
-    })), {
-      ...c
-    });
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
+      paymentPlan: { ...plan }
+    })), { ...plan })
+  });
 }
 export function openExtraAnyEnergy(actions, plan) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
     base = actions[0],
     extraSkill = skillOf(u, base.skill),
     onlyColor = extraSkill?.extraEnergyColor || null,
+    perWhite = extraSkill?.effects?.find(x => x.type === "holyLight")?.perWhite,
     entries = residualEnergyEntries(u, base.actor || null, plan || {
       R: 0,
       W: 0,
       B: 0
-    }).filter(e => !onlyColor || e.c === onlyColor),
-    picked = new Set();
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${extraSkill?.name || "기술"} · 추가 에너지</h2><p>기본 코스트와 별도로 투입할 ${onlyColor ? `${onlyColor} ` : ""}에너지를 선택하세요.</p><div class="energy variable-extra-energy"></div><div id="variableExtraPreview" class="effect-box"></div><button id="variableExtraConfirm" class="primary">사용 확정</button>`;
-  const box = state_ui_battle_state.$("#modalContent .variable-extra-energy"),
-    preview = state_ui_battle_state.$("#variableExtraPreview"),
-    confirm = state_ui_battle_state.$("#variableExtraConfirm");
-  const selectedAmount = () => +[...picked].reduce((n, i) => n + Number(entries[i]?.a || 0), 0).toFixed(1);
-  const refresh = () => {
-    const amount = selectedAmount(),
-      match = actions.find(a => Math.abs(Number(a.extraEnergyAmount || 0) - amount) < 1e-6);
-    const perWhite = extraSkill?.effects?.find(x => x.type === "holyLight")?.perWhite;
-    preview.textContent = perWhite ? `추가 ${energyAmountText(amount)}E · 예상 피해 ${combatInt(amount * perWhite)}` : `추가 ${energyAmountText(amount)}E · 예상 회복 ${combatInt(amount * 30)}HP`;
-    confirm.disabled = !match;
-    return match;
-  };
-  entries.forEach((e, i) => {
-    const b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.c}${e.a === 0.5 ? "½" : ""}`;
-    b.onclick = () => {
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      b.classList.toggle("chosen", picked.has(i));
-      refresh();
-    };
-    box.appendChild(b);
+    }).filter(e => !onlyColor || e.c === onlyColor);
+  pickEnergy({
+    title: extraSkill?.name || "기술",
+    face: skillFace(u, base),
+    lead: `더 낼 에너지${onlyColor ? gemsHTML([{ c: onlyColor, a: 1 }]) : ""}`,
+    empty: "더 낼 에너지가 없음",
+    entries,
+    confirmId: "variableExtraConfirm",
+    check(list) {
+      const amount = +totalOf(list).toFixed(1), match = actions.find(a => Math.abs(Number(a.extraEnergyAmount || 0) - amount) < 1e-6);
+      return {
+        ok: !!match,
+        label: match ? "사용" : "이만큼은 낼 수 없음",
+        result: resultHTML(perWhite ? `{D:${combatInt(amount * perWhite)}}` : `{H:${combatInt(amount * 30)}}`),
+        match
+      };
+    },
+    onConfirm({ match }, _, list) {
+      state_ui_battle_state.$("#modal").classList.remove("open");
+      executeChosenPlayerAction({
+        ...match,
+        paymentPlan: plan ? {
+          ...plan
+        } : null,
+        extraEnergyPlan: list.map(e => ({
+          c: e.c,
+          a: e.a,
+          actor: e.actor || null
+        }))
+      });
+    }
   });
-  confirm.onclick = () => {
-    const match = refresh();
-    if (!match) return;
-    const extraEnergyPlan = [...picked].map(i => ({
-      c: entries[i].c,
-      a: entries[i].a,
-      actor: entries[i].actor || null
-    }));
-    state_ui_battle_state.$("#modal").classList.remove("open");
-    executeChosenPlayerAction({
-      ...match,
-      paymentPlan: plan ? {
-        ...plan
-      } : null,
-      extraEnergyPlan
-    });
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
 }
 export function openRampageExtraPayment(actions, plan) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
     base = actions[0],
     entries = residualDualEnergyEntries(u, base.actor || "beast", plan),
-    paidBase = "RWB".split("").reduce((n, c) => n + Number(plan?.[c] || 0), 0),
-    picked = new Set();
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>날뛰기 추가 에너지</h2><p>기본 * 코스트와 별도로 제거할 빙마·기수 에너지를 직접 선택하세요. 선택하지 않아도 사용할 수 있습니다.</p><div class="energy rampage-extra-energy"></div><div id="rampageExtraPreview" class="effect-box"></div><button id="rampageExtraConfirm" class="primary">이대로 사용</button>`;
-  let box = state_ui_battle_state.$("#modalContent .rampage-extra-energy"),
-    preview = state_ui_battle_state.$("#rampageExtraPreview"),
-    confirm = state_ui_battle_state.$("#rampageExtraConfirm"),
-    selectedAmount = () => [...picked].reduce((n, i) => n + entries[i].a, 0),
-    refresh = () => {
-      let n = +selectedAmount().toFixed(1),
-        match = actions.find(a => Math.abs((a.extra || 0) - n) < 0.001);
-      preview.textContent = `추가 제거 ${energyAmountText(n)}E · 총 제거 ${energyAmountText(paidBase + n)}E · 예상 피해 ${combatInt((paidBase + n) * 10)}D`;
-      confirm.disabled = !match;
-      return match;
-    };
-  entries.forEach((e, i) => {
-    let b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.actor === "beast" ? "빙" : "기"}${e.c}${e.a === 0.5 ? "½" : ""}`;
-    b.title = `${e.actor === "beast" ? "빙마" : "기수"} ${e.c} 에너지 ${e.a}`;
-    b.onclick = () => {
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      b.classList.toggle("chosen", picked.has(i));
-      refresh();
-    };
-    box.appendChild(b);
-  });
-  confirm.onclick = () => {
-    let match = refresh();
-    if (!match) return;
-    let extraEnergyPlan = [...picked].map(i => ({
-      actor: entries[i].actor,
-      c: entries[i].c,
-      a: entries[i].a
-    }));
-    executeChosenPlayerAction({
+    paidBase = "RWB".split("").reduce((n, c) => n + Number(plan?.[c] || 0), 0);
+  pickEnergy({
+    title: "날뛰기",
+    face: skillFace(u, base),
+    lead: "더 낼 에너지",
+    empty: "더 낼 에너지가 없음",
+    entries: entries.map(e => ({ ...e, group: e.actor === "beast" ? "빙마" : "기수" })),
+    confirmId: "rampageExtraConfirm",
+    check(list) {
+      const n = +totalOf(list).toFixed(1), match = actions.find(a => Math.abs((a.extra || 0) - n) < 0.001);
+      return {
+        ok: !!match,
+        label: match ? "사용" : "이만큼은 낼 수 없음",
+        result: resultHTML(`{D:${combatInt((paidBase + n) * 10)}}`),
+        match
+      };
+    },
+    onConfirm: ({ match }, _, list) => executeChosenPlayerAction({
       ...match,
       paymentPlan: {
         ...plan
       },
-      extraEnergyPlan
-    });
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
+      extraEnergyPlan: list.map(e => ({
+        actor: e.actor,
+        c: e.c,
+        a: e.a
+      }))
+    })
+  });
 }
 export function openSwitchPayment(a) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
-    actor = cardHasCapability(u, "dualActor") ? "beast" : null,
     need = switchCost(u),
-    store = energyStore(u, actor),
-    picked = new Set();
+    next = state_ui_battle_state.game.teams[t].bench[a.bench];
   if (!need) {
     if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
     return;
   }
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>교체 코스트 선택</h2><p>교체 Cost ${"*".repeat(need)}. 지불할 에너지를 직접 선택하세요.</p><div class="energy switch-payment-energy"></div><div id="switchPaymentPreview" class="effect-box"></div><button id="switchPaymentConfirm" class="primary" disabled>교체 확정</button>`;
-  let box = state_ui_battle_state.$("#modalContent .switch-payment-energy"),
-    preview = state_ui_battle_state.$("#switchPaymentPreview"),
-    confirm = state_ui_battle_state.$("#switchPaymentConfirm"),
-    refresh = () => {
-      let c = {
-        R: 0,
-        W: 0,
-        B: 0
-      };
-      for (const i of picked) c[store[i].c] += store[i].a;
-      let total = c.R + c.W + c.B,
-        valid = Math.abs(total - need) < 0.001 && Math.floor(c.R + 0.001) + Math.floor(c.W + 0.001) + Math.floor(c.B + 0.001) >= need;
-      preview.textContent = `선택 ${c.R ? `R${c.R} ` : ""}${c.W ? `W${c.W} ` : ""}${c.B ? `B${c.B}` : ""} · ${valid ? "지불 가능" : `${total}/${need}`}`;
-      confirm.disabled = !valid;
+  const store = energyStore(u, cardHasCapability(u, "dualActor") ? "beast" : null),
+    check = list => {
+      const plan = countsOf(list), total = totalOf(list),
+        ok = Math.abs(total - need) < 0.001 && ["R", "W", "B"].reduce((n, c) => n + Math.floor(plan[c] + 0.001), 0) >= need;
       return {
-        valid,
-        c
+        ok,
+        label: ok ? "교체" : needLabel(total, [need]),
+        plan
       };
     };
-  store.forEach((e, i) => {
-    let b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.c}${e.a === 0.5 ? "½" : ""}`;
-    b.onclick = () => {
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      b.classList.toggle("chosen", picked.has(i));
-      refresh();
-    };
-    box.appendChild(b);
+  pickEnergy({
+    title: next ? `${next.name} 내보내기` : "교체",
+    face: next ? faceHTML(next) : "",
+    lead: costPipsHTML("*".repeat(need)),
+    entries: store,
+    start: cheapestPick(store, list => check(list).ok),
+    confirmId: "switchPaymentConfirm",
+    check,
+    onConfirm({ plan }) {
+      state_ui_battle_state.$("#modal").classList.remove("open");
+      if (execute(state_ui_battle_state.game, t, s, {
+        ...a,
+        switchPaymentPlan: plan
+      })) afterAction();
+    }
   });
-  confirm.onclick = () => {
-    let r = refresh();
-    if (!r.valid) return;
-    state_ui_battle_state.$("#modal").classList.remove("open");
-    if (execute(state_ui_battle_state.game, t, s, {
-      ...a,
-      switchPaymentPlan: r.c
-    })) afterAction();
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
 }
 export function finalizeChosenPlayerAction(a) {
   const overflowIntercept = systems.__megaEnergyOverflowChoice?.interceptFinalize?.(a);
@@ -398,7 +302,7 @@ export function finalizeChosenPlayerAction(a) {
   if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
 }
 export function openLifeRainSlider(a) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     actor = unitAt(state_ui_battle_state.game, t, s),
     units = state_ui_battle_state.game.teams[t].field.filter(u => u && !u.dead),
     total = lifeRainHealPool(state_ui_battle_state.game, actor, t);
@@ -407,30 +311,16 @@ export function openLifeRainSlider(a) {
     finalizeChosenPlayerAction(a);
     return;
   }
-  let initial = Math.max(0, Math.min(total, Math.round(a.split ?? total / 2)));
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>라이프레인 회복 분배</h2><p>총 회복 자원 <b>${total}</b>을 두 필드 아군에게 분배합니다.</p><div class="heal-allocation"><div class="heal-allocation-head"><span>${units[0].name}</span><span>${units[1].name}</span></div><div class="heal-allocation-track"><span id="lifeSplitLeft" class="heal-allocation-left"></span><span id="lifeSplitRight" class="heal-allocation-right"></span><span id="lifeSplitKnob" class="heal-allocation-knob"></span><input id="lifeSplitSlider" type="range" min="0" max="${total}" step="1" value="${initial}" aria-label="라이프레인 회복 분배"></div><div class="heal-allocation-values"><span id="lifeSplitLeftValue"></span><span id="lifeSplitRightValue"></span></div></div><button id="lifeSplitConfirm" class="primary">분배 확정</button>`;
-  let slider = state_ui_battle_state.$("#lifeSplitSlider"),
-    left = state_ui_battle_state.$("#lifeSplitLeft"),
-    right = state_ui_battle_state.$("#lifeSplitRight"),
-    knob = state_ui_battle_state.$("#lifeSplitKnob"),
-    lv = state_ui_battle_state.$("#lifeSplitLeftValue"),
-    rv = state_ui_battle_state.$("#lifeSplitRightValue");
-  const show = () => {
-    let n = Number(slider.value),
-      pct = total ? 100 * n / total : 50;
-    left.style.width = `${pct}%`;
-    right.style.width = `${100 - pct}%`;
-    knob.style.left = `${pct}%`;
-    lv.textContent = `${units[0].name} +${n}`;
-    rv.textContent = `${units[1].name} +${total - n}`;
-  };
-  slider.oninput = show;
-  show();
-  state_ui_battle_state.$("#lifeSplitConfirm").onclick = () => {
-    a.split = Number(slider.value);
-    finalizeChosenPlayerAction(a);
-  };
-  state_ui_battle_state.$("#modal").classList.add("open");
+  pickSplit({
+    title: "라이프레인",
+    face: skillFace(actor, a),
+    units,
+    pool: total,
+    onConfirm(left) {
+      a.split = left;
+      finalizeChosenPlayerAction(a);
+    }
+  });
 }
 export function executeChosenPlayerAction(a) {
   if (actionSkillHasEffect(a, "lifeRain")) return openLifeRainSlider(a);
@@ -455,7 +345,8 @@ export function openLightCandelabraResolution(actions, plan) {
     let skill = card(target).skills.find(x => x.id === a.sealedSkillId);
     if (!skill) continue;
     choices.push({
-      label: `${skill.name} 봉인`,
+      label: skill.name,
+      face: skillFaceHTML(skill),
       fn: () => executeChosenPlayerAction(a)
     });
   }
@@ -463,7 +354,12 @@ export function openLightCandelabraResolution(actions, plan) {
     executeChosenPlayerAction(first);
     return;
   }
-  openChoice(`<h2>빛의촛대 · 기술봉인 판정</h2><p>W를 3개 지불했습니다. ${target.name}의 봉인할 기술을 선택하세요.</p>`, choices);
+  openChoice({
+    title: "빛의촛대",
+    face: faceHTML(target),
+    lead: `봉인할 ${target.name} 기술`,
+    items: choices
+  });
 }
 export function openHolyFlameHealChoice(actions) {
   let choices = [],
@@ -474,7 +370,9 @@ export function openHolyFlameHealChoice(actions) {
     if (!target || target.dead) continue;
     seen.add(a.healTargetUid);
     choices.push({
-      label: `${target.name} 회복`,
+      label: target.name,
+      face: faceHTML(target),
+      note: hpText(target),
       fn: () => executeChosenPlayerAction(a)
     });
   }
@@ -482,42 +380,38 @@ export function openHolyFlameHealChoice(actions) {
     executeChosenPlayerAction(actions[0]);
     return;
   }
-  openChoice(`<h2>홀리플레임 · 회복 대상</h2><p>공격 판정에 함께 적용할 아군 회복 대상을 선택하세요.</p>`, choices);
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+    actor = unitAt(state_ui_battle_state.game, t, s);
+  openChoice({
+    title: resolvedSkillForAction(actor, actions[0])?.name || "회복",
+    face: skillFace(actor, actions[0]),
+    lead: "회복할 아군",
+    items: choices
+  });
 }
 export function openHurricaneExtraChoice(actions, plan) {
-  let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
+  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
     base = actions[0],
-    entries = residualEnergyEntries(u, base.actor || null, plan).filter(e => e.c === "W"),
-    picked = new Set();
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>허리케인 다이브 · 추가 W</h2><p>기본 코스트 결제가 끝났습니다. 추가로 지불할 W를 선택하세요. 선택하지 않으면 즉시 30D입니다.</p><div class="energy hurricane-extra-energy"></div><div id="hurricaneExtraPreview" class="effect-box"></div><button id="hurricaneExtraConfirm" class="primary">이대로 사용</button>`;
-  let box = state_ui_battle_state.$("#modalContent .hurricane-extra-energy"),
-    preview = state_ui_battle_state.$("#hurricaneExtraPreview"),
-    confirm = state_ui_battle_state.$("#hurricaneExtraConfirm"),
-    refresh = () => {
-      let n = +[...picked].reduce((sum, i) => sum + entries[i].a, 0).toFixed(1),
-        match = actions.find(a => Math.abs((a.extraW || 0) - n) < 0.001);
-      preview.textContent = match ? `추가 W ${energyAmountText(n)} · ${n ? `${combatInt(n)}턴 후 ${combatInt(30 + 70 * n)}D` : "즉시 30D"}` : `추가 W ${energyAmountText(n)} · 가능한 추가 지불은 0, 1, 2입니다.`;
-      confirm.disabled = !match;
-      return match;
-    };
-  entries.forEach((e, i) => {
-    let b = document.createElement("button");
-    b.className = "e W";
-    b.textContent = `W${e.a === 0.5 ? "½" : ""}`;
-    b.onclick = () => {
-      picked.has(i) ? picked.delete(i) : picked.add(i);
-      b.classList.toggle("chosen", picked.has(i));
-      refresh();
-    };
-    box.appendChild(b);
+    steps = [...new Set(actions.map(a => Number(a.extraW || 0)))].sort((a, b) => a - b);
+  pickEnergy({
+    title: "허리케인 다이브",
+    face: skillFace(u, base),
+    lead: `더 낼 에너지${gemsHTML([{ c: "W", a: 1 }])}`,
+    empty: "더 낼 에너지가 없음",
+    entries: residualEnergyEntries(u, base.actor || null, plan).filter(e => e.c === "W"),
+    confirmId: "hurricaneExtraConfirm",
+    check(list) {
+      const n = +totalOf(list).toFixed(1), match = actions.find(a => Math.abs((a.extraW || 0) - n) < 0.001);
+      return {
+        ok: !!match,
+        label: match ? "사용" : needLabel(n, steps),
+        result: outcomesHTML(steps.map(x => [x ? `${combatInt(x)}턴 뒤` : "바로", `{D:${x ? combatInt(30 + 70 * x) : 30}}`, Math.abs(x - n) < .001])),
+        match
+      };
+    },
+    onConfirm: ({ match }) => executeChosenPlayerAction(match)
   });
-  confirm.onclick = () => {
-    let match = refresh();
-    if (match) executeChosenPlayerAction(match);
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
 }
 export function simulatedResidualStore(u, plan = null, actor = null) {
   const copy = energyStore(u, actor).map(e => ({
@@ -547,93 +441,67 @@ export function openEternaHealOptions(a) {
   let chosenUid = allies.some(u => u.uid === actor.uid) ? actor.uid : allies[0].uid;
   let discardSpecs = [];
   const target = unitAt(state_ui_battle_state.game, a.target.team, a.target.slot);
-  const poolPreview = Math.max(0, Math.round(colorAmount(target, "R") * 60 / 2));
-  const root = state_ui_battle_state.$("#modalContent");
-  root.innerHTML = `<h2>이터너힐 · 회복과 R 분배</h2><p>예상 회복 자원 ${poolPreview}. 회복 비율과 마지막 R 대상만 정하면 됩니다.</p>
-          <div class="heal-allocation"><div class="heal-allocation-head"><span>${allies[0]?.name || "아군1"}</span><span>${allies[1]?.name || allies[0]?.name || "아군2"}</span></div>
-          <div class="heal-allocation-track"><span id="eternaSplitLeft" class="heal-allocation-left"></span><span id="eternaSplitRight" class="heal-allocation-right"></span><span id="eternaSplitKnob" class="heal-allocation-knob"></span><input id="eternaSplitSlider" type="range" min="0" max="${poolPreview}" step="1" value="${Math.round(poolPreview / 2)}" aria-label="이터너힐 회복량 분배"></div>
-          <div class="heal-allocation-values"><span id="eternaSplitLeftValue"></span><span id="eternaSplitRightValue"></span></div></div>
-          <h3>마지막 R 1 대상</h3><div id="eternaRTargets" class="choice-list"></div><div id="eternaDiscardBox" class="effect-box tiny"></div>
-          <button id="eternaHealConfirm" class="primary">사용 확정</button>`;
-  const slider = state_ui_battle_state.$("#eternaSplitSlider"),
-    left = state_ui_battle_state.$("#eternaSplitLeft"),
-    right = state_ui_battle_state.$("#eternaSplitRight"),
-    knob = state_ui_battle_state.$("#eternaSplitKnob"),
-    lv = state_ui_battle_state.$("#eternaSplitLeftValue"),
-    rv = state_ui_battle_state.$("#eternaSplitRightValue");
-  const refreshSplit = () => {
-    const amount = Number(slider.value),
-      pct = poolPreview > 0 ? amount / poolPreview * 100 : 50;
-    left.style.width = `${pct}%`;
-    right.style.width = `${100 - pct}%`;
-    knob.style.left = `${pct}%`;
-    lv.textContent = `${allies[0]?.name || "아군1"} +${amount}`;
-    rv.textContent = `${allies[1]?.name || allies[0]?.name || "아군2"} +${Math.max(0, poolPreview - amount)}`;
+  const pool = Math.max(0, Math.round(colorAmount(target, "R") * 60 / 2)), pair = allies.length > 1;
+  const root = openSheet({
+    title: "이터너힐",
+    face: skillFace(actor, a),
+    lead: pair ? "회복 나누기" : "",
+    body: `${pair ? splitHTML(allies, pool) : ""}<h3>${gemsHTML([{ c: "R", a: 1 }])}받을 아군</h3><div class="pick-list across eterna-target"></div><div class="eterna-discard"></div>`,
+    confirm: "사용",
+    confirmId: "eternaHealConfirm"
+  });
+  const value = pair ? bindSplit(root, pool) : () => pool,
+    targetBox = root.querySelector(".eterna-target"),
+    discardBox = root.querySelector(".eterna-discard");
+  const option = (box, html, chosen, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `pick-row${html.startsWith("<div") ? "" : " center"}${chosen ? " chosen" : ""}`;
+    b.setAttribute("aria-pressed", String(chosen));
+    b.innerHTML = html;
+    b.onclick = () => {
+      for (const x of box.children) {
+        x.classList.toggle("chosen", x === b);
+        x.setAttribute("aria-pressed", String(x === b));
+      }
+      fn();
+    };
+    box.appendChild(b);
   };
   const refreshDiscard = () => {
     const chosen = findUnit(state_ui_battle_state.game, chosenUid);
     discardSpecs = [];
+    discardBox.innerHTML = "";
     if (!chosen) return;
-    let entries = chosen.uid === actor.uid ? simulatedResidualStore(actor, a.paymentPlan || null) : energyStore(chosen).map(e => ({
+    const entries = chosen.uid === actor.uid ? simulatedResidualStore(actor, a.paymentPlan || null) : energyStore(chosen).map(e => ({
       ...e
     }));
     const need = Math.max(0, entries.reduce((n, e) => n + e.a, 0) + 1 - (card(chosen).maxEnergy || 4));
-    const box = state_ui_battle_state.$("#eternaDiscardBox");
-    box.innerHTML = "";
-    if (need <= .001) {
-      box.textContent = "R을 바로 받을 수 있습니다.";
-      return;
-    }
+    if (need <= .001) return;
     const opts = enumerateDiscardSpecs(entries.map(e => ({
       c: e.c,
       a: e.a
     })), need);
     if (!opts.length) {
-      box.textContent = "R을 받을 공간이 없어 부여가 취소됩니다.";
+      discardBox.innerHTML = "<p>자리가 없어 받지 못함</p>";
       return;
     }
     discardSpecs = opts[0].specs;
-    box.innerHTML = `<b>에너지 최대:</b> ${discardSpecs.map(e => e.c + (e.a === .5 ? "½" : "")).join("+")}를 버리고 R을 받습니다.`;
-    opts.slice(0, 8).forEach((op, i) => {
-      const b = document.createElement("button");
-      b.textContent = `${op.specs.map(e => e.c + (e.a === .5 ? "½" : "")).join("+")} 버리기`;
-      if (i === 0) b.classList.add("selected");
-      b.onclick = () => {
-        discardSpecs = op.specs;
-        box.querySelectorAll("button").forEach(x => x.classList.remove("selected"));
-        b.classList.add("selected");
-      };
-      box.appendChild(b);
-    });
+    discardBox.innerHTML = '<h3>자리가 없음 · 버릴 에너지</h3><div class="pick-list across"></div>';
+    opts.slice(0, 8).forEach((op, i) => option(discardBox.lastElementChild, `<span class="pick-name">${gemsHTML(op.specs)}</span>`, i === 0, () => { discardSpecs = op.specs; }));
   };
-  const targetBox = state_ui_battle_state.$("#eternaRTargets");
-  allies.forEach(u => {
-    const b = document.createElement("button");
-    b.textContent = u.name;
-    if (u.uid === chosenUid) b.classList.add("selected");
-    b.onclick = () => {
-      chosenUid = u.uid;
-      targetBox.querySelectorAll("button").forEach(x => x.classList.remove("selected"));
-      b.classList.add("selected");
-      refreshDiscard();
-    };
-    targetBox.appendChild(b);
-  });
-  slider.oninput = refreshSplit;
-  refreshSplit();
+  allies.forEach(u => option(targetBox, `${faceHTML(u)}<span class="pick-name"><b>${u.name}</b></span>`, u.uid === chosenUid, () => {
+    chosenUid = u.uid;
+    refreshDiscard();
+  }));
   refreshDiscard();
-  state_ui_battle_state.$("#eternaHealConfirm").onclick = () => {
-    const amount = Number(slider.value),
-      pct = poolPreview > 0 ? amount / poolPreview * 100 : 50;
-    finalizeChosenPlayerAction({
-      ...a,
-      healSplitPct: pct,
-      healSplitAmountPreview: amount,
-      rTargetUid: chosenUid,
-      rDiscardSpecs: discardSpecs
-    });
-  };
-  state_ui_battle_state.$("#modal").classList.add("open");
+  root.querySelector(".pick-go").onclick = () => finalizeChosenPlayerAction({
+    ...a,
+    healSplitPct: pair && pool > 0 ? value() / pool * 100 : 50,
+    healSplitAmountPreview: value(),
+    rTargetUid: chosenUid,
+    rDiscardSpecs: discardSpecs
+  });
 }
 export function openAbyssCannonChoice(actions) {
   return systems.__interactionChoiceR25?.openAbyssCannonChoice?.(actions);
@@ -641,6 +509,17 @@ export function openAbyssCannonChoice(actions) {
 export function openVortexEditor(actions, plan) {
   return systems.__interactionChoiceR25?.openVortexEditor?.(actions, plan);
 }
+export const deepMindChoice = (source, targets, fn) => ({
+  title: "딥마인드",
+  face: faceHTML(source),
+  lead: "에너지 ½개를 없앨 상대",
+  items: targets.map(u => ({
+    label: u.name,
+    face: faceHTML(u),
+    value: gemsHTML(collectTargetEnergyEntries(u)),
+    fn: () => fn(u)
+  }))
+});
 export function maybeChooseDeepMind(a, next) {
   const [t] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     actor = unitAt(state_ui_battle_state.game, ...state_ui_battle_state.game.order[state_ui_battle_state.game.turn]),
@@ -649,12 +528,9 @@ export function maybeChooseDeepMind(a, next) {
   if (!abi || !isNonAttackSkill(sk) || a.deepMindTargetUid) return next(a);
   const targets = state_ui_battle_state.game.teams[other(t)].field.filter(u => u && !u.dead && allEnergy(u) > .001);
   if (!targets.length) return next(a);
-  openChoice(`<h2>아비게이트 · 딥마인드</h2><p>HP 10 회복 후 에너지 0.5를 제거할 상대를 선택하세요.</p>`, targets.map(u => ({
-    label: `${u.name} · 에너지 ${energyAmountText(allEnergy(u))}`,
-    fn: () => next({
-      ...a,
-      deepMindTargetUid: u.uid
-    })
+  openChoice(deepMindChoice(abi, targets, u => next({
+    ...a,
+    deepMindTargetUid: u.uid
   })));
 }
 export function dispatchPlayerSkill(actions) {
@@ -667,7 +543,7 @@ export function dispatchPlayerSkill(actions) {
       const key = `${a.costOverride || paymentCostForAction(actor, a)}:${a.target?.team}:${a.target?.slot}`;
       if (!variants.some(x => `${x.costOverride || paymentCostForAction(actor, x)}:${x.target?.team}:${x.target?.slot}` === key)) variants.push(a);
     }
-    return openManualPayment(variants, matching => executeChosenPlayerAction(matching[0]), "샤이닝윈드 코스트");
+    return openManualPayment(variants, matching => executeChosenPlayerAction(matching[0]), "샤이닝윈드");
   }
   if (actionSkillHasEffect(firstAction, "genociderDisplosion")) return openGenociderDisplosion(actions);
   if (actionSkillHasTag(firstAction, "copy")) {
@@ -690,7 +566,7 @@ export function dispatchPlayerSkill(actions) {
         },
         actionId: chosen.actionId || state_features_dragon_memory.dmPendingFlow.actionId
       });
-    }, `드래곤메모리 · ${copiedName} 코스트`);
+    }, copiedName);
   }
   if (actionSkillHasEffect(firstAction, "foxStrike")) return openFoxStrikeChoice(actions);
   let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
@@ -721,7 +597,7 @@ export function dispatchPlayerSkill(actions) {
   }
   let needsColorChoice = transformed.req.any > 0 || transformed.req.wb > 0 || transformed.req.rb > 0;
   if (needsColorChoice) {
-    openManualPayment(actions, continueWith, `${card(u).skills.find(x => x.id === a.skill)?.name || "기술"} 코스트`);
+    openManualPayment(actions, continueWith, card(u).skills.find(x => x.id === a.skill)?.name || "기술");
     return;
   }
   let autoPlan = findPaymentPlan(state_ui_battle_state.game, t, u, paymentCostForAction(u, a), a.actor || null);

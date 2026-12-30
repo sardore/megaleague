@@ -23,17 +23,19 @@ export const state_ui_battle_state = {
 import { state_engine_actions } from "../engine/actions.js";
 import { attackStatOf, combatStats, eclipseBlocks, traitsActive } from "../engine/combat.js";
 import { energyStore } from "../engine/energy.js";
-import { card, cardCapability, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillIdByEffect } from "../engine/entities.js";
+import { card, cardHasCapability, firstSkillByEffect, firstSkillByTag, skillIdByEffect } from "../engine/entities.js";
+import { fillFreezeActive, statusDescription } from "../engine/status-rules.js";
 import { foxSingleCost } from "../features/foxious.js";
 import { reactiveEnergyAmount, reactiveEnergyRule } from "../features/genocider.js";
 import { fragmentDefense } from "../features/summons.js";
-import { timeClockAlignmentsCancel, timeClockStopReason, timeIsAligned, timeNormDeg, timeSetInputLock, state_features_timeora } from "../features/timeora.js";
+import { timeSetInputLock, state_features_timeora } from "../features/timeora.js";
 import { showEnd } from "../online/connection.js";
 import { systems } from "../runtime/systems.js";
 import { processPendingTraitChoice, scheduleAI } from "./action-choices.js";
 import { state_ui_action_panel } from "./action-panel.js";
 import { escapeUIHTML } from "./cards.js";
 import { render } from "./payment.js";
+import { draw } from "./skill-notes.js";
 export function initializeUiBattleState() {
   state_ui_battle_state.$ = s => document.querySelector(s);
   state_ui_battle_state.$$ = s => [...document.querySelectorAll(s)];
@@ -186,46 +188,45 @@ export function visibleDefense(u) {
 export function appliedTraitDefense(u) {
   return combatInt(combatStats(state_ui_battle_state.game, u).traitDefense);
 }
-export function effectsHTML(u) {
-  let e = [];
-  if (u.graveUpConsumed) e.push('그레이브업: 발동 후 제거됨');
-  const graveBarrier = (u.hpProtectionBarriers || []).find(x => x.healOnDecay === 'graveUp' && x.amount > 0);
-  if (graveBarrier) e.push(`그레이브업 회복: 자기 차례 시작 보호막 -${combatInt(graveBarrier.decayPerTurn)}, 줄어든 만큼 HP 회복 · 보호막 ${combatInt(graveBarrier.amount)}`);
-  if (u.speedDelayTurns > 0) e.push(`Speed ${card(u).speed}: 출전 지연 ${u.speedDelayTurns}턴`);
-  if (u.hideHits) e.push(`모래숨기: 다음 공격 타격 ${u.hideHits}회 -30`);
-  if (u.queuedHeals?.length) e.push(`예약 회복: ${u.queuedHeals.map(x => `${combatInt(x.amount)}×${combatInt(x.remaining)}`).join(", ")}`);
-  for (const [sid, d] of Object.entries(u.skillSeals || {})) e.push(`${card(u).skills.find(x => x.id === sid)?.name || sid} 기술봉인 ${d}턴`);
-  if (u.fireWingUntil != null) e.push("화염날개: 다음 자기 차례 전까지 공격 피해 무효");
-  if (u.fullInvulnerableUntilOwnTurn) e.push("무적: 다음 자기 차례 시작 전까지 모든 피해 무효");
-  if (u.scheduledAction?.kind === "bloom") e.push("피어나는생명: 대기 중 CC 무효");
-  if (u.queuedSkillCostReduction) e.push(`다음 자기 차례 기술 코스트 -${u.queuedSkillCostReduction}`);
-  if (u.turnSkillCostReduction) e.push(`이번 자기 차례 기술 코스트 -${u.turnSkillCostReduction}`);
-  if (cardHasCapability(u, "eclipse") && eclipseBlocks(u)) e.push("이클립스: 공격기술 피해 무효");
-  let base = e.length ? `<div class="effect-box tiny"><b>효과</b><br>${e.join("<br>")}</div>` : "";
-  const jcExtra = [];
+/** 카드 설명 맨 위: 지금 걸린 것들. 기술 설명과 같은 그림 메모로 그린다(왼쪽은 이름, 오른쪽은 내용). */
+export function effectsHTML(u, scheduled = "") {
+  const g = state_engine_actions.timeTraitGame || state_ui_battle_state.game || null, rows = [], statuses = [];
+  const KEY = { paralyze: "para", freeze: "freeze", slow: "slow", poison: "poison", burn: "burn", traitSeal: "tseal", skillSeal: "sseal", healSeal: "hseal" };
+  for (const [id, turns] of Object.entries(u.statuses || {})) {
+    if (fillFreezeActive(u, id)) rows.push("{freeze} ? 에너지를 다 채울 때까지");
+    else if (KEY[id]) statuses.push(`{${KEY[id]}:${combatInt(turns)}}`);
+    else rows.push(statusDescription(u, id).replace(" · ", " ? "));
+  }
+  if (statuses.length) rows.unshift(statuses.join(" "));
+  for (const [sid, d] of Object.entries(u.skillSeals || {})) rows.push(`${card(u).skills.find(x => x.id === sid)?.name || sid} ? {sseal:${d}}`);
+  if (scheduled) rows.push(scheduled);
+  if (u.graveUpConsumed) rows.push("그레이브업 ? 이미 씀");
+  const graveBarrier = (u.hpProtectionBarriers || []).find(x => x.healOnDecay === "graveUp" && x.amount > 0);
+  if (graveBarrier) rows.push(`그레이브업 ? {B:${combatInt(graveBarrier.amount)}} 자기 차례마다 ${combatInt(graveBarrier.decayPerTurn)} 줄고 그만큼 HP 회복`);
+  if (u.speedDelayTurns > 0) rows.push(`출전 지연 ? ${u.speedDelayTurns}턴`);
+  if (u.hideHits) rows.push(`모래숨기 ? 다음 타격 ${u.hideHits}회 피해 -30`);
+  if (u.queuedHeals?.length) rows.push(`예약 회복 ? ${u.queuedHeals.map(x => `{H:${combatInt(x.amount)}} ×${combatInt(x.remaining)}`).join(", ")}`);
+  if (u.fireWingUntil != null) rows.push("화염날개 ? 다음 자기 차례 전까지 공격 피해 무효");
+  if (u.fullInvulnerableUntilOwnTurn) rows.push("{inv} ? 다음 자기 차례 전까지");
+  if (u.scheduledAction?.kind === "bloom") rows.push("피어나는생명 ? 대기 중 CC 무효");
+  if (u.queuedSkillCostReduction) rows.push(`다음 자기 차례 ? 기술 코스트 -${u.queuedSkillCostReduction}`);
+  if (u.turnSkillCostReduction) rows.push(`이번 자기 차례 ? 기술 코스트 -${u.turnSkillCostReduction}`);
+  if (cardHasCapability(u, "eclipse") && eclipseBlocks(u)) rows.push("이클립스 ? 공격기술 피해 무효");
   if (cardHasCapability(u, "fragmentTrait")) {
-    jcExtra.push(`프레그먼트 방어 +${fragmentDefense(u)}`);
-    if (u.circuitLastGatherColor) jcExtra.push(`교류충전 직전 색 ${u.circuitLastGatherColor}`);
-    if (u.scheduledAction?.kind === "voltageBurst") jcExtra.push(`볼티지버스트 준비 ${u.scheduledAction.initialN - u.scheduledAction.remaining}/${u.scheduledAction.initialN}`);
+    rows.push(`프레그먼트 ? {def:+${fragmentDefense(u)}}`);
+    if (u.circuitLastGatherColor) rows.push(`직전에 모은 색 ? {${u.circuitLastGatherColor}}`);
+    if (u.scheduledAction?.kind === "voltageBurst") rows.push(`볼티지버스트 ? 준비 ${u.scheduledAction.initialN - u.scheduledAction.remaining}/${u.scheduledAction.initialN}`);
   }
-  if (firstSkillByEffect(u, "junglesVineWhip")) jcExtra.push(`덩굴휩 첫 강탈 ${u.vineWhipFirstUsed ? "사용" : "대기"}`);
-  if (cardHasCapability(u, "thresholdEnergy")) jcExtra.push(`생명의 문턱: ${u.lifeThresholdUses >= 2 ? "사용 완료" : `${u.lifeThresholdUses || 0}/2`}`);
-  if (jcExtra.length) base = base.replace('</div>', `<br>${jcExtra.join('<br>')}</div>`) || `<div class="effect-box tiny"><b>효과</b><br>${jcExtra.join('<br>')}</div>`;
-  if (firstSkillByEffect(u, "foxStrike")) base += `<div class="effect-box tiny"><b>스트라이크</b><br>현재 단일 코스트 ${foxSingleCost(u)} · 일반 피해 80D</div>`;
-  if (firstSkillByTag(u, "copy") && u.memoryStrikeUses) base += `<div class="effect-box tiny"><b>메모리 · 스트라이크</b><br>다음 기본 코스트 ${u.memoryStrikeSingleColor || "*"} + 메모리 추가 *</div>`;
-  if (u?.elixianResonance) base += `<div class="effect-box tiny elixian-resonance-badge"><b>잔향</b><br>자기 차례 시작마다 HP 10 영구 회복</div>`;
-  if (reactiveEnergyRule(u)) {
-    const b = reactiveEnergyAmount(u),
-      bonus = traitsActive(u) ? combatInt(b * 60) : 0;
-    base += `<div class="effect-box tiny"><b>어둠 포식</b><br>기본 최대 HP 240 · 현재 B ${energyAmountText(b)} · 최대 HP +${bonus}</div>`;
-  }
+  if (firstSkillByEffect(u, "junglesVineWhip")) rows.push(`덩굴휩 첫 강탈 ? ${u.vineWhipFirstUsed ? "이미 씀" : "아직 안 씀"}`);
+  if (cardHasCapability(u, "thresholdEnergy")) rows.push(`생명의 문턱 ? ${u.lifeThresholdUses || 0}/2번 씀`);
+  if (firstSkillByEffect(u, "foxStrike")) rows.push(`스트라이크 요구색 ? ${gemToken(foxSingleCost(u))}`);
+  if (firstSkillByTag(u, "copy") && u.memoryStrikeUses) rows.push(`메모리 스트라이크 코스트 ? ${gemToken(u.memoryStrikeSingleColor)} {any}`);
+  if (u?.elixianResonance) rows.push("잔향 ? 자기 차례 시작마다 {H:10}");
+  if (reactiveEnergyRule(u)) rows.push(`어둠 포식 ? {B} ${energyAmountText(reactiveEnergyAmount(u))}개 → 최대 HP +${traitsActive(u) ? combatInt(reactiveEnergyAmount(u) * 60) : 0}`);
   if (cardHasCapability(u, "timeControl")) {
-    const g = state_engine_actions.timeTraitGame || (typeof state_ui_battle_state.game !== "undefined" ? state_ui_battle_state.game : null),
-      stopReason = g ? timeClockStopReason(g, u) : null;
-    const clockState = stopReason ? stopReason === "traitSeal" ? "시계 정지(특성봉인)" : "시계 정지(상대 정렬)" : g && timeClockAlignmentsCancel(g) && timeIsAligned(u) ? "동시 정렬 상쇄" : timeIsAligned(u) ? "정렬" : "비정렬";
-    const protectAura = Number(cardCapability(u, "defenseAura", 0)),
-      protectText = traitsActive(u, g) ? `방어 +${combatInt(protectAura)}` : "정지";
-    base += `<div class="effect-box tiny"><b>Time</b><br>시침 ${timeNormDeg(u.timeHourDeg)}° · 분침 ${timeNormDeg(u.timeMinuteDeg)}° · ${clockState}<br>타임프로텍트 ${protectText} · 타임리콜 ${u.usedOnce?.[skillIdByEffect(u, "timeRecall")] ? "사용 완료" : "사용 가능"}</div>`;
+    if (!traitsActive(u, g)) rows.push("타임프로텍트 ? 정지");
+    rows.push(`타임리콜 ? ${u.usedOnce?.[skillIdByEffect(u, "timeRecall")] ? "이미 씀" : "아직 안 씀"}`);
   }
-  return base;
+  return rows.length ? `<div class="now-list note">${draw(rows.join("\n"))}</div>` : "";
 }
+const gemToken = c => /^[RWB]$/.test(c || "") ? `{${c}}` : "{any}";

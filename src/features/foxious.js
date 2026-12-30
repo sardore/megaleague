@@ -7,7 +7,7 @@ export const state_features_foxious = {
 import { state_catalog_cards } from "../catalog/cards.js";
 import { enemyTargets, unitAt } from "../engine/actions.js";
 import { dealDamage, queueVisual, traitsActive } from "../engine/combat.js";
-import { canPayAction, costTokens, parseCost, status, transformedSkillReq } from "../engine/energy.js";
+import { canPayAction, costTokens, energyStore, parseCost, status } from "../engine/energy.js";
 import { cardHasCapability, clone, firstSkillByEffect, firstSkillByTag, skillIdByEffect, skillIdByEffectGlobal, skillRefHasEffect } from "../engine/entities.js";
 import { pointForUid } from "./summons.js";
 import { registerOnlineConnectionRoute } from "../online/connection.js";
@@ -16,10 +16,12 @@ import { onlineMatchScope, scheduleOnlineStartReplayRequest, traceOnlineStart, s
 import { log } from "../presentation/audio.js";
 import { positionFx, visualNode } from "../presentation/coordinates.js";
 import { systems } from "../runtime/systems.js";
+import { resolvedSkillForAction } from "../app/controls.js";
 import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { executeChosenPlayerAction, openManualPayment } from "../ui/payment.js";
-import { openChoice } from "../ui/results.js";
+import { gemsHTML, openChoice, outcomesHTML } from "../ui/choice-window.js";
+import { skillFaceHTML } from "../ui/skill-tile.js";
 export function initializeFeaturesFoxious() {
   state_features_foxious.FOXIOUS_CARD = state_catalog_cards.C("foxious", "폭시어스", 60, "순환형 실드 딜러", "", [state_catalog_cards.S("foxStrike", "스트라이크", "* or **", "*로 쓰면 80D, 요구색 **로 쓰면 140D. 쓸 때마다 요구색이 W→B→R→W로 바뀐다.", "enemy", [{
     type: "foxStrike"
@@ -82,34 +84,33 @@ export function executeFoxWithPlan(actions, mode, plan) {
   if (!u.strikeSingleColor) {
     const colors = foxPlanColors(plan);
     if (colors.length === 1) return finish(colors[0]);
-    return openChoice(`<h2>스트라이크 순환색</h2><p>이번 사용에서 다음 요구색을 정할 기준색을 고르세요.</p>`, colors.map(c => ({
-      label: `${c} → 다음 ${state_features_foxious.FOX_CYCLE[c]}`,
-      fn: () => finish(c)
-    })));
+    return openChoice({
+      title: "스트라이크",
+      face: skillFaceHTML(resolvedSkillForAction(u, chosen)),
+      lead: "다음 요구색",
+      across: true,
+      items: colors.map(c => ({
+        label: gemsHTML([{ c: state_features_foxious.FOX_CYCLE[c], a: 1 }]),
+        tone: "center",
+        fn: () => finish(c)
+      }))
+    });
   }
   finish(u.strikeSingleColor);
 }
+/** 요구색 하나를 내면 80, 요구색 둘을 내면 140. 무엇을 냈는지로 정해지므로 따로 고르게 하지 않는다. */
 export function openFoxStrikeChoice(actions) {
-  const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
-    u = unitAt(state_ui_battle_state.game, t, s),
-    cur = foxSingleCost(u),
-    single = actions.filter(a => a.strikeMode === "single"),
-    dbl = actions.filter(a => a.strikeMode === "double");
-  const root = state_ui_battle_state.$("#modalContent"),
-    normal = 80;
-  root.innerHTML = `<h2>폭시어스 · 스트라이크</h2><div class="fox-strike-state"><div class="fox-cost-row"><b>Cost:</b><span class="${single.length ? "" : "fox-cost-off"}">*</span><span>or</span><span class="${dbl.length ? "" : "fox-cost-off"}">**</span></div><div class="tiny fox-state-row"><span>현재 단일 요구 ${cur}</span><span>일반 ${normal}D</span><span>강화 140D</span></div></div><div class="fox-strike-mode-grid"><button id="foxSingle" ${single.length ? "" : "disabled"}><span class="skill-heading"><b>1코스트</b><span class="cost">${transformedSkillReq(state_ui_battle_state.game, t, u, cur).tokens.join(" ") || "없음"}</span></span><br><span class="tiny">사용 후 요구색 전환</span></button><button id="foxDouble" ${dbl.length ? "" : "disabled"}><span class="skill-heading"><b>2코스트</b><span class="cost">**</span></span><br><span class="tiny">같은 요구색 2개면 140D</span></button></div>`;
-  const pay = (variants, mode, cost) => {
-    const transformed = transformedSkillReq(state_ui_battle_state.game, t, u, cost);
-    if (!transformed.tokens.length) return executeFoxWithPlan(variants, mode, {
-      R: 0,
-      W: 0,
-      B: 0
-    });
-    openManualPayment(variants, (matching, plan) => executeFoxWithPlan(matching, mode, plan), `스트라이크 · ${mode === "single" ? "1코스트" : "2코스트"}`);
-  };
-  state_ui_battle_state.$("#foxSingle").onclick = () => pay(single, "single", cur);
-  state_ui_battle_state.$("#foxDouble").onclick = () => pay(dbl, "double", "**");
-  state_ui_battle_state.$("#modal").classList.add("open");
+  const u = unitAt(state_ui_battle_state.game, ...state_ui_battle_state.game.order[state_ui_battle_state.game.turn]),
+    color = u.strikeSingleColor,
+    pay = (matching, plan) => executeFoxWithPlan(matching, matching[0].strikeMode, plan),
+    ordered = [...actions].sort((a, b) => (a.strikeMode === "double") - (b.strikeMode === "double"));
+  if (!energyStore(u).length) return pay(ordered, { R: 0, W: 0, B: 0 });
+  openManualPayment(ordered, pay, "스트라이크", {
+    outcome(plan, matching) {
+      const strong = !!color && matching[0]?.strikeMode === "double" && plan[color] >= 2 - 1e-6;
+      return outcomesHTML(color ? [[`{${color}}`, "{D:80}", matching.length && !strong], [`{${color}}{${color}}`, "{D:140}", strong]] : [["", "{D:80}", matching.length]]);
+    }
+  });
 }
 export function playFoxStrikeVisual(v) {
   const arena = state_ui_battle_state.$(".arena");

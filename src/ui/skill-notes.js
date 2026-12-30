@@ -122,10 +122,13 @@ function openTerm(el) {
   tip.classList.toggle("under", under);
   tip.style.cssText = `left:${left}px;top:${under ? a.bottom + 11 : a.top - h - 11}px;--x:${Math.max(16, Math.min(w - 16, mid - left))}px`;
 }
+/* 카드를 눌러 설명이 열릴 때 그 손가락 자리에 놓인 낱말까지 눌리지 않게, 손을 댄 곳도 같은 낱말일 때만 띄운다 */
+let down = null;
+globalThis.document?.addEventListener("pointerdown", e => { down = { at: e.timeStamp, term: e.target.closest?.(".n-k[data-k]") }; }, true);
 globalThis.document?.addEventListener("click", e => {
   const el = e.target.closest?.(".n-k[data-k]"), same = el && el === from;
   closeTerm();
-  if (!el) return;
+  if (!el || down && e.timeStamp - down.at < 900 && down.term !== el) return;
   e.stopPropagation(); e.preventDefault();
   if (!same) openTerm(el);
 }, true);

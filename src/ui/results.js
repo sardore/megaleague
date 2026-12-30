@@ -323,20 +323,6 @@ export function showPvpResult() {
   state_ui_battle_state.$("#pvpResultClose").onclick = () => state_ui_battle_state.$("#modal").classList.remove("open");
   state_ui_battle_state.$("#pvpResultMenu").onclick = () => state_ui_results.NavigationApplication.leaveToSetup("pvp-result-menu");
 }
-export function openChoice(html, items) {
-  state_ui_battle_state.$("#modalContent").innerHTML = html + '<div class="choice-list"></div>';
-  let list = state_ui_battle_state.$("#modalContent .choice-list");
-  items.forEach(x => {
-    let b = document.createElement("button");
-    b.textContent = x.label;
-    b.onclick = () => {
-      state_ui_battle_state.$("#modal").classList.remove("open");
-      x.fn();
-    };
-    list.appendChild(b);
-  });
-  state_ui_battle_state.$("#modal").classList.add("open");
-}
 export function severeDeckConflict(ids) {
   return ids.includes("flameflower") && (ids.includes("kingprawn") || ids.includes("iceknight"));
 }

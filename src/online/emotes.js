@@ -20,7 +20,7 @@ import { renderBaseActions, state_ui_action_panel } from "../ui/action-panel.js"
 import { energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_deck } from "../ui/deck.js";
 import { actionButton } from "../ui/payment.js";
-import { openChoice } from "../ui/results.js";
+import { closeSheet, faceHTML, gemsHTML, openChoice, pickDiscard } from "../ui/choice-window.js";
 import { localTeamFor } from "../ui/setup.js";
 export function initializeOnlineEmotes() {
   state_online_emotes.BATTLE_EMOTE_PROTOCOL = "mega-online-emote-r1";
@@ -481,48 +481,23 @@ export function openSummonGatherChoice(base) {
     });
     return;
   }
-  const need = totalEnergy(u) + amt - max,
-    chosen = new Set(),
-    root = state_ui_battle_state.$('#modalContent');
-  root.innerHTML = `<h2>${u.name} · 에너지 모으기</h2><p>이번 수급은 <b>${col}${amt === .5 ? '½' : ''}</b>입니다. 합계 ${energyAmountText(need)} 이상 버릴 에너지를 선택하세요.</p><div id="summonDiscardList" class="energy summon-discard-energy"></div><p id="summonDiscardTotal" class="tiny"></p><div class="choice-list"><button id="summonDiscardNew">새 에너지 버리기</button><button id="summonKeepNew" class="primary" disabled>선택한 에너지 버리고 획득</button><button id="summonGatherCancel">취소</button></div>`;
-  const list = state_ui_battle_state.$('#summonDiscardList'),
-    label = state_ui_battle_state.$('#summonDiscardTotal'),
-    keep = state_ui_battle_state.$('#summonKeepNew');
-  const refresh = () => {
-    const total = [...chosen].reduce((n, i) => n + (store[i]?.a || 0), 0);
-    label.textContent = `선택 ${energyAmountText(total)} / 필요 ${energyAmountText(need)}`;
-    keep.disabled = total + 1e-6 < need;
+  const submit = choice => {
+    closeSheet();
+    submitManualSummonAction({
+      type: 'summonGather',
+      color: col,
+      ...choice
+    });
   };
-  store.forEach((e, i) => {
-    const b = document.createElement('button');
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.c}${e.a === .5 ? '½' : ''}`;
-    b.onclick = () => {
-      chosen.has(i) ? chosen.delete(i) : chosen.add(i);
-      b.classList.toggle('chosen', chosen.has(i));
-      refresh();
-    };
-    list.appendChild(b);
+  pickDiscard({
+    title: "에너지 가득 참",
+    face: faceHTML(u),
+    owned: store,
+    incoming: [{ c: col, a: amt }],
+    max,
+    onConfirm: ({ discardCurrentIndices }) => submit({ replaceIndices: discardCurrentIndices }),
+    onDropNew: () => submit({ discardNew: true })
   });
-  refresh();
-  state_ui_battle_state.$('#summonDiscardNew').onclick = () => {
-    state_ui_battle_state.$('#modal').classList.remove('open');
-    submitManualSummonAction({
-      type: 'summonGather',
-      color: col,
-      discardNew: true
-    });
-  };
-  keep.onclick = () => {
-    state_ui_battle_state.$('#modal').classList.remove('open');
-    submitManualSummonAction({
-      type: 'summonGather',
-      color: col,
-      replaceIndices: [...chosen]
-    });
-  };
-  state_ui_battle_state.$('#summonGatherCancel').onclick = () => state_ui_battle_state.$('#modal').classList.remove('open');
-  state_ui_battle_state.$('#modal').classList.add('open');
 }
 export function chooseSummonSkillPayment(base) {
   const cur = normalizePendingSummonTurns(state_ui_battle_state.game);
@@ -537,13 +512,23 @@ export function chooseSummonSkillPayment(base) {
     });
     return;
   }
-  openChoice(`<h2>${cur.u.name} · ${card(cur.u).skills.find(x => x.id === base.skill)?.name}</h2><p>지불할 에너지 색을 선택하세요.</p>`, plans.map(plan => ({
-    label: `R ${energyAmountText(plan.R)} / W ${energyAmountText(plan.W)} / B ${energyAmountText(plan.B)}`,
-    fn: () => submitManualSummonAction({
-      ...base,
-      paymentPlan: plan
-    })
-  })));
+  const parts = plan => ["R", "W", "B"].flatMap(c => {
+    const n = Math.round(Number(plan[c] || 0) * 2);
+    return [...Array(n >> 1).fill({ c, a: 1 }), ...(n % 2 ? [{ c, a: .5 }] : [])];
+  });
+  openChoice({
+    title: card(cur.u).skills.find(x => x.id === base.skill)?.name,
+    face: faceHTML(cur.u),
+    lead: "낼 에너지",
+    items: plans.map(plan => ({
+      label: gemsHTML(parts(plan)),
+      tone: "center",
+      fn: () => submitManualSummonAction({
+        ...base,
+        paymentPlan: plan
+      })
+    }))
+  });
 }
 export function summonTeamLocallyControlled(g, t) {
   return g.mode === 'human' && t === 'P' || g.mode === 'online' && t === state_ui_deck.onlineSide;

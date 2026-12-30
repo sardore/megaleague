@@ -19,7 +19,9 @@ import { state_ui_action_panel } from "../ui/action-panel.js";
 import { costPipsHTML, combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
 import { registerCardDefinition } from "../ui/deck.js";
 import { createGenoSiphonParticles } from "../ui/invaders.js";
+import { needLabel, pickEnergy, resultHTML, totalOf } from "../ui/choice-window.js";
 import { finalizeChosenPlayerAction } from "../ui/payment.js";
+import { skillFaceHTML } from "../ui/skill-tile.js";
 export function initializeFeaturesGenocider() {
   state_features_genocider.GENO_CLIENT_VERSION = "mega-timeora-18-20260723-r17";
   state_features_genocider.GENOCIDER_BASE_HP = 240;
@@ -258,144 +260,89 @@ export function genoRemoveExactPicks(u, picks) {
   normalizeEnergy(u);
   return paid.reverse();
 }
-export function openGenoComponentPicker(title, req, excluded, done, description = "") {
+export function openGenoComponentPicker(lead, req, excluded, done) {
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
-    store = energyStore(u),
-    picked = new Set();
-  const available = store.map((e, index) => ({
-    index,
-    c: e.c,
-    a: e.a
-  })).filter(e => !excluded.has(e.index));
-  const need = genoReqNeed(req);
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>${title}</h2><p>${description}</p><p>필요 코스트: ${costPipsHTML(["R", "W", "B"].map(c => c.repeat(req[c] || 0)).join("") + "WorB".repeat(req.wb || 0) + "*".repeat(req.any || 0))}</p><div class="energy geno-component-energy"></div><div id="genoComponentPreview" class="effect-box"></div><div class="choice-list"><button id="genoComponentCancel">취소</button><button id="genoComponentConfirm" class="primary" disabled>선택 확정</button></div>`;
-  const box = state_ui_battle_state.$("#modalContent .geno-component-energy"),
-    preview = state_ui_battle_state.$("#genoComponentPreview"),
-    confirm = state_ui_battle_state.$("#genoComponentConfirm");
-  const refresh = () => {
-    const chosen = available.filter(e => picked.has(e.index)),
-      valid = genoEntriesSatisfy(req, chosen);
-    preview.textContent = `선택 ${chosen.map(e => e.c + (e.a === .5 ? "½" : "")).join(" ") || "없음"} · ${valid ? "조건 충족" : `총 ${energyAmountText(chosen.reduce((n, e) => n + e.a, 0))}/${energyAmountText(need)}`}`;
-    confirm.disabled = !valid;
-    return {
-      chosen,
-      valid
-    };
-  };
-  for (const e of available) {
-    const b = document.createElement("button");
-    b.className = `e ${e.c}`;
-    b.textContent = `${e.c}${e.a === .5 ? "½" : ""}`;
-    b.onclick = () => {
-      picked.has(e.index) ? picked.delete(e.index) : picked.add(e.index);
-      b.classList.toggle("chosen", picked.has(e.index));
-      refresh();
-    };
-    box.appendChild(b);
-  }
-  state_ui_battle_state.$("#genoComponentCancel").onclick = () => {
-    state_ui_battle_state.$("#modal").classList.remove("open");
-  };
-  confirm.onclick = () => {
-    const x = refresh();
-    if (x.valid) done(x.chosen);
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
+    available = energyStore(u).map((e, index) => ({
+      index,
+      c: e.c,
+      a: e.a
+    })).filter(e => !excluded.has(e.index)),
+    preset = genoFindSubset(available, req) || [];
+  pickEnergy({
+    title: "디스플로전",
+    face: skillFaceHTML(firstSkillByEffect(u, "genociderDisplosion")),
+    lead: `${lead}${costPipsHTML(["R", "W", "B"].map(c => c.repeat(req[c] || 0)).join("") + "WorB".repeat(req.wb || 0) + "*".repeat(req.any || 0))}`,
+    entries: available,
+    start: preset.map(e => available.indexOf(e)),
+    confirmId: "genoComponentConfirm",
+    check(list) {
+      const ok = genoEntriesSatisfy(req, list);
+      return { ok, label: ok ? "다음" : needLabel(totalOf(list), [genoReqNeed(req)]) };
+    },
+    onConfirm: (_, __, list) => done(list)
+  });
 }
 const DISPLOSION_HEAL = 60;
 export function openGenoExtraBPicker(action, basePicks) {
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     u = unitAt(state_ui_battle_state.game, t, s),
     store = energyStore(u),
-    excluded = new Set(basePicks.map(e => e.index)),
-    picked = new Set();
+    excluded = new Set(basePicks.map(e => e.index));
   const candidates = store.map((e, index) => ({
     index,
     c: e.c,
     a: e.a
   })).filter(e => !excluded.has(e.index) && e.c === "B");
   const extReq = genoReqFromTokens(genoExternalDisplosionTokens(state_ui_battle_state.game, t, u));
-  state_ui_battle_state.$("#modalContent").innerHTML = `<h2>디스플로전 · 추가 B</h2><p>공격에 추가 투입할 B를 선택하세요. 독 등 별도 비용은 다음 단계에서 따로 선택합니다.</p><div class="energy geno-extra-b"></div><div id="genoExtraPreview" class="effect-box"></div><div class="choice-list"><button id="genoExtraCancel">취소</button><button id="genoExtraConfirm" class="primary">다음</button></div>`;
-  const box = state_ui_battle_state.$("#modalContent .geno-extra-b"),
-    preview = state_ui_battle_state.$("#genoExtraPreview"),
-    confirm = state_ui_battle_state.$("#genoExtraConfirm");
-  const refresh = () => {
-    const extra = candidates.filter(e => picked.has(e.index)),
-      extraB = +extra.reduce((n, e) => n + e.a, 0).toFixed(1),
-      used = new Set([...excluded, ...extra.map(e => e.index)]),
-      remaining = store.map((e, index) => ({
-        index,
-        c: e.c,
-        a: e.a
-      })).filter(e => !used.has(e.index)),
-      external = genoFindSubset(remaining, extReq),
-      postB = Math.max(0, reactiveEnergyAmount(u) - basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0) - extraB - (external || []).filter(e => e.c === "B").reduce((n, e) => n + e.a, 0)),
-      postMax = reactiveMaxHp(state_ui_battle_state.game, u, postB),
-      postHp = Math.min(postMax, u.hp),
-      previewPlan = healingPlan(state_ui_battle_state.game, u, DISPLOSION_HEAL, postMax);
-    preview.textContent = `총 소비 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0) + extraB + (external || []).filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 기본 B ${energyAmountText(basePicks.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0))} · 추가 B ${energyAmountText(extraB)} · 별도 비용 ${genoExternalDisplosionTokens(state_ui_battle_state.game, t, u).join(" ") || "없음"} · 기준 위력 ${combatInt(extraB * 80)}D · 사용 후 최대 HP ${combatInt(postMax)} · ${previewPlan.inverted ? "회복 반전" : `예상 회복 후 HP ${combatInt(postHp + previewPlan.got)}/${combatInt(postMax)}`}`;
-    confirm.disabled = !external;
-    return {
-      extra,
-      extraB,
-      external
-    };
-  };
-  for (const e of candidates) {
-    const b = document.createElement("button");
-    b.className = "e B";
-    b.textContent = `B${e.a === .5 ? "½" : ""}`;
-    b.onclick = () => {
-      picked.has(e.index) ? picked.delete(e.index) : picked.add(e.index);
-      b.classList.toggle("chosen", picked.has(e.index));
-      refresh();
-    };
-    box.appendChild(b);
-  }
-  state_ui_battle_state.$("#genoExtraCancel").onclick = () => {
-    state_ui_battle_state.$("#modal").classList.remove("open");
-  };
-  confirm.onclick = () => {
-    const x = refresh();
-    if (!x.external) return;
-    const used = new Set([...excluded, ...x.extra.map(e => e.index)]);
-    if (!genoReqNeed(extReq)) {
-      finalizeChosenPlayerAction({
+  const usedB = list => list.filter(e => e.c === "B").reduce((n, e) => n + e.a, 0);
+  pickEnergy({
+    title: "디스플로전",
+    face: skillFaceHTML(firstSkillByEffect(u, "genociderDisplosion")),
+    lead: `공격에 쓸 에너지${costPipsHTML("B")}`,
+    empty: "공격에 쓸 에너지가 없음",
+    entries: candidates,
+    confirmId: "genoExtraConfirm",
+    check(extra) {
+      const extraB = +totalOf(extra).toFixed(1),
+        used = new Set([...excluded, ...extra.map(e => e.index)]),
+        external = genoFindSubset(store.map((e, index) => ({
+          index,
+          c: e.c,
+          a: e.a
+        })).filter(e => !used.has(e.index)), extReq),
+        postB = Math.max(0, reactiveEnergyAmount(u) - usedB(basePicks) - extraB - usedB(external || [])),
+        postMax = reactiveMaxHp(state_ui_battle_state.game, u, postB),
+        healed = healingPlan(state_ui_battle_state.game, u, DISPLOSION_HEAL, postMax);
+      return {
+        ok: !!external,
+        label: external ? genoReqNeed(extReq) ? "다음" : "사용" : "추가 코스트가 모자람",
+        result: resultHTML(`{D:${combatInt(extraB * 80)}} ${healed.inverted ? "회복이 피해로 바뀜" : `[자신] HP ${combatInt(Math.min(postMax, u.hp) + healed.got)}/${combatInt(postMax)}`}`),
+        extraB
+      };
+    },
+    onConfirm({ extraB }, _, extra) {
+      const picks = [...basePicks.map(e => ({
+        ...e,
+        role: "base"
+      })), ...extra.map(e => ({
+        ...e,
+        role: "extra"
+      }))];
+      const finish = external => finalizeChosenPlayerAction({
         ...action,
         genociderPayment: {
-          picks: [...basePicks.map(e => ({
+          picks: [...picks, ...external.map(e => ({
             ...e,
-            role: "base"
-          })), ...x.extra.map(e => ({
-            ...e,
-            role: "extra"
+            role: "external"
           }))]
         },
-        displosionExtraB: x.extraB
+        displosionExtraB: extraB
       });
-      return;
+      if (!genoReqNeed(extReq)) return finish([]);
+      openGenoComponentPicker("추가 코스트", extReq, new Set(picks.map(e => e.index)), finish);
     }
-    openGenoComponentPicker("디스플로전 · 별도 추가 비용", extReq, used, external => finalizeChosenPlayerAction({
-      ...action,
-      genociderPayment: {
-        picks: [...basePicks.map(e => ({
-          ...e,
-          role: "base"
-        })), ...x.extra.map(e => ({
-          ...e,
-          role: "extra"
-        })), ...external.map(e => ({
-          ...e,
-          role: "external"
-        }))]
-      },
-      displosionExtraB: x.extraB
-    }), "독과 필드 등으로 추가된 비용을 선택하세요. 이 비용으로 낸 B는 공격력에 포함되지 않습니다.");
-  };
-  refresh();
-  state_ui_battle_state.$("#modal").classList.add("open");
+  });
 }
 export function openGenociderDisplosion(actions) {
   if (!state_ui_battle_state.game || !actions?.length) return;
@@ -403,7 +350,7 @@ export function openGenociderDisplosion(actions) {
     u = unitAt(state_ui_battle_state.game, t, s),
     action = actions[0];
   const baseReq = genoReqFromTokens(genoBaseDisplosionTokens(state_ui_battle_state.game, t, u));
-  openGenoComponentPicker("디스플로전 · 기본 비용", baseReq, new Set(), base => openGenoExtraBPicker(action, base), "기본 비용을 먼저 선택하세요. 아직 에너지는 차감되지 않습니다.");
+  openGenoComponentPicker("기본 코스트", baseReq, new Set(), base => openGenoExtraBPicker(action, base));
 }
 export function executeGenociderDisplosion(g, t, s, a, {
   sim = false

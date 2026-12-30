@@ -48,6 +48,7 @@ test('players of different leagues never meet, and each still meets their own le
   test.setTimeout(120000);
   await search(mega, 'mega');
   await search(mixed, 'comprehensive');
+  await Promise.all([becomes(mega, 'MATCHMAKING'), becomes(mixed, 'MATCHMAKING')]); // 연결되는 짧은 동안은 아직 줄에 서기 전이다
   for (let i = 0; i < 20; i++) {
     expect(await state(mega)).toBe('MATCHMAKING');
     expect(await state(mixed)).toBe('MATCHMAKING');

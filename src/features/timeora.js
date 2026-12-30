@@ -29,7 +29,8 @@ import { timeSyncContinuousTraitStates } from "../presentation/introductions.js"
 import { systems } from "../runtime/systems.js";
 import { openGatherGainsOverflow } from "../ui/action-choices.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, state_ui_battle_state } from "../ui/battle-state.js";
+import { pickDiscard } from "../ui/choice-window.js";
 import { registerCardDefinition, state_ui_deck } from "../ui/deck.js";
 import { localTeamFor } from "../ui/setup.js";
 export function initializeFeaturesTimeora() {
@@ -67,82 +68,8 @@ export function initializeFeaturesTimeora() {
       e.stopImmediatePropagation();
     }, true);
   }
-  state_features_timeora.EnergyOverflowPresentationOwner = Object.freeze({
-    open(model) {
-      const root = state_ui_battle_state.$("#modalContent");
-      if (!root) return false;
-      const incoming = (model?.incoming || []).map((e, index) => ({
-        ...e,
-        index
-      }));
-      const current = (model?.current || []).map((e, index) => ({
-        ...e,
-        index
-      }));
-      const selectedIncoming = new Set(model?.initialKeepIncomingIndices || []);
-      const selectedCurrentDiscard = new Set(model?.initialDiscardCurrentIndices || []);
-      const max = Number(model?.max || 0);
-      root.innerHTML = `<h2>${model?.title || "에너지 교환"}</h2><p>${model?.instructions || "첫 줄에서 <b>보관할 새 에너지</b>를 고르세요. 공간이 부족하면 둘째 줄에서 <b>버릴 보유 에너지</b>를 고르세요. 두 줄의 선택량은 같을 필요가 없습니다."}</p><section class="time-swap-row"><h3>보관할 새 에너지</h3><div id="timeNewEnergy" class="energy time-swap-energy"></div></section><section class="time-swap-row"><h3>버릴 보유 에너지</h3><div id="timeOwnedEnergy" class="energy time-swap-energy"></div></section><div id="timeSwapPreview" class="effect-box"></div><div class="choice-list"><button id="timeSwapConfirm" class="primary">선택 확정</button><button id="timeDiscardNew">새 에너지 모두 버리기</button><button id="timeDiscardCancel">취소</button></div>`;
-      root.dataset.energyOverflowSourceActionId = String(model?.sourceActionIdentity || "");
-      root.dataset.energyOverflowTransactionId = String(model?.pendingTransactionIdentity || "");
-      const newBox = root.querySelector("#timeNewEnergy"),
-        ownedBox = root.querySelector("#timeOwnedEnergy"),
-        preview = root.querySelector("#timeSwapPreview"),
-        confirm = root.querySelector("#timeSwapConfirm");
-      const redraw = () => {
-        newBox.innerHTML = "";
-        ownedBox.innerHTML = "";
-        incoming.forEach((e, index) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = `e ${e.c} time-swap-chip${selectedIncoming.has(index) ? " chosen" : ""}`;
-          b.textContent = `${e.c}${Number(e.a) === .5 ? "½" : ""}`;
-          b.title = selectedIncoming.has(index) ? "보관 선택 해제" : "이 새 에너지 보관";
-          b.onclick = () => {
-            selectedIncoming.has(index) ? selectedIncoming.delete(index) : selectedIncoming.add(index);
-            redraw();
-          };
-          newBox.appendChild(b);
-        });
-        current.forEach((e, index) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = `e ${e.c} time-swap-chip${selectedCurrentDiscard.has(index) ? " chosen" : ""}`;
-          b.textContent = `${e.c}${Number(e.a) === .5 ? "½" : ""}`;
-          b.title = selectedCurrentDiscard.has(index) ? "버리기 선택 해제" : "이 보유 에너지 버리기";
-          b.onclick = () => {
-            selectedCurrentDiscard.has(index) ? selectedCurrentDiscard.delete(index) : selectedCurrentDiscard.add(index);
-            redraw();
-          };
-          ownedBox.appendChild(b);
-        });
-        const kept = incoming.filter((_, index) => selectedIncoming.has(index));
-        const removed = current.filter((_, index) => selectedCurrentDiscard.has(index));
-        const currentTotal = current.reduce((n, e) => n + Number(e?.a || 0), 0);
-        const keptAmount = kept.reduce((n, e) => n + Number(e?.a || 0), 0);
-        const removedAmount = removed.reduce((n, e) => n + Number(e?.a || 0), 0);
-        const finalTotal = currentTotal - removedAmount + keptAmount;
-        const valid = kept.length > 0 && finalTotal <= max + .001;
-        confirm.disabled = !valid;
-        preview.textContent = `현재 ${energyAmountText(currentTotal)}E · 새 에너지 보관 ${kept.map(e => `${e.c}${Number(e.a) === .5 ? "½" : ""}`).join(" + ") || "없음"} · 기존 에너지 버림 ${removed.map(e => `${e.c}${Number(e.a) === .5 ? "½" : ""}`).join(" + ") || "없음"} · 최종 ${energyAmountText(finalTotal)}E / 최대 ${energyAmountText(max)}E${valid ? "" : kept.length ? " · 최대치를 넘습니다. 버릴 보유 에너지를 더 고르세요." : " · 보관할 새 에너지를 하나 이상 고르세요."}`;
-      };
-      confirm.onclick = () => {
-        if (confirm.disabled) return;
-        model?.onConfirm?.({
-          keepIncomingIndices: [...selectedIncoming].sort((a, b) => a - b),
-          discardCurrentIndices: [...selectedCurrentDiscard].sort((a, b) => a - b)
-        });
-      };
-      root.querySelector("#timeDiscardNew").onclick = () => model?.onDropNew?.();
-      root.querySelector("#timeDiscardCancel").onclick = () => {
-        document.getElementById("modal")?.classList.remove("open");
-        model?.onCancel?.();
-      };
-      redraw();
-      state_ui_battle_state.$("#modal").classList.add("open");
-      return true;
-    }
-  });
+  state_features_timeora.EnergyOverflowPresentationOwner = Object.freeze({ open: pickDiscard });
+
   state_ui_action_panel.ActionRenderEngine.registerDecorator("timeora", 400, () => decorateTimeoraActions());
 }
 export function timeMarkTimeline(g, type, payload = {}) {
@@ -743,8 +670,7 @@ export function timeOpenGatherOverflow(a, choice, peek) {
       role: "reroll"
     }];
   openGatherGainsOverflow(a, t, s, u, gains, {
-    title: "시간 가속 · 에너지 교환",
-    identity: `timeAcceleration:${state_ui_battle_state.game?.turnSerial || 0}:${u.uid}`,
+    title: "시간 가속",
     extra: {
       timeAccelerationChoice: choice,
       timeFirstColor: peek.first,

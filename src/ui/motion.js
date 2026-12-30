@@ -108,7 +108,7 @@ export function closeCardPage(tip, anchor) {
 function watchModal() {
   const modal = byId("modal"), box = modal.querySelector(".modalbox"), content = byId("modalContent");
   let open = false, title = "", height = 0;
-  const name = () => content.querySelector("h2,.victory-title,.boss-select-title")?.textContent || "";
+  const name = () => content.querySelector(".pick")?.dataset.sheet || content.querySelector("h2,.victory-title,.boss-select-title")?.textContent || "";
   new MutationObserver(() => {
     const now = modal.classList.contains("open");
     if (now === open) return;
