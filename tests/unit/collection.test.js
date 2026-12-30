@@ -44,11 +44,11 @@ test('duplicates pay shards, and shards buy exactly the chosen character', () =>
 });
 test('results are saved before they are shown, and broken or blocked storage still works', () => {
   const store = memory(), a = createCollection(all, store, seeded());
-  a.draw(10);
-  assert.equal(createCollection(all, store).tickets, START_TICKETS - 10);
+  a.draw(START_TICKETS);
+  assert.equal(createCollection(all, store).tickets, 0);
   assert.equal(createCollection(all, memory({ [KEY]: '{oops' })).tickets, START_TICKETS);
   const blocked = createCollection(all, { getItem() { throw Error('x'); }, setItem() { throw Error('x'); } }, seeded());
-  assert.equal(blocked.draw(10).length, 10);
+  assert.equal(blocked.draw(START_TICKETS).length, START_TICKETS);
 });
 test('one battle pays once, short or watched battles pay nothing, deeper caves pay more', () => {
   const c = createCollection(all, memory()), g = (o = {}) => ({ matchId: 'm' + Math.random(), mode: 'human', stats: { turns: 20 }, ...o }), one = g();
