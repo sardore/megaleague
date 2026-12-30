@@ -1,5 +1,5 @@
 // 240×140. Keep the emblem inside the centre square for portrait crops.
-// 리그전(league-*.svg)은 여기서 만들지 않는다. 손으로 그린 원본을 그대로 쓴다.
+// 리그전과 온라인 대전(league-*, online-*.svg)은 여기서 만들지 않는다. 이전 원본을 그대로 쓴다.
 import { writeFileSync } from "node:fs";
 const path = (color,d) => `<path fill="#${color}" d="${d}"/>`;
 const circle = (color,x,y,r) => `<circle fill="#${color}" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -13,11 +13,6 @@ const repeat = (n, draw) => Array.from({length:n}, (_,i) => draw(i)).join('');
 const group = (transform, body) => '<g transform="'+transform+'">'+body+'</g>';
 const box = (color,x,y,w,h,r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#${color}"/>`;
 const rays = (color,opacity) => `<g opacity="${opacity}" transform="translate(120 65)">${repeat(16,i=>group('rotate('+i*22.5+')',path(color,'M0 0L-12-155H13Z')))}</g>`;
-const sword=(base,edge)=>path('243352','M77 21L97 25 146 74 154 67 161 74 151 84 166 99 155 110 139 96 130 105 123 98 131 88 81 39Z')+
- path(base,'M80 24L95 28 144 77 134 87 84 37Z')+path(edge,'M80 24L95 28 144 77 139 82Z')+
- path('ffbd4b','M126 98L154 70 159 75 131 103Z')+path('ffc956','M150 101L159 92 164 98 155 107Z');
-save('online',sky('264394','59e5ff')+rays('cffeff',.18)+circle('d6f5ef',120,67,52)+mirror(path('5195ae','M0 35L48 66 72 49 112 104V140H0Z')+path('316181','M0 86L65 68 114 121V140H0Z'))+path('204674','M0 105Q120 77 240 105V140H0Z'),
- '<g transform="translate(240 0) scale(-1 1)">'+sword('bf5843','ff9d77')+'</g>'+sword('79cdeb','ffffff')+spark(120,59,1.2)+spark(120,33)+spark(158,55,.6)+spark(80,59,.6));
 const pillars=mirror(path('4c223e','M0 0H62V84L83 112H0Z')+path('843650','M60 0H80V12H75V92H79V107H57Z')+path('eb7955','M72 12H75V92H72Z'));
 save('boss',sky('762455','ff6937')+rays('ffbd6d',.18)+circle('ffab53',120,65,49)+pillars+path('511e3b','M0 109L120 92 240 109V140H0Z'),
  mirror(path('53243b','M84 21H96V43L113 60 96 80V99H84V77L100 60 84 45Z'))+
