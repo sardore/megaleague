@@ -11,7 +11,7 @@ const server=http.createServer(async(req,res)=>{
   try{res.end(await fs.readFile('.'+req.url.split('?')[0]));}catch{res.statusCode=404;res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await chromium.launch();let passed=0;
+const browser=await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });let passed=0;
 async function check(name,run){
   const page=await browser.newPage({viewport:{width:412,height:915}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   try{await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.wellerFixture);await run(page);assert.deepEqual(errors,[]);passed++;}
@@ -328,7 +328,7 @@ try{
    const list=Megaleague.legalActions(g,'P',0).filter(a=>a.skill==='${sid}');
    const a=list.find(a=>(${o.pick||'()=>true'})(a));if(!a)return{missing:list.length};
    const ok=Megaleague.execute(g,'P',0,a);probe.timeCommitPendingTurnAdvance(g);
-   return{ok,cost:e0-probe.energy.totalEnergy(u),dmg:999-t.hp,dmg2:999-foe2.hp,st:t.statuses,st2:foe2.statuses,shield:u.shield,hp:u.hp,allyHp:ally.hp,allySt:ally.statuses,atk:u.attackMod||0,allyAtk:ally.attackMod||0,bars:[u,ally].map(x=>(x.hpProtectionBarriers||[]).map(b=>b.amount)),later:u.scheduledAction?.kind||null,tAtk:t.attackMod||0,tDef:t.defenseMod||0};})()`);
+   return{ok,cost:e0-probe.energy.totalEnergy(u),dmg:999-t.hp,dmg2:999-foe2.hp,st:t.statuses,st2:foe2.statuses,shield:u.shield,hp:u.hp,allyHp:ally.hp,allySt:ally.statuses,allyShield:ally.shield,allyW:ally.energy.filter(e=>e.c==='W').reduce((sum,e)=>sum+e.a,0),def:probe.combat.ownDefense(u,g),atk:u.attackMod||0,allyAtk:ally.attackMod||0,bars:[u,ally].map(x=>(x.hpProtectionBarriers||[]).map(b=>b.amount)),later:u.scheduledAction?.kind||null,tAtk:t.attackMod||0,tDef:t.defenseMod||0};})()`);
   const foe=`a=>a.target?.team==='A'&&a.target.slot===0`,mate=`a=>a.target?.team==='P'&&a.target.slot===1`;let r;
   r=await play('angler','lureLight',{pick:foe});assert.deepEqual([r.dmg,r.st.slow,r.cost],[20,2,1]);
   r=await play('angler','gulp',{pick:foe});assert.deepEqual([r.dmg,r.cost],[80,3]);
@@ -348,6 +348,19 @@ try{
   r=await play('twinRam','hornGrind');assert.deepEqual([r.atk,r.cost],[20,1]);
   r=await play('twinRam','twinHorn',{pick:foe,before:'({u})=>{u.attackMod=20}'});assert.equal(r.dmg,140);
   r=await play('twinRam','cliffLeap',{pick:foe});assert.equal(r.dmg,80);assert.equal(r.hp,160-20);
+  r=await play('ringaroo','snapJab',{pick:foe});assert.deepEqual([r.cost,r.dmg],[1,30]);
+  r=await play('ringaroo','rightCross',{pick:foe,before:'({u})=>{u.lastSkill="snapJab"}'});assert.deepEqual([r.cost,r.dmg],[2,90]);
+  r=await play('ringaroo','snapJab',{pick:foe,before:'({u})=>{u.lastSkill="rightCross"}'});assert.equal(r.dmg,50);
+  r=await play('ringaroo','rightCross',{pick:foe,before:'({u})=>{u.lastSkill="rightCross"}'});assert.equal(r.dmg,60);
+  r=await play('paperCrane','paperCut',{pick:foe});assert.deepEqual([r.dmg,r.st.healSeal,r.cost],[50,3,2]);
+  r=await play('paperCrane','paperFlurry',{pick:foe});assert.deepEqual([r.dmg,r.cost],[90,3]);
+  r=await play('paperCrane','paperFlurry',{pick:foe,before:'({t})=>{t.statuses.healSeal=1}'});assert.equal(r.dmg,120);
+  r=await play('anchorCrab','breakwater',{pick:mate});assert.deepEqual([r.allyShield,r.def,r.cost],[40,20,2]);
+  r=await play('anchorCrab','breakwater',{pick:mate,before:'({u,ally})=>{u.defenseMod=20;ally.shield=40}'});assert.deepEqual([r.allyShield,r.def],[60,30]);
+  r=await play('anchorCrab','anchorCast',{pick:foe,before:'({u})=>{u.defenseMod=20}'});assert.equal(r.dmg,90);
+  r=await play('lampBug','lightRelay',{pick:mate,before:'({ally})=>{ally.hp=20;ally.energy=[]}'});assert.deepEqual([r.allyHp,r.allyW,r.cost],[50,1,1]);
+  r=await play('lampBug','lightRelay',{pick:mate,before:'({ally})=>{ally.energy=[{c:"W",a:4}]}'});assert.equal(r.missing,0);
+  r=await play('lampBug','emberShot',{pick:foe});assert.deepEqual([r.dmg,r.st.burn,r.cost],[60,2,2]);
  });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}

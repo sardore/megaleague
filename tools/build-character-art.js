@@ -20,7 +20,8 @@ angel=angel-wings:white grange=cactus:moss flappis=whirlwind:mint eterna=octopus
 aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe:red heroncaptain=heron:ice shuvi=evil-bat:crimson phantomMuner=top-hat:violet magSnail=spiked-snail:red
 thornJellyfish=jellyfish:violet sunflower=sunflower:gold megaWing=curly-wing:blue tube=life-buoy:red bush=berry-bush:green helmetShark=shark-jaws:blue snakeArmor=snake:toxic
 sandcastle=sand-castle:sand frost=ice-cube:ice cherryberry=cherry:crimson birdKnight=winged-sword:steel windupMouse=seated-mouse:brown cupcake=cupcake:rose stakeToad=toad-teeth:moss
-angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet twinRam=ram-profile:sand
+angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet ringaroo=kangaroo:orange paperCrane=paper-crane:bloom anchorCrab=crab:sea lampBug=flying-beetle:gold
+twinRam=ram-profile:sand
 circuit=vintage-robot:gold weller=raise-zombie:rot item_awakenedIruma=bud:bloom item_huve=planet-core:red timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
 summonToucan=toucan:orange summonAnaconda=snake-tongue:green summonJaguar=saber-toothed-cat-head:gold
 zc_walker=shambling-zombie:rot zc_runner=sprint:rot zc_hound=wolf-head:rot zc_rotter=vomiting:toxic zc_shield=skull-shield:steel zc_spitter=slime:toxic zc_brute=gorilla:storm zc_ghoul=devil-mask:red
@@ -50,6 +51,30 @@ const tierOf = id => {
 };
 const EDGE = [null, ['#fff3b8', '#f0bd4a', '#fff0b0', '#b9781f'], ['#ffffff', '#86d4f7', '#e9fbff', '#3c8fd0'], ['#fff0b4', '#ff9a4d', '#ffe39a', '#d42f55'], ['#ff9fdc', '#a58bff', '#7fe6ff', '#ffe58a']];
 const lin = (id, stops, x1, y1, x2, y2) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}">${stops.map((c, i) => `<stop offset="${n(i / (stops.length - 1) * 100)}%" stop-color="${c}"/>`).join('')}</linearGradient>`;
+// 캐릭터 실루엣 위에 얹을 장비와 무늬. Game Icons 원본의 512 좌표를 그대로 쓴다.
+const glove = (x,y,k,angle) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${k})" stroke-linejoin="round">
+  <path fill="#ffdb72" stroke="#f9cd6c" stroke-width="24" d="M-39 62V22Q-64-13-40-45Q-26-63 13-56Q54-51 49-5Q46 19 32 30V62Z"/>
+  <path fill="#fff3ca" stroke="#1a1f4d" stroke-width="16" d="M-39 23H32V62H-39Z"/>
+  <path fill="#ef414a" stroke="#1a1f4d" stroke-width="16" d="M-38 32Q-63 6-49-34Q-42-58-4-58Q49-60 49-17Q51 16 30 32Z"/>
+  <path fill="#b52248" d="M-41 8Q2 25 41-11Q38 16 25 24H-33Z"/>
+  <path fill="#ffb79f" d="M-35-24Q-32-48 5-45Q16-44 13-37Q-13-39-26-19Z"/>
+  <path d="M-39 17Q-28-15-7 1" fill="none" stroke="#1a1f4d" stroke-width="12" stroke-linecap="round"/>
+</g>`;
+const details = {
+  ringaroo: glove(446,191,.73,21) + glove(351,218,.95,33),
+  paperCrane: '<g clip-path="url(#s)"><path fill="#ff8187" d="M196 153L316 296 262 395ZM351 118L501 164 352 287Z"/><path fill="#77dcef" d="M-2 326L226 218 292 351Z"/><path fill="#ffed97" d="M203 233L295 190 265 306Z"/></g>',
+  anchorCrab: `<g fill="none" stroke="#19224b" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <path id="anchor" d="M256 113V224M202 142H310M170 175Q256 279 342 175M169 204V173L199 176M313 176L343 173V204"/>
+    <circle cx="256" cy="90" r="23"/><g stroke="#ffda64" stroke-width="14"><use xlink:href="#anchor"/><circle cx="256" cy="90" r="23"/></g>
+  </g>`,
+  lampBug: `<g stroke-linejoin="round" stroke="#1a1f4d" stroke-width="15">
+    <path fill="#a2ecfc" d="M244 227Q192 126 67 177Q-10 220 69 279Q132 308 244 227ZM268 227Q320 126 445 177Q522 220 443 279Q380 308 268 227Z"/>
+    <path fill="#ffe151" d="M184 306Q251 329 328 306Q331 432 256 464Q181 432 184 306Z"/>
+    <path fill="#fff9b2" d="M187 364Q256 392 325 364Q314 439 256 464Q197 433 187 364Z"/>
+    <path fill="#fff5a1" d="M206 144Q256 86 306 144V194Q256 223 206 194Z"/>
+    <path fill="none" stroke-linecap="round" d="M236 154V171M276 154V171"/>
+  </g><path fill="#fff" d="M256 370L266 406 296 414 266 422 256 451 246 422 216 414 246 406Z"/>`
+};
 for (const [i, [id, { d, c }]] of Object.entries(art).entries()) {
   // 크기는 같게, 발은 바닥에 맞춘다. 외곽선 20, 아래로 16만큼 두께.
   const tier = tierOf(id), k = [0, 7, 7, 8, 9][tier], [x, y, w, h] = boxes[i], m = k, size = Math.max(w + 44, h + 60) + m * 2, vx = x + w / 2 - size / 2, vy = y + h + 38 + m - size, cut = `M${n(vx)} ${n(vy)}h${n(size)}v${n(size * .3)}L${n(vx)} ${n(vy + size * .62)}z`;
@@ -63,7 +88,7 @@ for (const [i, [id, { d, c }]] of Object.entries(art).entries()) {
     front.push(`<g clip-path="url(#s)" fill="none" stroke-width="${9 + tier}">${tier > 1 ? use(-(4.5 + tier / 2), ` stroke="${e[1]}" stroke-opacity=".5"`) : ''}${use(4.5 + tier / 2, ` stroke="#fff" stroke-opacity="${.5 + tier * .05}"`)}</g>`);
     if (tier === 4) { defs.push(lin('i', ['#ff7fd0', '#ffd27a', '#8bf5c8', '#6fc3ff', '#c08bff'], x, y, x + w, y + h)); front.unshift(use(0, ' fill="url(#i)" opacity=".24"')); }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(vx)} ${n(vy)} ${n(size)} ${n(size)}"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-character-art.js --><defs>${defs.join('')}</defs>${back.join('')}<g fill="#1a1f4d" stroke="#1a1f4d" stroke-width="40" stroke-linejoin="round"><use xlink:href="#p" y="16"/><use xlink:href="#p"/></g><use xlink:href="#p" fill="url(#g)"/><g clip-path="url(#c)"><use xlink:href="#p" fill="#fff" opacity=".24"/></g>${front.join('')}</svg>\n`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(vx)} ${n(vy)} ${n(size)} ${n(size)}"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-character-art.js --><defs>${defs.join('')}</defs>${back.join('')}<g fill="#1a1f4d" stroke="#1a1f4d" stroke-width="40" stroke-linejoin="round"><use xlink:href="#p" y="16"/><use xlink:href="#p"/></g><use xlink:href="#p" fill="url(#g)"/><g clip-path="url(#c)"><use xlink:href="#p" fill="#fff" opacity=".24"/></g>${front.join('')}${details[id] || ''}</svg>\n`;
   hash.update(svg); await fs.writeFile(`${dir}/${id}.svg`, svg);
 }
 await fs.writeFile('src/ui/character-art.js', `// tools/build-character-art.js 가 만든 파일: assets/media/characters 에 임시 그림이 있는 캐릭터.\nexport const CHARACTER_ART = new Set("${Object.keys(art).join(' ')}".split(" "));\nexport const CHARACTER_ART_VERSION = "${hash.digest('hex').slice(0, 10)}";\n`);

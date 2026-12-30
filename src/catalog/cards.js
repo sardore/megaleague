@@ -1179,6 +1179,62 @@ export function initializeCatalogCards() {
     amount: 20
   }], ["damage"])], {
     grade: "3☆"
+  }), state_catalog_cards.C("ringaroo", "링거루", 160, "원투 콤보 딜러", "없음.", [state_catalog_cards.S("snapJab", "잽", "*", "직전 기술이 오른손 스트레이트면 50D, 아니면 30D.", "enemy", [{
+    type: "damage",
+    amount: 30,
+    alternateBonus: 20
+  }], ["damage"]), state_catalog_cards.S("rightCross", "오른손 스트레이트", "R*", "직전 기술이 잽이면 90D, 아니면 60D.", "enemy", [{
+    type: "damage",
+    amount: 60,
+    alternateBonus: 30
+  }], ["damage"])], {
+    grade: "3☆"
+  }), state_catalog_cards.C("paperCrane", "색종이학", 130, "회복 봉쇄·연타", "없음.", [state_catalog_cards.S("paperCut", "종이베기", "B*", "50D. 회복봉인 3턴.", "enemy", [{
+    type: "damage",
+    amount: 50
+  }, {
+    type: "status",
+    status: "healSeal",
+    duration: 3
+  }], ["damage", "status"]), state_catalog_cards.S("paperFlurry", "천겹날", "***", "30D씩 3회. 대상이 회복봉인이면 타격마다 +10D.", "enemy", [{
+    type: "damage",
+    amount: 30,
+    hits: 3,
+    targetStatusBonus: { status: "healSeal", amount: 10 }
+  }], ["damage", "multi"])], {
+    grade: "3☆",
+    tags: ["wind"]
+  }), state_catalog_cards.C("anchorCrab", "닻집게", 160, "실드·방어 탱커", "방어 10.", [state_catalog_cards.S("breakwater", "방파제", "W*", "아군 하나에게 실드 40(실드 최대 60). 자신의 방어 +10(최대 30).", "ally", [{
+    type: "shield",
+    amount: 40,
+    max: 60
+  }, {
+    type: "selfDefense",
+    amount: 10,
+    max: 30
+  }], ["shield", "defense"]), state_catalog_cards.S("anchorCast", "닻 던지기", "B*", "60D+내 방어.", "enemy", [{
+    type: "damage",
+    amount: 60,
+    selfDefenseBonus: true
+  }], ["damage"])], {
+    grade: "3☆",
+    traitDefense: 10,
+    tags: ["water"]
+  }), state_catalog_cards.C("lampBug", "등불반디", 130, "회복·에너지 전달", "화상 면역.", [state_catalog_cards.S("lightRelay", "빛 배달", "W", "다른 아군 하나 HP 30 회복. 낸 에너지 1개 전달. 에너지 1개를 받을 자리가 있어야 사용.", "allyOther", [{
+    type: "heal",
+    amount: 30
+  }, {
+    type: "transferPaidEnergy"
+  }], ["heal", "support"]), state_catalog_cards.S("emberShot", "불씨탄", "R*", "60D. 화상 2턴.", "enemy", [{
+    type: "damage",
+    amount: 60
+  }, {
+    type: "status",
+    status: "burn",
+    duration: 2
+  }], ["damage", "status"])], {
+    grade: "3☆",
+    burnImmune: true
   }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{
     type: "circuitRoundKick"
   }], ["damage", "multi"]), state_catalog_cards.S("armsBlade", "암즈블레이드", "WW", "대상 최대 HP 25% 피해. 마비1. B1, R1 획득.", "enemy", [{

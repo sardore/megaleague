@@ -165,6 +165,46 @@ const heal = (t, on = t.to, delay = 120) => vfx.emit(16, { x: on.x, y: on.y + 42
 const tone = (base, c, ink) => ({ ...base, c, ink });
 
 export const acts = {
+  snapJab(t) {
+    t.lunge('snapJab', { size: .7, tilt: -.22, el: tone(t.el, ['#c32642', '#ff6455', '#fff1d4'], '#401832') });
+    t.hit(t.at, .75);
+  },
+  rightCross(t) {
+    t.lunge('rightCross', { size: 1.13, tilt: -.35, flip: -t.side, el: tone(t.el, ['#ba1740', '#ff5c36', '#ffe78b'], '#401832') });
+    shockwave(t.to.x, t.to.y, 100, '#ffc861', { delay: t.at, flat: .83 });
+    t.hit(t.at, 1.2);
+  },
+  paperCut(t) {
+    t.fly('paperCut', { size: .54, life: 180, spin: 5, past: .35 });
+    t.claws(1, { lean: .68, el: tone(t.el, ['#cd2861', '#ff769f', '#fff8d7'], '#321846') });
+    t.hit(t.at, .8);
+  },
+  paperFlurry(t) {
+    const colors = ['#ff7498', '#64e4ff', '#ffdf62'];
+    t.hits(3, 95, (when, i) => {
+      t.fly('paperFlurry', { when, dx: (i - 1) * 21, arc: 65 - 45 * i, size: .53, spin: 10, el: tone(t.el, ['#8f61ce', colors[i], '#fff'], '#252048') });
+      t.hit(when, .68);
+    });
+  },
+  breakwater(t) {
+    t.wall('breakwater', { size: 1.12 });
+    t.rise('fx-round-shield', { on: t.from, delay: 180, size: .5, el: t.E.steel });
+  },
+  anchorCast(t) {
+    t.fly('anchorCast', { arc: 100, size: .94, spin: 6, life: 330, el: t.E.steel });
+    shockwave(t.to.x, t.floor, 104, '#84edff', { delay: t.at });
+    t.hit(t.at, 1.16);
+  },
+  lightRelay(t) {
+    t.rise('lightRelay', { on: t.from, size: .58 });
+    t.stream(t.from, t.to, 10, WARM, { delay: 0, gap: 16 });
+    heal(t, t.to, 380);
+  },
+  emberShot(t) {
+    t.fly('emberShot', { arc: 40, life: 275, size: .65 });
+    t.hit(t.at);
+    t.rise('fx-flame', { delay: t.at, size: .52, life: 500 });
+  },
   /* 땅 */
   sandstorm(t) { t.gust(['#fff1cf', '#ecc48c', '#c08a55']); t.base('storm'); t.gust(['#e2c08c', '#b28c5c'], { shape: 'puff', n: 16 }); },
   hide(t) { t.wall('fx-shell', { on: t.from, size: 1.05, life: 1000 }); vfx.emit(40, { x: t.from.x, y: t.from.y - 90, spread: 50, delay: [0, 500], shape: 'puff', colors: ['#f0d29a', '#c99a5c'], size: [12, 26], vy: [60, 160], gravity: 260, life: [420, 700] }); },

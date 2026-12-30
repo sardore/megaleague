@@ -615,3 +615,26 @@ twinRam.1
 {D:50} {x:2}
 twinRam.2
 {D:80} [자신] {D:20} 고정
+ringaroo.0
+직전 기술이 오른손 스트레이트 ? {D:50}
+아니면 ? {D:30}
+ringaroo.1
+직전 기술이 잽 ? {D:90}
+아니면 ? {D:60}
+paperCrane.0
+{D:50} {hseal:3}
+paperCrane.1
+{D:30} {x:3}
+대상이 회복봉인 ? 타격마다 +10D
+anchorCrab.0
+[아군 하나] {S:40} (최대 60)
+[자신] {def:+10} (최대 30)
+anchorCrab.1
+{D:60} + 내 방어
+lampBug.t
+{imm:화상}
+lampBug.0
+[다른 아군] {H:30} → 낸 에너지 1개 전달
+- 에너지 1개 받을 자리 필요
+lampBug.1
+{D:60} {burn:2}

@@ -184,4 +184,13 @@ export const SKILL_NOTES = {
   "1c6f9285": "[자신] {atk:+20}", // 쌍뿔산양 twinRam.0
   "58adf8f4": "{D:50} {x:2}", // 쌍뿔산양 twinRam.1
   "ea48cfba": "{D:80} [자신] {D:20} 고정", // 쌍뿔산양 twinRam.2
+  "dde6bdfe": "직전 기술이 오른손 스트레이트 ? {D:50}\n아니면 ? {D:30}", // 링거루 ringaroo.0
+  "d17b059f": "직전 기술이 잽 ? {D:90}\n아니면 ? {D:60}", // 링거루 ringaroo.1
+  "8aebb9b4": "{D:50} {hseal:3}", // 색종이학 paperCrane.0
+  "bc423dc1": "{D:30} {x:3}\n대상이 회복봉인 ? 타격마다 +10D", // 색종이학 paperCrane.1
+  "b81290fa": "[아군 하나] {S:40} (최대 60)\n[자신] {def:+10} (최대 30)", // 닻집게 anchorCrab.0
+  "4a5624ac": "{D:60} + 내 방어", // 닻집게 anchorCrab.1
+  "784f8b5c": "{imm:화상}", // 등불반디 lampBug.t
+  "1013a1ae": "[다른 아군] {H:30} → 낸 에너지 1개 전달\n- 에너지 1개 받을 자리 필요", // 등불반디 lampBug.0
+  "99477669": "{D:60} {burn:2}", // 등불반디 lampBug.1
 };
