@@ -7,6 +7,7 @@ import { systems } from "../runtime/systems.js";
 import { setEndpoint } from "../online/session-config.js";
 import { copyPlainText } from "../online/connection.js";
 import { failWithoutSession } from "../online/cleanup.js";
+import { paintAutoMatch } from "../online/projection.js";
 export function escapeAttribute(value) {
   return String(value || "").replace(/[&"<>]/g, char => ({
     "&": "&amp;",
@@ -51,7 +52,11 @@ export function initializeUiOnlineEntry() {
     closeOwnedModal(reason = "global-modal-close") {
       if (!sessionRuntime.activeSession) return false;
       const modal = state_ui_battle_state.$("#modal");
-      if (!modal?.classList?.contains("online-room-r22")) return false;
+      if (sessionRuntime.activeSession.committed && document.querySelector("#modalContent #bossDeckStatus")) return systems.__redTimeoraBossRaid.abortMatchmaking();
+      if (!modal?.classList?.contains("online-room-r22")) {
+        sessionRuntime.MatchmakingCoordinator.stop(reason);   // 창을 닫으면 기다림도 끝난다(레이드 동료 찾기와 같다)
+        return false;
+      }
       return sessionRuntime.returnOnlineRuntimeToSetup(reason);
     },
     handleMainOnlineEntry(event) {
@@ -64,37 +69,47 @@ export function initializeUiOnlineEntry() {
     showEntry(options = {}) {
       const root = document.getElementById("modalContent");
       if (!root) return false;
-      const onlineLeague = state_ui_deck.LeagueFormatOwner.definition(state_ui_deck.leagueSelection);
       setModalLand("online");
-      root.innerHTML = `${modeHeadHTML("online", "온라인 대전")}${onlineLeagueEntryHTML()}<div class="choice-list online-entry-actions"><button id="openAutoMatch" class="primary">${onlineLeague.label} 자동 매칭</button><button id="openRoomCode">방 코드 대전</button>${systems.__megaSpectatorR18 ? '<button id="openSpectatorList">진행 중 경기 관전</button>' : ""}</div><details style="margin-top:12px"><summary>온라인 연결 설정</summary><label class="tiny">WSS relay endpoint <input id="onlineRelayEndpoint" value="${escapeAttribute(sessionRuntime.configuredEndpoint)}" placeholder="wss://example.com/online" style="width:min(100%,430px)"></label><div class="choice-list" style="margin-top:8px"><button id="saveOnlineRelay">relay 주소 저장</button></div><p class="tiny muted">기본값은 CP32 공개 WSS relay입니다. 개발·대체 endpoint는 URL 또는 이 기기 설정으로만 덮어씁니다.</p><p id="onlineRuntimeIdentity" class="tiny muted"></p></details><p data-online-runtime-status class="tiny"></p>`;
+      root.innerHTML = `${modeHeadHTML("online", "온라인 대전")}${onlineLeagueEntryHTML()}<div class="choice-list online-entry-actions"><button id="openAutoMatch" class="primary"></button><button id="openRoomCode">방 코드 대전</button>${systems.__megaSpectatorR18 ? '<button id="openSpectatorList">진행 중 경기 관전</button>' : ""}</div><details style="margin-top:12px"><summary>온라인 연결 설정</summary><label class="tiny">WSS relay endpoint <input id="onlineRelayEndpoint" value="${escapeAttribute(sessionRuntime.configuredEndpoint)}" placeholder="wss://example.com/online" style="width:min(100%,430px)"></label><div class="choice-list" style="margin-top:8px"><button id="saveOnlineRelay">relay 주소 저장</button></div><p class="tiny muted">기본값은 CP32 공개 WSS relay입니다. 개발·대체 endpoint는 URL 또는 이 기기 설정으로만 덮어씁니다.</p><p id="onlineRuntimeIdentity" class="tiny muted"></p></details><p data-online-runtime-status class="tiny"></p>`;
       bindOnlineLeagueEntryControls(root);
+      paintAutoMatch();
+      let pressedAt = 0;
       document.getElementById("openAutoMatch").onclick = event => {
-        const button = event.currentTarget;
-        if (button?.disabled) return false;
-        if (button) {
-          button.disabled = true;
-          button.textContent = "매칭 중…";
-          button.setAttribute("aria-busy", "true");
-        }
+        const again = Date.now() - pressedAt < 500;   // 두 번 톡 누른 것을 취소로 받지 않는다
+        pressedAt = Date.now();
+        if (again) return false;
+        if (event.currentTarget.classList.contains("searching")) return sessionRuntime.MatchmakingCoordinator.stop("matchmaking-cancel");
         const started = sessionRuntime.MatchmakingCoordinator.start("PVP", {
           league: state_ui_deck.leagueSelection,
           composition: state_ui_deck.leagueSelection === "comprehensive" ? state_ui_deck.comprehensiveComposition : null
         });
         sessionRuntime.projectStatus();
-        if (!started && button) {
-          button.disabled = false;
-          button.textContent = `${state_ui_deck.LeagueFormatOwner.definition(state_ui_deck.leagueSelection).label} 자동 매칭`;
-          button.setAttribute("aria-busy", "false");
-        }
         return started;
       };
-      document.getElementById("openRoomCode").onclick = () => this.showRoom();
+      document.getElementById("openRoomCode").onclick = () => {
+        sessionRuntime.MatchmakingCoordinator.stop("room-entry");
+        return this.showRoom();
+      };
       const spectator = document.getElementById("openSpectatorList");
       if (spectator) spectator.onclick = () => systems.__megaSpectatorR18?.openLobby?.();
       document.getElementById("saveOnlineRelay").onclick = () => setEndpoint(document.getElementById("onlineRelayEndpoint").value, true);
       document.getElementById("modal")?.classList.add("open");
       sessionRuntime.projectStatus();
       return true;
+    },
+    /** 상대가 떠난 대기실에서 같은 리그로 다시 찾는다. */
+    rematch() {
+      const { mode, context } = sessionRuntime.activeSession;
+      sessionRuntime.returnOnlineRuntimeToSetup("rematch");
+      this.showEntry({
+        source: "REMATCH"
+      });
+      const started = sessionRuntime.MatchmakingCoordinator.start(mode, {
+        league: context.league,
+        composition: context.composition
+      });
+      sessionRuntime.projectStatus();
+      return started;
     },
     consumeInitialIntent() {
       if (sessionRuntime.entryIntentState.consumptionState !== "UNCONSUMED" || !sessionRuntime.entryIntentState.roomCode) {

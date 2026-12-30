@@ -20,6 +20,7 @@ export class TransportAdapter {
     this.maxReconnectAttempts = 20;
     this.timers = new Set();
     this.heartbeatTimer = 0;
+    this.heartbeatBinding = null;
     this.retryTimer = 0;
     this.openTimer = 0;
     this.listenerCount = 0;
@@ -203,7 +204,7 @@ export class TransportAdapter {
   }
   retire(binding, reason = "retired", code = 4001) {
     if (!binding || binding.retired) return false;
-    if (this.activeBinding === binding) this.pauseHeartbeat(binding, `retire:${reason}`);
+    if (this.activeBinding === binding || this.heartbeatBinding === binding) this.pauseHeartbeat(binding, `retire:${reason}`);
     binding.retired = true;
     binding.retiredAt = Date.now();
     binding.retireReason = String(reason);
@@ -408,9 +409,17 @@ export class TransportAdapter {
     };
     return true;
   }
+  /** 짝이나 참가자를 기다리는 연결. 서버는 45초 동안 말이 없으면 끊으므로 이때도 신호를 보내야 한다 */
+  waiting(binding) {
+    return !!binding && binding.state === "SIGNALING_READY" && !this.session.committed;
+  }
   startHeartbeat(binding = this.activeBinding) {
     this.pauseHeartbeat(binding, "heartbeat-restart");
-    if (!binding || binding.state !== "READY") return false;
+    const beating = () => this.current(binding) && (binding.state === "READY" || this.waiting(binding));
+    // 기다리는 연결에는 되살릴 경기가 없으니 새로 잇고 다시 줄을 선다
+    const lost = reason => this.waiting(binding) ? this.isolate(binding, reason) : this.markSuspect(binding, reason);
+    if (!binding || !beating()) return false;
+    this.heartbeatBinding = binding;
     const serverHeartbeatMs = Math.max(4000, Math.min(30000, Number(binding.serverHeartbeatMs || 10000))),
       periodMs = Math.max(3000, Math.round(serverHeartbeatMs * .6)),
       deadlineMs = Math.max(5000, Math.round(serverHeartbeatMs * .9));
@@ -423,7 +432,7 @@ export class TransportAdapter {
       return true;
     }
     const tick = () => {
-      if (!this.current(binding) || binding.state !== "READY") return;
+      if (!beating()) return;
       if (document.visibilityState === "hidden") {
         this.pauseHeartbeat(binding, "document-hidden");
         return;
@@ -436,21 +445,17 @@ export class TransportAdapter {
         at: sentAt
       });
       if (!sent) {
-        this.markSuspect(binding, "heartbeat-send-failed");
+        lost("heartbeat-send-failed");
         return;
       }
       binding.heartbeatOutstandingAt = sentAt;
       binding.heartbeatDeadlineTimerId = this.setTimer(() => {
         binding.heartbeatDeadlineTimerId = 0;
-        if (this.current(binding, {
-          allowCandidate: false
-        }) && binding.state === "READY" && binding.heartbeatOutstandingAt === sentAt) this.markSuspect(binding, "heartbeat-unacknowledged");
+        if (beating() && binding.heartbeatOutstandingAt === sentAt) lost("heartbeat-unacknowledged");
       }, deadlineMs, binding, "heartbeat-deadline");
     };
     tick();
-    if (!this.current(binding, {
-      allowCandidate: false
-    }) || binding.state !== "READY") return false;
+    if (!beating()) return false;
     this.heartbeatTimer = this.session.scope.setInterval(tick, periodMs, "transport-heartbeat", {
       phase: "SESSION"
     });
@@ -674,7 +679,9 @@ export class TransportAdapter {
     this.reconnectAttempt = 0;
     this.session.resolveRelayReady?.(true);
     this.session.resolveRelayReady = null;
-    return dispatchIntent(this.session);
+    const sent = dispatchIntent(this.session);
+    if (sent) this.startHeartbeat(binding);
+    return sent;
   }
   admit(packet, binding, bypass = false) {
     if (bypass) return "ACCEPT";

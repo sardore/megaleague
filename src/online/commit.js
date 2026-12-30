@@ -1,5 +1,5 @@
 import { sessionRuntime } from "./session-model.js";
-import { stalePacket, clearMatchReadyCommitWatchdog, setMatchIdentity, activateOnlineApplicationRoutes } from "./matching.js";
+import { stalePacket, clearMatchReadyCommitWatchdog, setMatchIdentity, activateOnlineApplicationRoutes, queueTicketPrefix } from "./matching.js";
 import { failSession } from "./cleanup.js";
 import { RelayDataConnection } from "./channel.js";
 import { systems } from "../runtime/systems.js";
@@ -100,6 +100,16 @@ export function restoreCommittedSession(session, packet, options = {}) {
     canonicalRevision: Number(state_runtime_config.currentGame()?.networkRevision || state_online_lobby.LobbyEngine.debug().revision || 0)
   });
 }
+/**
+ * 줄에 설 때마다 새 대기표를 쓴다. 서버는 끊긴 연결을 45초 뒤에야 알아채는데, 같은 표로 다시 서면
+ * 이미 줄에 있는 줄 알고 새 연결을 넣지 않아 아무도 만나지 못한다.
+ */
+function takeQueueTicket(session) {
+  const league = state_ui_deck.LeagueFormatOwner.normalizeLeague(session.context?.league || state_ui_deck.leagueSelection);
+  session.queueEntryId = sessionRuntime.randomToken(session.mode === "BOSS_COOP" ? "boss-queue" : queueTicketPrefix(league));
+  session.queueTicketUsed = false;
+  sessionRuntime.counters.queueEntryMutationCount++;
+}
 export function dispatchIntent(session) {
   if (sessionRuntime.activeSession !== session || !session.transport.ready || session.committed) return false;
   if (session.kind === "room.create") return session.transport.system({
@@ -113,6 +123,11 @@ export function dispatchIntent(session) {
     roomCode: session.roomCode
   });
   if (session.kind === "matchmaking") {
+    session.scope?.cancelResource?.(session.queueReturnTimerId);
+    session.queueReturnTimerId = 0;
+    if (session.queueTicketUsed) takeQueueTicket(session);
+    session.queueTicketUsed = true;
+    if (state_ui_deck.p2p) state_ui_deck.p2p.queueEntryId = session.queueEntryId;
     const queueLeague = session.mode === "PVP" ? state_ui_deck.LeagueFormatOwner.normalizeLeague(session.context?.league || state_ui_deck.leagueSelection) : null;
     const queueComposition = null;
     const sent = session.transport.system({
@@ -152,6 +167,9 @@ export function freshSession({
     pendingOffer: null,
     readyOfferIds: new Set(),
     matchCommitWatchdogTimerId: 0,
+    queueReturnTimerId: 0,
+    declinedMatchId: "",
+    peerAway: false,
     committed: false,
     committedAt: 0,
     connection: null,
@@ -174,9 +192,6 @@ export function freshSession({
   session.relayReadyPromise = new Promise(resolve => {
     session.resolveRelayReady = resolve;
   });
-  if (kind === "matchmaking") {
-    session.queueEntryId = sessionRuntime.randomToken(mode === "BOSS_COOP" ? "boss-queue" : "queue");
-    sessionRuntime.counters.queueEntryMutationCount++;
-  }
+  if (kind === "matchmaking") takeQueueTicket(session);
   return session;
 }

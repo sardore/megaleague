@@ -519,7 +519,9 @@ export function bindOnlineLeagueEntryControls(root) {
   root.querySelectorAll(".onlineLeagueTab").forEach(button => {
     button.onclick = () => {
       const next = state_ui_deck.LeagueFormatOwner.normalizeLeague(button.dataset.league);
-      if (next !== state_ui_deck.leagueSelection) setLeague(next, true);else syncLeagueSelectionSurface();
+      if (next === state_ui_deck.leagueSelection) return;
+      systems.OnlineRuntime?.matchmaking?.stop?.("league-change");   // 찾던 것은 고르기 전의 리그다
+      setLeague(next, true);
       systems.OnlineRuntime?.ui?.showEntry?.({
         source: "ONLINE_LEAGUE_CHANGED"
       });
@@ -528,7 +530,9 @@ export function bindOnlineLeagueEntryControls(root) {
   root.querySelectorAll(".onlineCompositionChoice").forEach(button => {
     button.onclick = () => {
       const next = state_ui_deck.LeagueFormatOwner.normalizeComposition(button.dataset.composition);
-      if (next !== state_ui_deck.comprehensiveComposition) setComprehensiveComposition(next, true);else syncLeagueSelectionSurface();
+      if (next === state_ui_deck.comprehensiveComposition) return;
+      systems.OnlineRuntime?.matchmaking?.stop?.("composition-change");
+      setComprehensiveComposition(next, true);
       systems.OnlineRuntime?.ui?.showEntry?.({
         source: "ONLINE_COMPOSITION_CHANGED"
       });

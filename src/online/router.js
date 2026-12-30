@@ -37,7 +37,10 @@ export function initializeOnlineRouter() {
           return true;
         case "match.offer":
           return receiveMatchOffer(session, packet);
+        case "match.cancelled":
+          return true;
         case "match.offer-cancelled":
+          if (packet.matchId === session.declinedMatchId) return true;
           if (packet.matchId !== session.pendingOffer?.matchId) return stalePacket("STALE_OFFER_CANCEL");
           clearMatchReadyCommitWatchdog(session);
           session.pendingOffer = null;
@@ -45,6 +48,7 @@ export function initializeOnlineRouter() {
           if (session.machine.state === "HANDSHAKING") session.machine.transition("MATCHMAKING", "offer-cancelled");
           return true;
         case "match.ready-ack":
+          if (packet.matchId === session.pendingOffer?.matchId) session.pendingOffer.acknowledged = true;
           return true;
         case "session.commit":
           return commitSession(session, packet, binding, routePacket);
@@ -58,6 +62,7 @@ export function initializeOnlineRouter() {
             return true;
           }
           session.resumeState = ["IN_BATTLE", "LOBBY"].includes(session.machine.state) ? session.machine.state : session.resumeState;
+          session.peerAway = true;
           sessionRuntime.RestoreTransaction.begin(session, binding, "remote-peer-disconnected");
           if (session.machine.state !== "RECONNECTING") session.machine.transition("RECONNECTING", "remote-peer-disconnected");
           session.routesReady = false;
@@ -65,9 +70,12 @@ export function initializeOnlineRouter() {
             state_ui_deck.p2p.connected = false;
             state_ui_deck.p2p.connectionInterrupted = true;
           }
+          sessionRuntime.projectStatus();
           return true;
         case "session.peer-reconnected":
           {
+            session.peerAway = false;
+            sessionRuntime.projectStatus();
             if (state_ui_deck.p2p) {
               state_ui_deck.p2p.connected = true;
               state_ui_deck.p2p.connectionInterrupted = false;
@@ -151,6 +159,8 @@ export function initializeOnlineRouter() {
             });
             return true;
           }
+          // 상대가 취소한 순간 보낸 대답은 서버에서 늦은 대답이 된다. 나는 이미 줄로 돌아가 있으니 계속 찾는다
+          if (session.kind === "matchmaking" && packet.code === "STALE_MATCH_OFFER") return stalePacket(packet.code);
           failSession(packet.code || "RELAY_FAILURE", packet.detail || "", {
             terminal: true
           });

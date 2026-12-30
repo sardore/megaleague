@@ -68,7 +68,8 @@ export function initializeOnlineIntents() {
         sessionRuntime.projectStatus();
         return true;
       }
-      if (sessionRuntime.activeSession && !['CLOSED', 'FAILED', 'IDLE'].includes(sessionRuntime.activeSession.machine.state)) return false;
+      const busy = sessionRuntime.activeSession;
+      if (busy && (busy.committed || busy.kind === "spectator") && !['CLOSED', 'FAILED', 'IDLE'].includes(busy.machine.state)) return false;
       return beginSession({
         kind: "matchmaking",
         mode: normalized,
@@ -83,11 +84,15 @@ export function initializeOnlineIntents() {
         queueEntryId: sessionRuntime.activeSession.queueEntryId,
         mode: cancelledMode
       });
-      sessionRuntime.CleanupCoordinator.close("matchmaking-cancel", {
-        notify: false
-      });
+      this.stop("matchmaking-cancel");
       if (cancelledMode === "BOSS_COOP") systems.__redTimeoraBossRaid?.openMenu?.();else sessionRuntime.UIControllerRuntime.showEntry();
       return true;
+    },
+    /** 아직 상대가 없는 기다림(매칭, 방)을 끝낸다. 상대와 이어진 뒤라면 건드리지 않는다. */
+    stop(reason = "matchmaking-stop") {
+      const session = sessionRuntime.activeSession;
+      if (!session || session.committed || session.kind === "spectator") return false;
+      return sessionRuntime.CleanupCoordinator.close(reason, { notify: true });
     },
     wake(reason = "wake") {
       return sessionRuntime.LifecycleCoordinator.foreground(reason);

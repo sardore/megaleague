@@ -16,6 +16,7 @@ import { endTurn, execute } from "../engine/execution.js";
 import { timeClockMiniHTML, timeNormDeg, timePaidAmountFromAction, timeRecallValue, timeSetInputLock, timeSyncSuppressionVisuals, state_features_timeora } from "./timeora.js";
 import { onlineCurrentMatchId, onlineSafeSend, state_online_commands } from "../online/commands.js";
 import { cloneOnlineVisualEvents, mvpResultHTML, p2pSend, registerOnlineConnectionRoute, serializeOnlineBattleProjection, showEnd, state_online_connection } from "../online/connection.js";
+import { peerNotice } from "../online/lobby.js";
 import { renderManualSummonActions } from "../online/emotes.js";
 import { sendAuthoritativeOnlineState } from "../online/snapshots.js";
 import { onlineStartPacketDigest, scheduleOnlineStartPublicationRetry, traceOnlineStart } from "../online/start.js";
@@ -390,6 +391,7 @@ export function initializeFeaturesBossRaid() {
     combinedDeckValid: bossCombinedDeckValid,
     pool: bossRaidPool,
     showDeckPicker: showBossDeckPicker,
+    refreshLobby: bossRefreshOnlineLobby,
     localControlsCurrent: bossLocalControlsCurrent,
     passEmpty: bossPassEmptySlot,
     guestActionPending: () => state_online_commands.OnlineActionAdmissionOwner.hasPending(),
@@ -608,13 +610,13 @@ function bossRefreshOnlineLobby() {
     ready.textContent = state_ui_deck.p2p.bossLocalReady ? "준비 취소" : "준비 완료";
     /* R42: 덱과 충돌만 버튼의 합법성을 결정한다. 재연결 직후의 낡은
        connected=false 값 때문에 이미 열린 대기실 버튼이 영구 비활성화되지 않는다. */
-    ready.disabled = !mine || conflict || !!state_ui_deck.p2p.battleStarted;
+    ready.disabled = !mine || conflict || !!state_ui_deck.p2p.battleStarted || !!peerNotice();
     ready.classList.toggle("room-ready-on", !!state_ui_deck.p2p.bossLocalReady && !conflict);
     ready.dataset.transportState = bossTransportUsable() ? "online" : "recovering";
   }
   const status = document.getElementById("bossDeckStatus");
   if (status) {
-    status.textContent = `내 덱 ${bossRaidSelection.length}/2${state_ui_deck.p2p.bossLocalReady ? " · 준비 완료" : ""} · 동료 ${state_ui_deck.p2p.bossRemoteDeck?.length || 0}/2${state_ui_deck.p2p.bossRemoteReady ? " · 준비 완료" : ""}`;
+    status.textContent = peerNotice("동료") || `내 덱 ${bossRaidSelection.length}/2${state_ui_deck.p2p.bossLocalReady ? " · 준비 완료" : ""} · 동료 ${state_ui_deck.p2p.bossRemoteDeck?.length || 0}/2${state_ui_deck.p2p.bossRemoteReady ? " · 준비 완료" : ""}`;
   }
 }
 function bossRandomId(prefix = "boss") {
@@ -1671,9 +1673,12 @@ function bossAbortMatchmaking({
   const hadBossSearch = !!bossRaidNetwork;
   bossMatchUiAllowed = false;
   bossStopNetwork();
-  if (systems.OnlineRuntime?.debug?.().mode === "BOSS_COOP") systems.OnlineRuntime.cleanup.close("boss-matchmaking-abort", {
-    notify: true
-  });
+  const online = systems.OnlineRuntime?.debug?.() || {};
+  if (online.mode === "BOSS_COOP") {
+    // 대기실이 열리면 홈은 감춰진다. 거기서 나올 때는 홈까지 되돌려야 빈 화면이 남지 않는다
+    if (online.committed) systems.OnlineRuntime.returnToSetup("boss-matchmaking-abort");
+    else systems.OnlineRuntime.cleanup.close("boss-matchmaking-abort", { notify: true });
+  }
   if (bossSession) {
     try {
       state_ui_deck.p2p.conn?.close?.();

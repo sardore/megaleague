@@ -9,6 +9,7 @@ import { applySharedOnlineRules, p2pSend } from "./connection.js";
 import { sendOnlineEmote } from "./emotes.js";
 import { cloneAndSanitizeOnlineDeck, resetOnlineStartTransactionState, scheduleOnlineStartReplayRequest, startOnlineRoomBattleOnce, state_online_start } from "./start.js";
 import { stableOnlinePlayerId } from "./transport.js";
+import { sessionRuntime } from "./session-model.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 
@@ -701,7 +702,7 @@ export function initializeOnlineLobby() {
           reason: "online-room-leave"
         });
       };
-      document.getElementById("onlineRoomStart").onclick = startOnlineRoomBattleOnce;
+      document.getElementById("onlineRoomStart").onclick = () => sessionEnded() ? sessionRuntime.UIControllerRuntime.rematch() : startOnlineRoomBattleOnce();
       projectControls();
       modal.classList.add("open", "online-room-r22");
       if (changed) submitDeck("sanitize-after-room-render");
@@ -884,7 +885,17 @@ export function sanitizeOnlineRoomSelection(league = onlineLeagueNow(), composit
 export function onlineDeckIsReady(deck, league = onlineLeagueNow(), composition = onlineCompositionNow(), plusStar = null, team = "P") {
   return state_ui_deck.LeagueFormatOwner.completeValid(deck, league, composition, plusStar, team);
 }
+const sessionEnded = () => sessionRuntime.activeSession?.machine.state === "FAILED";
+/** 대기실에서 상대가 사라졌으면 그 사실을 알리는 말, 아니면 빈 글 */
+export function peerNotice(who = "상대") {
+  const session = sessionRuntime.activeSession;
+  if (!session?.committed) return "";
+  if (sessionEnded()) return session.lastError?.code === "REMOTE_SESSION_ENDED" ? `${who}가 나갔습니다` : "연결이 끊겼습니다";
+  return session.peerAway ? `${who}의 연결이 끊겨 돌아오기를 기다리는 중` : "";
+}
 export function onlineRoomReadyText() {
+  const notice = peerNotice();
+  if (notice) return notice;
   const league = onlineLeagueNow(),
     composition = onlineCompositionNow(),
     remoteComposition = onlineRemoteCompositionNow();
@@ -899,8 +910,11 @@ export function refreshOnlineRoomControls() {
   if (start) {
     const lobbyState = typeof state_online_lobby.LobbyEngine !== "undefined" ? state_online_lobby.LobbyEngine.ready() : null;
     const canStart = state_ui_deck.p2p.role === "host" && !!lobbyState?.local && !!lobbyState?.remote && !!state_online_lobby.LobbyEngine?.hasAuthoritativeState?.() && !state_ui_deck.p2p.onlineStartPending && !state_ui_deck.p2p.battleStarted;
-    start.disabled = !canStart;
-    if (state_ui_deck.p2p.role !== "host") start.textContent = "상대 준비 대기";else if (state_ui_deck.p2p.onlineStartPending) start.textContent = "선후공 결정 중";else start.textContent = "전투 시작";
+    start.disabled = !canStart || !!sessionRuntime.activeSession?.peerAway;
+    if (sessionEnded()) {
+      start.disabled = state_ui_deck.p2p.sessionMode !== "matchmaking";
+      start.textContent = start.disabled ? "전투 시작" : "다시 매칭";
+    } else if (state_ui_deck.p2p.role !== "host") start.textContent = "상대 준비 대기";else if (state_ui_deck.p2p.onlineStartPending) start.textContent = "선후공 결정 중";else start.textContent = "전투 시작";
   }
 }
 export function finishOnlineInvaderEdit() {

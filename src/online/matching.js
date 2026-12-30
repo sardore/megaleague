@@ -4,6 +4,7 @@ import { state_ui_deck } from "../ui/deck.js";
 import { systems } from "../runtime/systems.js";
 import { state_online_commands } from "./commands.js";
 import { onlineRulesPayload, applySharedOnlineRules } from "./connection.js";
+import { dispatchIntent } from "./commit.js";
 export function stalePacket(code) {
   sessionRuntime.counters.staleCallbackDropCount++;
   sessionRuntime.recordError(code, "stale relay callback dropped");
@@ -11,6 +12,33 @@ export function stalePacket(code) {
 }
 export function initializeOnlineMatching() {
   sessionRuntime.MATCH_COMMIT_TIMEOUT_MS = 8000;
+}
+/* 서버는 리그를 보지 않고 온 순서대로 둘씩 짝을 짓는다. 그래서 대기표에 리그를 적어 두고, 짝이 왔을 때 서로 맞춰 본다. */
+export const queueTicketPrefix = league => `queue.${league}`;
+const ticketLeague = ticket => /^queue\.([a-z]+)-/.exec(String(ticket || ""))?.[1] || "";
+/** 짝이 되고도 대답이 없던 상대의 대기표. 다시 연결한 상대는 새 표를 들고 오므로 막히지 않는다. */
+const silentTickets = new Set();
+/**
+ * 맞지 않는 짝을 물린다. 둘 중 하나가 잠깐 줄에서 빠져야 남은 쪽이 다음 사람을 만난다.
+ * 누가 빠질지는 양쪽이 똑같이 아는 matchId 로 정하고, 대답 없는 상대라면 언제나 내가 빠진다.
+ */
+function declineOffer(session, offer, reason) {
+  const hostLeaves = parseInt(offer.matchId.slice(-1), 16) % 2 === 0;
+  const leave = reason === "silent" || hostLeaves === (offer.role === "host");
+  clearMatchReadyCommitWatchdog(session);
+  session.pendingOffer = null;
+  session.readyOfferIds.clear();
+  session.declinedMatchId = offer.matchId;
+  session.scope?.record?.("match-offer-declined", { matchId: offer.matchId, reason, leave });
+  if (session.machine.state === "HANDSHAKING") session.machine.transition("MATCHMAKING", `offer-declined:${reason}`);
+  if (!leave) return true;
+  session.transport?.system?.({ type: "match.cancel", mode: session.mode, queueEntryId: session.queueEntryId, reason });
+  session.scope?.cancelResource?.(session.queueReturnTimerId);
+  session.queueReturnTimerId = session.scope?.setTimeout?.(() => {
+    session.queueReturnTimerId = 0;
+    if (!session.pendingOffer) dispatchIntent(session);
+  }, 1500 + Math.random() * 1500, "queue-return", { phase: "SESSION" }) || 0;
+  return true;
 }
 export function clearMatchReadyCommitWatchdog(session) {
   const timerId = session?.matchCommitWatchdogTimerId;
@@ -39,6 +67,11 @@ export function recoverUncommittedMatch(session, reason = "match-commit-timeout"
     matchId: session.pendingOffer.matchId || null,
     recoveryCount
   });
+  // 서버는 내 대답을 받았는데 짝이 확정되지 않았다: 상대가 멈춘 것이니 다른 사람을 찾는다
+  if (session.pendingOffer.acknowledged) {
+    silentTickets.add(session.pendingOffer.remoteQueueEntryId);
+    return declineOffer(session, session.pendingOffer, "silent");
+  }
   if (recoveryCount >= 2) return failSession("MATCH_COMMIT_TIMEOUT", "relay가 매칭 확정을 완료하지 못했습니다.", {
     terminal: true
   });
@@ -126,7 +159,7 @@ export function resumePrecommitIntent(session, reason = "foreground-precommit") 
 export function receiveMatchOffer(session, packet) {
   if (session.kind !== "matchmaking" || packet.queueEntryId !== session.queueEntryId || packet.mode !== session.mode) return stalePacket("STALE_MATCH_OFFER");
   if (session.mode === "PVP") {
-    const offeredLeagueRaw = String(packet.league || "").trim();
+    const offeredLeagueRaw = String(packet.league || ticketLeague(packet.remoteQueueEntryId)).trim();
     const wantedLeague = state_ui_deck.LeagueFormatOwner.normalizeLeague(session.context?.league || state_ui_deck.leagueSelection),
       offeredLeague = offeredLeagueRaw ? state_ui_deck.LeagueFormatOwner.definitions[offeredLeagueRaw] ? offeredLeagueRaw : null : wantedLeague;
     if (!offeredLeague) return stalePacket("LEAGUE_MATCH_OFFER_INVALID");
@@ -134,10 +167,11 @@ export function receiveMatchOffer(session, packet) {
       const offeredCompositionRaw = String(packet.composition || "").trim();
       if (offeredCompositionRaw && !state_ui_deck.LeagueFormatOwner.comprehensivePatterns[offeredCompositionRaw]) return stalePacket("LEAGUE_MATCH_OFFER_COMPOSITION_INVALID");
     }
-    if (offeredLeague !== wantedLeague) return stalePacket("LEAGUE_MATCH_OFFER_MISMATCH");
+    if (offeredLeague !== wantedLeague) return declineOffer(session, packet, "league");
   }
   if (!packet.remotePlayerId || packet.remotePlayerId === sessionRuntime.playerId) return failSession("SELF_MATCH_REJECTED", "relay offered the same player identity");
   if (!["host", "guest"].includes(packet.role)) return failSession("ROLE_ARBITRATION_INVALID", String(packet.role || "missing"));
+  if (silentTickets.has(packet.remoteQueueEntryId)) return declineOffer(session, packet, "silent");
   if (session.pendingOffer?.matchId && session.pendingOffer.matchId !== packet.matchId) return stalePacket("CONCURRENT_MATCH_OFFER");
   if (session.readyOfferIds.has(packet.matchId)) {
     sessionRuntime.counters.duplicateOfferDropCount++;

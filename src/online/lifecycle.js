@@ -71,6 +71,7 @@ export function initializeOnlineLifecycle() {
       });
       if (!session.committed || !session.sessionToken) {
         const resumed = resumePrecommitIntent(session, `foreground:${reason}`);
+        if (session.transport?.waiting(candidate)) session.transport.startHeartbeat(candidate);   // 자리를 비운 사이 끊겼는지 바로 확인한다
         session.scope?.record?.("foreground-precommit-resumed", {
           reason: String(reason),
           state: session.machine.state,

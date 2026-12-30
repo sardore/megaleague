@@ -1,6 +1,6 @@
 import { sessionRuntime } from "./session-model.js";
 import { state_ui_deck, syncLeagueSelectionSurface } from "../ui/deck.js";
-import { state_online_lobby } from "./lobby.js";
+import { refreshOnlineRoomControls, state_online_lobby } from "./lobby.js";
 import { state_runtime_config } from "../runtime/config.js";
 import { hideCardTooltip } from "../ui/cards.js";
 import { state_ui_results } from "../ui/results.js";
@@ -10,6 +10,20 @@ import { state_ui_action_panel } from "../ui/action-panel.js";
 import { showEnd, lockOnlineSettings } from "./connection.js";
 import { updateDeckSetup } from "../ui/setup.js";
 import { playVisuals } from "../presentation/animations.js";
+/** 자동 매칭 버튼 하나가 시작과 취소를 맡는다. */
+export function paintAutoMatch() {
+  const button = document.getElementById("openAutoMatch");
+  if (!button) return;
+  const session = sessionRuntime.activeSession,
+    state = session?.machine.state,
+    searching = session?.kind === "matchmaking" && session.mode === "PVP" && !session.committed && !["CLOSED", "FAILED", "ENDING"].includes(state),
+    label = !searching ? `${state_ui_deck.LeagueFormatOwner.definition(state_ui_deck.leagueSelection).label} 자동 매칭` : ["MATCHMAKING", "HANDSHAKING"].includes(state) ? "상대 찾는 중" : "연결 중";
+  button.setAttribute("aria-busy", String(searching));
+  if (button.dataset.label === label) return;
+  button.dataset.label = label;
+  button.classList.toggle("searching", searching);
+  button.innerHTML = searching ? `<i></i>${label}<span>취소</span>` : label;
+}
 export function initializeOnlineProjection() {
   sessionRuntime.projectStatusDom = () => {
     const session = sessionRuntime.activeSession,
@@ -21,13 +35,9 @@ export function initializeOnlineProjection() {
       node.textContent = text;
       node.hidden = !session;
     }
-    const autoMatchButton = document.getElementById("openAutoMatch");
-    if (autoMatchButton) {
-      const pending = !!(session?.kind === "matchmaking" && session.mode === "PVP" && !session.committed && !['CLOSED', 'FAILED', 'ENDING'].includes(state));
-      autoMatchButton.disabled = pending;
-      autoMatchButton.textContent = pending ? "매칭 중…" : `${state_ui_deck.LeagueFormatOwner.definition(state_ui_deck.leagueSelection).label} 자동 매칭`;
-      autoMatchButton.setAttribute("aria-busy", pending ? "true" : "false");
-    }
+    paintAutoMatch();
+    if (session?.committed && document.getElementById("roomReadyState")) refreshOnlineRoomControls();
+    if (session?.committed && document.getElementById("bossDeckStatus")) systems.__redTimeoraBossRaid?.refreshLobby?.();
     const code = document.getElementById("roomCodeText");
     if (code) code.textContent = session?.roomCode || "------";
     const identity = document.getElementById("onlineRuntimeIdentity");
@@ -224,6 +234,7 @@ export function initializeOnlineProjection() {
         detached: true
       };
       document.getElementById("modal")?.classList.remove("open", "online-room-r22", "online-room-closing");
+      document.body.classList.remove("online-lobby-open");
       lockOnlineSettings(false);
       state_ui_results.NavigationApplication.request("home");
       updateDeckSetup();
