@@ -5,8 +5,9 @@ import { CHARACTER_ART } from "../../src/ui/character-art.js";
 import { figureHTML } from "../../src/ui/character-figures.js";
 import { CHARACTER_SPRITES, characterSpriteHTML } from "../../src/ui/character-sprites.js";
 
-test("Sweetna's composition tile displays an upper-body face-focused portrait", () => {
-  const html = characterSpriteHTML("sweetna", "portrait");
+const drawn = { sweetna: { src: "./assets/media/sweetna.webp", focusX: 52, focusY: 42, portraitScale: 1.32 } };
+test("a registered illustration displays an upper-body face-focused portrait on composition tiles", () => {
+  const html = characterSpriteHTML("sweetna", "portrait", drawn);
   assert.match(html, /character-sprite--portrait/);
   assert.match(html, /sweetna\.webp/);
   assert.match(html, /sprite-focus-x:52%/);
@@ -14,22 +15,22 @@ test("Sweetna's composition tile displays an upper-body face-focused portrait", 
   assert.match(html, /sprite-portrait-scale:1\.32/);
 });
 
-test("Master has no sprite and keeps its placeholder art", () => {
-  assert.equal(characterSpriteHTML("master", "portrait"), "");
+test("every character shares the placeholder art until all illustrations are ready", () => {
+  assert.deepEqual(Object.keys(CHARACTER_SPRITES), []);
+  assert.equal(characterSpriteHTML("sweetna", "portrait"), "");
   assert.equal(characterSpriteHTML("master"), "");
-  assert.equal(CHARACTER_SPRITES.master, undefined);
+  assert.match(figureHTML("sweetna"), /characters\/sweetna\.svg/);
 });
 
 test("other surfaces render full-body sprites and bench cards use compact sprites", () => {
-  assert.match(characterSpriteHTML("sweetna"), /character-sprite--full/);
-  assert.match(characterSpriteHTML("sweetna", "full"), /character-sprite--full/);
-  assert.match(characterSpriteHTML("sweetna", "small"), /character-sprite--small/);
+  assert.match(characterSpriteHTML("sweetna", "full", drawn), /character-sprite--full/);
+  assert.match(characterSpriteHTML("sweetna", undefined, drawn), /character-sprite--full/);
+  assert.match(characterSpriteHTML("sweetna", "small", drawn), /character-sprite--small/);
 });
 
 test("unregistered characters fall back to placeholder art", () => {
   assert.equal(characterSpriteHTML("not-registered", "portrait"), "");
   assert.ok(Object.isFrozen(CHARACTER_SPRITES));
-  assert.ok(Object.isFrozen(CHARACTER_SPRITES.sweetna));
 });
 
 test("Sweetna image asset is high-resolution with transparent pixels", async () => {

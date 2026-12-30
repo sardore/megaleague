@@ -14,7 +14,7 @@ const C = {                                  // 위쪽 빛, 본색, 아래 그�
 };
 const pick = `hermit=nautilus-shell:sand stareel=eel:gold mole=mole:brown boar=boar:storm mantis=praying-mantis:green fang=bestial-fangs:ice frog=frog:green turtle=tortoise:moss
 mushroom=super-mushroom:red bee=bee:gold tail=dove:white ember=fox:orange snail=snail:moss chameleon=chameleon-glyph:bloom cloud=raining:storm hawk=eagle-head:brown wayli=sperm-whale:blue
-bkeno=smoking-volcano:red huve=burning-meteor:orange master=leaf-swirl:mint sweetna=wrapped-sweet:pink iruma=daisy:gold iceknight=mounted-knight:ice awakenedIruma=lotus:bloom dragonfish=sea-dragon:sea
+bkeno=smoking-volcano:red huve=burning-meteor:orange master=leaf-swirl:mint sweetna=spiral-lollipop:pink iruma=daisy:gold iceknight=mounted-knight:ice awakenedIruma=lotus:bloom dragonfish=sea-dragon:sea
 silvrae=spiked-dragon-head:steel flameflower=flower-emblem:orange lunari=moon:indigo horizintal=sunrise:dusk ruby=fire-gem:crimson kingprawn=shrimp:orange yggdrasil=holy-oak:green
 angel=angel-wings:white grange=cactus:moss flappis=whirlwind:mint eterna=octopus:crimson toxious=wyvern:toxic abigate=swirled-shell:violet jungles=monstera-leaf:green jetski=speed-boat:sea
 aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe:red heroncaptain=heron:ice shuvi=evil-bat:crimson phantomMuner=top-hat:violet magSnail=spiked-snail:red
