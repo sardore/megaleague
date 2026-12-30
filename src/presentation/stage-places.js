@@ -1,4 +1,4 @@
-// 좀비굴의 다섯 지역과 모험의 바다. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
+// 좀비굴의 다섯 지역과 모험의 바다·화산. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
 // 빛이 뒤에서 앞으로 오며, 빛을 보는 면은 밝고 등진 면은 어둡다. 가장 가까운 물건이 양옆을 감싼다.
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 
@@ -300,7 +300,40 @@ const sea = {
   cloth(g, w, H) { for (const [t, tall, k, seed] of [[-.005, 1, 1.25, 51], [.055, .72, 1, 55], [.95, .7, 1, 57], [1.005, 1.02, 1.25, 61]]) weed(g, w * t, H, H * tall, k * H / 116, '#0f4a55', '#2f8c78', seed); }
 };
 
-const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea };
+/* ── 잿불 화산: 돌기둥이 둘러싼 식은 분화구 ── */
+/** 육각 돌기둥. 빛은 화면 한가운데에서 온다 */
+function basalt(g, x, foot, a, tall, body, cx) {
+  const s = x < cx ? 1 : -1, k = a * .42, y = foot - tall, q = (u, v) => [x + s * u * a, v];
+  fill(g, mix(body, P.deep, .55), q(-1, y), q(-.5, y + k), q(-.5, foot + k), q(-1, foot)); fill(g, mix(body, P.deep, .25), q(-.5, y + k), q(.5, y + k), q(.5, foot + k), q(-.5, foot + k)); fill(g, mix(body, P.lit, .22), q(.5, y + k), q(1, y), q(1, foot), q(.5, foot + k));
+  fill(g, mix(body, P.lit, .42), q(-1, y), q(-.5, y - k), q(.5, y - k), q(1, y), q(.5, y + k), q(-.5, y + k));
+}
+const volcano = {
+  colors: { sun: '#ffdcb4', haze: '#8f5654', rock: '#5f4450', lit: '#dca184', wall: '#4d2f3e', deep: '#1f1424', floor: ['#8d6a66', '#5f444c', '#33222d'] },
+  lights: w => [.26, .5, .74].map(t => ({ x: w * t, a: w * .045 })), mist: ['#e0a98c', .16], floor: {}, grass: false,
+  back(g, w, H) {
+    const cx = w / 2, up = footing(w, H), r = random(29), q = (x, y) => [cx + x * H, y * H];
+    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#2a1a2c', '#54303f', '#8f5654')); glow(g, cx, H * .5, H * 1.15, '#d08a70', .6, .85);
+    // 연기: 위로 갈수록 크고 옆으로 눕는다
+    const plume = [[.004, .43, .04], [-.02, .37, .055], [.04, .32, .07], [0, .24, .09], [.1, .19, .11], [.06, .08, .13], [.22, .05, .15], [.2, -.08, .18], [.42, -.06, .2]];
+    for (const [c, dx, k] of [['#573143', .015, 1], ['#693d4a', 0, .9], ['#774851', -.02, .74]]) { g.fillStyle = c; g.beginPath(); for (const [x, y, R] of plume) { const p = q(x + dx, y + dx); g.moveTo(p[0] + R * k * H, p[1]); g.arc(...p, R * k * H, 0, TAU); } g.fill(); }
+    // 먼 화산
+    fill(g, '#6b3b49', q(-.9, 1.06), q(-.42, .84), q(-.2, .64), q(-.055, .45), q(.055, .45), q(.2, .64), q(.42, .84), q(.9, 1.06));
+    fill(g, '#87504f', q(-.9, 1.06), q(-.42, .84), q(-.2, .64), q(-.055, .45), q(-.03, .45), q(-.05, .62), q(-.12, .8), q(-.26, 1.06)); fill(g, '#5a3041', q(.055, .45), q(.2, .64), q(.42, .84), q(.9, 1.06), q(.34, 1.06), q(.16, .82), q(.08, .62));
+    oval(g, ...q(0, .45), H * .056, H * .014, '#3c1f30'); oval(g, ...q(0, .453), H * .042, H * .009, '#ffc27a'); fill(g, '#f08448', q(-.012, .455), q(-.018, .52), q(-.004, .58), q(-.016, .65), q(.002, .72), q(-.002, .65), q(.01, .58), q(-.002, .52), q(.012, .455));
+    glow(g, ...q(0, .45), H * .34, '#ff9a55', .6);
+    haze(g, w, H, .6, P.haze, .8);
+    // 둘러싼 돌기둥: 뒷줄은 높고 옅고, 앞줄은 낮고 짙다. 가운데로 올수록 낮다
+    for (const [far, a, tall] of [[.42, .062, 1], [.12, .078, .7]]) for (const s of [-1, 1]) for (let x = cx + s * (H * .36 + far * H * .1), i = 0; x > -a * H * 2 && x < w + a * H * 2; x += s * a * H * 1.5, i++) {
+      const side = Math.min(1, Math.abs(x - cx) / (w * .5)), t = H * tall * (.14 + side * .62 + (i % 3) * .07 + r() * .1); basalt(g, x, up(x) + 1, a * H, t, mix(P.rock, P.haze, far), cx); }
+  },
+  props(g, w, h, H, u) {
+    const D = h - H, cx = w / 2, stack = (x, y, k, list) => { shadow(g, x, y + k * .6, k * 2.2); for (const [dx, dy, tall] of list) basalt(g, x + dx * k, y + dy * k, k, tall * k, P.rock, cx); };
+    stack(w * .005, H + D * .2, u * .42, [[0, -.7, 4.6], [1.55, -.3, 3], [.6, .5, 1.8]]); stack(w * .995, H + D * .22, u * .42, [[0, -.7, 3.8], [-1.55, -.3, 2.2], [-.5, .5, 1.3]]);
+    stack(w * -.01, H + D * .82, u * .8, [[0, -.7, 4.4], [1.55, -.3, 2.6], [.5, .6, 1.5]]); stack(w * 1.01, H + D * .84, u * .8, [[0, -.7, 5], [-1.55, -.3, 3.1], [-.5, .6, 1.9]]);
+  }
+};
+
+const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea, volcano };
 export const hasPlace = name => name in PLACES;
 
 export function paintPlace(name, layer, w, h, H) {

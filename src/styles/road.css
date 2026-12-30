@@ -2,6 +2,7 @@
 /* 땅마다 다른 돌의 색 */
 #road,#roadBanner{--stone-top:#b9c4bb;--stone-rim:#d3dcd2;--stone-inlay:#94a39c;--stone-inner:#a3b1a9;--stone-l:#71857f;--stone-r:#546a67;--stone-ink:#5f746f;--stone-under-l:#16302f;--stone-under-r:#0d2223;--turf:#89b57b;--turf-l:#7c7a66;--turf-r:#575b50;--pebble:#a3b5a4;--pebble-top:#c3d0bc;--pebble-l:#5d746c;--pebble-r:#3d534f}
 :is(#road,#roadBanner)[data-land=sea]{--night:#071f3a;--stone-top:#b3c7d2;--stone-rim:#d3e3ea;--stone-inlay:#8ba5b5;--stone-inner:#9cb5c4;--stone-l:#638197;--stone-r:#47647d;--stone-ink:#54718a;--stone-under-l:#123250;--stone-under-r:#0a2140;--turf:#f0d7a4;--turf-l:#8d8a84;--turf-r:#5f6675;--pebble:#a8bfca;--pebble-top:#d2e3e8;--pebble-l:#587a92;--pebble-r:#395772}
+:is(#road,#roadBanner)[data-land=volcano]{--night:#1f1424;--stone-top:#c3bab6;--stone-rim:#ded5d0;--stone-inlay:#a09591;--stone-inner:#b0a5a1;--stone-l:#7f7171;--stone-r:#615557;--stone-ink:#6d6060;--stone-under-l:#38262f;--stone-under-r:#251821;--turf:#957a75;--turf-l:#6d5256;--turf-r:#513c45;--pebble:#b0a19c;--pebble-top:#cbbdb7;--pebble-l:#6e5c5f;--pebble-r:#4d3d45}
 #road.active{display:block;position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:var(--night);scrollbar-width:none}
 #road::-webkit-scrollbar{display:none}
 body[data-screen=road] .tabs{display:none}
@@ -56,6 +57,10 @@ html body .road-chest:disabled{opacity:1}
 .road-gate:not(.open) img{filter:saturate(.5) brightness(.72)}
 #road .forest i.top{top:0;bottom:auto;background-position:50% 0}
 #road[data-land=sea] .forest::after{background:radial-gradient(96% 88% at 50% 26%,#0000 34%,#04142bb3)}
+#road[data-land=volcano] .road-soon{top:10%}
+#road[data-land=volcano] .forest::after{background:radial-gradient(74% 62% at 50% 44%,#0000,#150c14a6)}
+/* 불티 */
+:is(#road,#roadBanner)[data-land=volcano] b[style*="--k"]{width:4px;height:4px;background:#ffc98a;box-shadow:0 0 7px 2px #e27a4870}
 /* 물방울과 물고기 떼 */
 :is(#road,#roadBanner)[data-land=sea] b[style*="--k"]{width:9px;height:9px;border:1.6px solid #e6fdffd9;background:radial-gradient(circle at 32% 30%,#fff 0 13%,#d8fbff2e 16%);box-shadow:none;animation-name:bubble}
 @keyframes bubble{0%{opacity:0;translate:0 40px}18%{opacity:.85}60%{translate:7px -60px}82%{opacity:.8}100%{opacity:0;translate:-4px -130px}}
@@ -87,19 +92,9 @@ html body #setup:not([data-stage=""])[data-stage] .settings{background:none !imp
 @media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-scene em,.road-gate img,.road-chest.ready svg,.road-hero > div{animation:none}}
 .modalbox:has(.stage-sheet) #closeModal{position:absolute;z-index:3;right:14px;top:16px;float:none;margin:0}
 
-:is(#road,#roadBanner)[data-land=volcano]{
-  --night:#341e39;--stone-top:#915263;--stone-rim:#ffb879;--stone-inlay:#391f39;--stone-inner:#5b354d;--stone-l:#73314a;--stone-r:#431f3a;--stone-ink:#ffefdb;
-  --stone-under-l:#512636;--stone-under-r:#2b1b35;--turf:#ffc269;--turf-l:#a1524b;--turf-r:#5c3347;
-  --pebble:#c87057;--pebble-top:#ffbb60;--pebble-l:#904148;--pebble-r:#582f42
-}
-#road[data-land=volcano] .forest i:first-child{height:100%;background-size:cover;background-position:center 20%}
-#road[data-land=volcano] .forest::after{background:linear-gradient(#2c122318,transparent 24%,#26142b44)}
-#road[data-land=volcano] .road-soon{top:10%}
 #road .road-soon[hidden]{display:none}
-#roadBanner[data-land=volcano]{background:#532639 url(./media/road/volcano.svg) 92% 13%/144% auto}
-:is(#road,#roadBanner)[data-land=volcano] b[style*="--k"],body.volcano-battle .dust i{background:#ffde88;box-shadow:0 0 9px #ff692a;border-radius:2px;rotate:45deg}
-.road-dive.molten{background:linear-gradient(#ffa445,#b34135,#4b263c)}
-.road-dive.molten::before,.road-dive.molten::after,body.volcano-battle .stage-scene .rays{display:none}
+.road-dive.molten{background:linear-gradient(#a24a35,#4d2c41)}
+.road-dive.molten::before,.road-dive.molten::after{display:none}
 body[data-screen=road] .wallet .shard{display:none}
 body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
 @media(max-width:365px){
@@ -107,6 +102,3 @@ body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
   .road-head div{font-size:13px;padding-inline:9px}
   body[data-screen=road] .wallet{right:5px}
 }
-#road[data-land=volcano] :is(.road-isle,.road-tile svg,.road-chest svg){filter:drop-shadow(0 6px 4px #180d2770)}
-#road[data-land=volcano] .road-tile.now svg{filter:drop-shadow(0 0 9px #77caffb0)}
-#road[data-land=volcano] .road-tile.boss svg{filter:drop-shadow(0 0 12px #ff633b)}

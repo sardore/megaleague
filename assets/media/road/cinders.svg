@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 1500">
-<defs><pattern id="p" width="173" height="257" patternUnits="userSpaceOnUse"><path fill="#ffbc62" d="M65 43l4-7 2 7-4 4M139 172l2-5 2 4-3 6"/><path fill="#fb6946" d="M105 116l3-8 2 8-3 3M33 232l1-6 3 5-2 3"/></pattern></defs>
-<path fill="url(#p)" d="M0 0h650v1500H0z"/>
-</svg>

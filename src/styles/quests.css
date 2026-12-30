@@ -23,7 +23,7 @@
 .quest-icon.camp{background:url(./media/road/quest.svg) 90% 60%/auto 118%}
 .quest-icon.woods{background:url(./media/road/isle-cabin.svg) center 38%/100% auto no-repeat,#49877b}
 .quest-icon.sea{background:url(./media/road/isle-sea-wreck.svg) center 45%/110% auto no-repeat,#3475a0}
-.quest-icon.volcano{background:url(./media/road/volcano.svg) center 10%/155% auto}
+.quest-icon.volcano{background:url(./media/road/isle-crater.svg) center 52%/100% auto no-repeat,#8a5250}
 .quest-icon.chest{background:#525089;--turf:#eca439;--turf-l:#984f42;--turf-r:#682e45;--stone-under-l:#a6674d;--stone-under-r:#69263e}
 .quest-icon.chest svg{width:86%;overflow:visible}
 .quest-icon.cards{background:linear-gradient(140deg,#ac7cef,#5644ae)}

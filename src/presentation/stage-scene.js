@@ -133,70 +133,10 @@ function surface(target, x, y, width, height) {
 }
 const sunAt = (w, H) => ({ x: w * .5, y: H * .64, R: Math.min(w * .1, H * .13) });
 
-/** 좀비굴의 지역과 모험의 바다는 제 그림이 있다 */
-const placeName = () => { if (document.body.classList.contains("volcano-battle")) return "volcano"; const name = document.body.classList.contains('sea-battle') ? 'sea' : document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
-
-function caldera(layer, w, h, H) {
-  usePalette(BLOOD);
-  const g = layer("front", 0, 0, w, h);
-  g.fillStyle = ramp(g, 0, 0, 0, H, "#52254a", "#ff7653", "#ffde92");
-  g.fillRect(0,0,w,h);
-  const ridge = (color, ...pts) => fill(g,color,...pts.map(([x,y])=>[w*x,H*y]));
-  const glow = (x,y,r) => {
-    const light = g.createRadialGradient(x,y,0,x,y,r);
-    light.addColorStop(0,"#ffce53cf");
-    light.addColorStop(1,"#ff5d2b00");
-    g.fillStyle = light;
-    g.fillRect(x-r, y-r, r*2, r*2);
-  };
-  g.save();
-  g.translate(0, .27*H);
-  g.scale(1, .73);
-  glow(.65*w,.62*H,H*.62);
-  g.fillStyle = "#ffea9a";
-  g.beginPath(); g.ellipse(.65*w,.62*H,.22*H,.30*H,0,0,TAU); g.fill();
-  ridge("#cb5257",[0,1],[0,.33],[.14,.6],[.25,.49],[.56,.96],[.83,.43],[1,.62],[1,1]);
-  ridge("#922f50",[0,1],[.27,.78],[.45,.45],[.55,.45],[.72,.78],[1,1]);
-  ridge("#542341",[.22,1],[.49,.56],[.55,.45],[.72,.78],[1,1]);
-  ridge("#ff6b29",[.32,.71],[.45,.44],[.55,.44],[.66,.67],[.55,.54],[.6,.78],[.5,.53],[.41,.76],[.46,.53]);
-  glow(.5*w,.44*H,H*.36);
-  ridge("#fff594",[.44,.45],[.48,.45],[.44,.21],[.50,.37],[.56,.19],[.53,.44],[.56,.48],[.49,.47]);
-  ridge("#42203d",[0,1],[0,.54],[.12,.71],[.24,.87],[.35,.74],[.51,.96],[.68,.85],[.79,.91],[.9,.55],[1,.44],[1,1]);
-
-  g.restore();
-
-  // Broken basalt slabs recede towards the crater. Only the channels glow.
-  const depth = h-H, edge = t => w*(.12-.11*t);
-  g.fillStyle=ramp(g,0,H,0,h,"#ffcb5d","#f55d29","#b11f41");
-  g.fillRect(0,H,w,depth);
-  for (let i=0; i<6; i++) {
-    const t=(i/6)**1.38, u=((i+1)/6)**1.38;
-    const y=H+t*depth, bottom=H+u*depth, a=edge(t), b=edge(u);
-    fill(g,"#a74743",[a,y+1],[w-a,y+1],[w-b,bottom],[b,bottom]);
-    fill(g,i%2?"#4c293e":"#502b43",[a+4,y+1],[w-a-4,y+1],[w-b-5,bottom-1],[b+5,bottom-1]);
-    for (let j=0; j<4; j++) {
-      const f=.12+j*.22+(i%2)*.1;
-      const x=a+(w-2*a)*f, end=b+(w-2*b)*f;
-      fill(g,"#321d36",[x,y+1],[x+2,y+1],[end+2,bottom],[end-1,bottom]);
-    }
-    for (const side of [0,1]) {
-      const r = w*(.05+i*.009);
-      g.save();
-      if (side) { g.translate(w,0); g.scale(-1,1); }
-      glow(a,(y+bottom)/2,r*1.4);
-      fill(g,"#29182f",[0,y-r],[r*.65,y-r*.45],[r*.68,bottom],[0,bottom+r*.25]);
-      fill(g,"#96394b",[0,y-r],[r*.65,y-r*.45],[r*.32,y-r*.24],[0,y-r*.36]);
-      fill(g,"#ff8540",[r*.32,y-r*.24],[r*.65,y-r*.45],[r*.55,y+r*.12],[r*.56,y-r*.29]);
-      g.restore();
-    }
-  }
-}
+/** 좀비굴의 지역과 모험의 바다·화산은 제 그림이 있다 */
+const placeName = () => { const on = document.body.classList, name = on.contains('sea-battle') ? 'sea' : on.contains('volcano-battle') ? 'volcano' : document.body.dataset.zcRegion; return hasPlace(name) ? name : ''; };
 
 function paint(layer, w, h, H) {
-  if (placeName() === "volcano") {
-    for (const name of ["sky","clouds","beams","cloth","grass"]) layer(name,0,0,1,1);
-    return caldera(layer,w,h,H);
-  }
   if (placeName()) return paintPlace(placeName(), layer, w, h, H);
   usePalette(inWoods() ? WOODS : document.body.classList.contains('boss-raid-active') ? BLOOD : DUSK);
   if (P === WOODS) return clearing(layer, w, h, H);

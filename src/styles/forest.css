@@ -15,7 +15,7 @@ html body :is(.play-main,.play-road){grid-column:1/-1;border-radius:32px;aspect-
 .play-art{position:absolute;inset:0;overflow:hidden;border-radius:23px;container-type:size}
 :is(.play-main,.play-road) .play-art{border-radius:28px}
 .play-art .mode-stage{bottom:0;width:max(100cqw,176cqh)}
-.play-main .mode-stage{left:50%}
+.play-main .mode-stage{left:54%}
 .play-art::after{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(#0a162a00,#0a162ab3)}
 :is(.play-main,.play-road) .play-art::after{inset:0;background:linear-gradient(18deg,#0a162acc,#0a162a00 40%)}
 .play > b{position:absolute;z-index:1;left:0;right:0;bottom:9px;font-size:15.5px;font-weight:900;line-height:1;letter-spacing:-.055em;text-align:center;text-shadow:0 1px 5px #0a162acc;white-space:nowrap;word-spacing:.1em}
@@ -24,6 +24,7 @@ html body :is(.play-main,.play-road){grid-column:1/-1;border-radius:32px;aspect-
 .play-main > b{font-size:32px;bottom:19px}
 #roadBanner{background:radial-gradient(80% 90% at 56% 40%,#0000,#041317a6),url(./media/road/mid.svg) 50% 86%/auto 560%,url(./media/road/far.svg) 50% 86%/auto 560%,url(./media/road/glow.svg) 50% 60%/auto 300%}
 #roadBanner[data-land=sea]{background:radial-gradient(80% 90% at 56% 40%,#0000,#04142ba6),url(./media/road/sea-mid.svg) 50% 62%/auto 520%,url(./media/road/sea-far.svg) 50% 74%/auto 480%,url(./media/road/sea-glow.svg) 50% 34%/auto 330%}
+#roadBanner[data-land=volcano]{background:radial-gradient(80% 90% at 56% 40%,#0000,#150c14a6),url(./media/road/volcano-mid.svg) 50% 80%/auto 470%,url(./media/road/volcano-far.svg) 50% 73%/auto 330%,url(./media/road/volcano-glow.svg) 50% 68%/auto 300%}
 #roadBanner > b{position:absolute;width:5px;height:5px;border-radius:50%;scale:var(--k);background:#f6f3b0;box-shadow:0 0 9px 3px #e4ee8a8c;animation:firefly var(--t) ease-in-out var(--d) infinite}
 #roadBanner > svg{position:absolute;inset:0;width:100%;height:100%}
 html body .play:focus-visible{outline:3px solid var(--go);outline-offset:2px}
@@ -51,9 +52,3 @@ html body .composition-choice.active{background:#fffdf8;box-shadow:inset 0 0 0 2
 
 /* ── 창 ── */
 .online-entry-actions{position:sticky;z-index:2;bottom:-16px;margin:8px -14px -16px !important;padding:12px 14px 16px;background:linear-gradient(#fbf4e800,#fbf4e8 14px);box-shadow:0 24px 0 #fbf4e8}
-/* Wide cards keep the full trophy in frame while the stands fill the sides. */
-@container (aspect-ratio > 12/7){
-  .play-main .mode-stage{inset:0;translate:none;width:100%;height:100%}
-  .play-main .mode-stage > i:first-child{background-size:cover}
-  .play-main .mode-stage > i:last-child{background-size:contain}
-}

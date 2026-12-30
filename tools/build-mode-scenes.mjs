@@ -1,4 +1,5 @@
 // 240×140. Keep the emblem inside the centre square for portrait crops.
+// 리그전(league-*.svg)은 여기서 만들지 않는다. 손으로 그린 원본을 그대로 쓴다.
 import { writeFileSync } from "node:fs";
 const path = (color,d) => `<path fill="#${color}" d="${d}"/>`;
 const circle = (color,x,y,r) => `<circle fill="#${color}" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -12,52 +13,6 @@ const repeat = (n, draw) => Array.from({length:n}, (_,i) => draw(i)).join('');
 const group = (transform, body) => '<g transform="'+transform+'">'+body+'</g>';
 const box = (color,x,y,w,h,r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#${color}"/>`;
 const rays = (color,opacity) => `<g opacity="${opacity}" transform="translate(120 65)">${repeat(16,i=>group('rotate('+i*22.5+')',path(color,'M0 0L-12-155H13Z')))}</g>`;
-const ring = (color,cx,cy,r) => `<circle fill="none" stroke="#${color}" stroke-width="1.1" cx="${cx}" cy="${cy}" r="${r}"/>`;
-const tiers = (y,color) => path(color,`M0 ${y}Q120 ${y+42} 240 ${y}V140H0Z`);
-const seating = repeat(4,row=>repeat(45,i=>{
-  const x=3+i*5.3+(row%2)*2, y=66+7*row+20*(1-((x-120)/120)**2);
-  return circle(['3663a1','b6e9ff','fcd472','639cd0','ff9165','78c9dc','467fb6'][(i*3+row*5+i*i)%7],x,y,1.3);
-}));
-const pennant = path('355b96','M58 77V25h1.6v52Z')+circle('fff8d5',59,25,1.6)+
-  path('db3b43','M58 27Q49 23 40 28T21 27L30 36 23 44Q33 47 42 42T58 42Z')+
-  path('ff7950','M58 27Q49 23 40 28T21 27L30 36Q40 36 45 32T58 31Z')+
-  path('ffdb64','M49 30L54 33 49 38 45 34Z');
-const stands = mirror(pennant+path('356492','M0 78V48L34 63V52L68 68V55L91 75V90Z')+
-  group('translate(69 38) rotate(15)',box('224975',-8,-3,16,11,2)+box('365e98',-1,7,2,32,0)+
-  repeat(6,i=>circle('fffadb',i%3*4.6-4.6,Math.floor(i/3)*4.6,1.85))))+
-  tiers(60,'ffeca4')+tiers(63,'294e8a')+seating+tiers(92,'72d7da')+tiers(95,'254883')+tiers(102,'19365e')+
-  path('64b6a5','M0 140Q120 72 240 140Z')+path('357ca2','M0 140Q120 80 240 140Z')+path('184375','M0 140Q120 88 240 140Z');
-const confetti = repeat(28,i=>{
-  const x=45+i*37%148, y=6+i*i*5%87;
-  return group('translate('+x+' '+y+') rotate('+i*43+')',box(['ffca48','ff7754','fff4c7','7ff6fc'][i%4],-1,-2,2,4,.55));
-});
-const handles = mirror(path('b7551b','M91 33H75Q66 33 68 44Q71 72 103 76V67Q83 65 79 44H92Z')+
- path('ffbc39','M91 32H75Q66 32 68 43Q73 68 103 73V68Q78 61 76 40H92Z')+
- path('fff390','M91 32H75Q66 32 68 43Q71 35 77 35H91Z')+
- path('ef4a3b','M73 51Q69 63 60 68L68 67 71 74 77 54Z')+path('aa2f3c','M73 51L81 50 83 55 77 57Z'));
-const cup = handles+
- path('ae481c','M85 27H155Q152 74 129 82L127 90Q127 97 141 100V105H99V100Q113 96 113 90L111 82Q88 74 85 27Z')+
- path('ffae27','M89 31H151Q149 71 126 80L124 90Q124 98 139 100H101Q113 96 113 90L111 80Q90 70 89 31Z')+
- path('ffda4e','M88 31H122L118 80V93L113 98H107Q114 95 114 89L112 80Q90 70 88 31Z')+
- path('fff49b','M93 31H100Q100 63 113 77Q97 67 93 31ZM140 31H144Q143 56 132 68Q140 50 140 31Z')+
- box('c15e1e',85,27,70,7,2)+box('ffad2e',82,21,76,10,3)+box('ffe15e',82,21,59,9,3)+box('ffffb3',83,21,73,3,1.5)+
- box('fff8c2',94,21,11,9,1)+box('b95d1c',109,82,22,5,2)+box('ffe881',109,81,22,3,1.5)+
- circle('b75722',120,57,22)+circle('ffdc58',120,55,22)+circle('1b335d',120,55,19)+circle('205a93',120,54,16.5)+
- path('316fa5','M104 57Q107 33 132 43L109 67Z')+ring('fff2a5',120,55,20)+
- path('fda12d','M120 40L125 50 136 51 128 59 130 70 120 65 110 70 112 59 104 51 115 50Z')+
- path('ffde44','M120 39L125 49 136 50 128 57 130 67 120 62 110 67 112 57 104 50 115 49Z')+
- path('fffbb4','M120 39V54L104 50 115 49ZM120 54L130 67 120 62Z')+
- box('ffdf60',100,98,40,6,2)+path('132846','M96 102H144L149 117H91Z')+path('395085','M96 102H115L110 117H91Z')+
- box('b15a21',87,116,66,7,2)+box('ffda53',87,115,66,5,2)+box('ffb442',106,105,28,8,1.5)+box('ffea89',107,105,26,4,1)+
- circle('a66530',109,109,1)+circle('a66530',131,109,1);
-const laurel = mirror(path('eda129','M89 110Q66 102 64 73Q69 99 89 107Z')+
-  repeat(6,i=>group('translate('+(64+i*i*.91)+' '+(76+i*6.2)+') rotate('+(-7+i*13)+')',
-    path('ffca49','M0 0Q-10-1-11-10Q-1-9 0 0ZM0 0Q-1-10 5-13Q8-5 0 0Z')+path('fff28a','M0 0L-11-10Q-1-9 0 0ZM0 0Q-1-10 5-13Z'))));
-save('league',
- sky('1658ad','8af2ff')+rays('fffac4',.13)+circle('fff2ad',120,69,51)+
- mirror(path('a1e4ff','M0 12Q17 8 23 23Q42 18 47 42Q60 39 67 50H0Z')+
-  path('fffbdd','M0 28Q14 21 24 35Q39 33 39 43H54Q60 43 61 47H0Z'))+stands+confetti,
- laurel+group('translate(12 4) scale(.9)',cup)+spark(86,23,1.45)+spark(151,63)+spark(65,59,.66)+spark(156,21,.7)+spark(101,98,.64));
 const sword=(base,edge)=>path('243352','M77 21L97 25 146 74 154 67 161 74 151 84 166 99 155 110 139 96 130 105 123 98 131 88 81 39Z')+
  path(base,'M80 24L95 28 144 77 134 87 84 37Z')+path(edge,'M80 24L95 28 144 77 139 82Z')+
  path('ffbd4b','M126 98L154 70 159 75 131 103Z')+path('ffc956','M150 101L159 92 164 98 155 107Z');
