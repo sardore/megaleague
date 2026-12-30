@@ -1,7 +1,8 @@
 // 전투 하단의 기술 타일. 쓸 수 없는 기술도 늘 보여 주고, 무엇이 모자란지 적는다.
 import { noteHTML } from "./skill-notes.js";
 import { effectiveSkillCost, state_catalog_cards, skillRequirementsMet } from "../catalog/cards.js";
-import { hpBarrierStanceActive, skillVisualKind } from "../engine/combat.js";
+import { colorAmount } from "../features/character-rules.js";
+import { hpBarrierStanceActive, skillVisualKind, teamShieldAmount } from "../engine/combat.js";
 import { memoryOptions } from "../engine/effects.js";
 import { allEnergy, energyStore, status, transformedSkillReq } from "../engine/energy.js";
 import { card, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag } from "../engine/entities.js";
@@ -22,7 +23,14 @@ const iconHTML = (sk, element) => `<span class="skill-icon" aria-hidden="true"><
 export const skillFaceHTML = sk => sk ? `<span class="pick-face skill" style="--el:${skillColor(sk)}">${iconHTML(sk, elementOf(sk))}</span>` : "";
 
 /* 큰 숫자. 설명에 적힌 대표 수치만 쓰고, 식으로 정해지는 기술은 비워 둔다. */
-export function skillPower(u, sk, description = sk.desc) {
+export function skillPower(u, sk, description = sk.desc, g = null) {
+  const hit = sk.effects?.find(e => e.spendTeamShields);
+  if (g && hit) return { kind: "dmg", text: String(hit.amount + teamShieldAmount(g, u)) };
+  const supply = sk.effects?.find(e => e.type === "waterSupply");
+  if (u && supply) {
+    const amount = colorAmount(u, "B") * supply.amount;
+    return amount > 0 ? { kind: "heal", text: `+${amount}` } : null;
+  }
   if (u && skillDefHasEffect(sk, "hyperClock")) return { kind: "dmg", text: timeHyperReason(u) ? "160" : "100" };
   if (u && skillDefHasEffect(sk, "genociderSlashClaw")) return { kind: "dmg", text: `${combatInt(20 + reactiveEnergyAmount(u) * 10)}×2` };
   if (skillDefHasEffect(sk, "foxStrike")) return { kind: "dmg", text: "80~140" };
@@ -101,7 +109,7 @@ export function skillTile({ g, t, u, sk, cost: actualCost = null, usable, select
   const tokens = fox ? [] : transformedSkillReq(g, t, u, actualCost ?? baseCost(g, t, u, sk)).tokens;
   const missing = usable ? new Set() : missingTokens(u, tokens, actor && (skillDefHasEffect(sk, "shatterLance") ? "rider" : "beast"));
   const description = normalizeGameNumberText(state_catalog_cards.EffectiveCardPresentationOwner.skill(u, sk).description || sk.desc || "");
-  const power = skillPower(u, sk, description);
+  const power = skillPower(u, sk, description, g);
   const element = elementOf(sk);
   const [, main, light] = ELEMENTS[element].c;
   const button = document.createElement("button");

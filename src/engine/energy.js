@@ -66,6 +66,11 @@ export function canSwitch(g, t, u) {
 export function initializeDeployment(g, u) {
   if (!u) return;
   const speed = Number(card(u).speed || 0);
+  const entryDamage = card(u).entryDamage;
+  if (entryDamage && traitsActive(u, g)) {
+    const enemies = g.teams[other(teamOf(g, u))].field.filter(x => x && !x.dead);
+    if (enemies.length) nonAttackDamage(g, g.rng.pick(enemies), entryDamage, "떠돌이");
+  }
   u.turnEndHp = u.hp;
   u.speedDelayTurns = Math.max(0, -speed);
   if (u.speedDelayTurns) log(g, `${u.name}: Speed ${speed} 출전 지연 ${u.speedDelayTurns}턴.`);

@@ -284,6 +284,13 @@ function traitAttackBonus(actor, target, statIgnored) {
   if (cardHasCapability(actor, "sweetna")) n += 10 * status(target, "poison");
   return n;
 }
+export function teamShieldAmount(g, actor) {
+  const field = g?.teams[teamOf(g, actor)]?.field ?? [actor];
+  return field.reduce((sum, u) => sum + (u && !u.dead ? u.shield || 0 : 0), 0);
+}
+export function canBreakShield(g, target) {
+  return target.shield > 0 && !(card(target).shieldBreakImmune && traitsActive(target, g));
+}
 export function rawDamage(effect, actor, target, skill, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
   let n = effect.amount,
     statIgnored = ignoresCombatStatChanges(actor, target, g);
@@ -292,6 +299,7 @@ export function rawDamage(effect, actor, target, skill, g = state_engine_actions
   }).attack;
   if (traitsActive(actor, g)) n += traitAttackBonus(actor, target, statIgnored);
   if (effect.targetStatusBonus && status(target, effect.targetStatusBonus.status)) n += Number(effect.targetStatusBonus.amount || 0);
+  if (effect.spendTeamShields) n += teamShieldAmount(g, actor);
   if (effect.selfDefenseBonus) n += Math.max(0, combatStats(g, actor).defense);
   if (effect.alternateBonus && actor.lastSkill && actor.lastSkill !== skill.id) n += effect.alternateBonus;
   return n;
@@ -481,7 +489,7 @@ export function queueVisual(g, u, type, amount, meta = {}) {
   return __result;
 }
 // 설명 글의 낱말로 고르면 어긋나는 기술은 연출 종류를 못 박아 둔다.
-const FIXED_VISUAL_KIND = { smackdown: "shield", parasiteBloom: "impact", parasiteBerry: "impact", holyLight: "energy", timeRecall: "shield" };
+const FIXED_VISUAL_KIND = { glassSting: "slash", glassBurst: "impact", sandFlick: "projectile", smackdown: "shield", parasiteBloom: "impact", parasiteBerry: "impact", holyLight: "energy", timeRecall: "shield" };
 export function skillVisualKind(skill, effects = []) {
   if (FIXED_VISUAL_KIND[skill?.id]) return FIXED_VISUAL_KIND[skill.id];
   const text = `${skill?.name || ""} ${skill?.desc || ""}`;
@@ -777,8 +785,9 @@ function damageSnapshot(unit) {
   return { hp: Math.max(0, unit.hp), shield: Math.max(0, unit.shield || 0), barrier };
 }
 // 판정과 적용이 같은 분배표를 사용한다. 예측 단계에서는 본체나 보호막을 바꾸지 않는다.
-function planRecipient(unit, incoming, effect) {
+function planRecipient(unit, incoming, effect, broken = false) {
   const before = damageSnapshot(unit);
+  if (broken) before.shield = 0;
   const absorbed = Math.min(before.shield, incoming);
   const body = !before.shield || effect.shieldMelt ? incoming - absorbed : 0;
   return { unit, before, incoming, absorbed, body, ...planBarrierLoss(unit.hpProtectionBarriers, body) };
@@ -788,7 +797,7 @@ function planDamagePacket(g, target, damage, effect) {
   const redirected = protector ? Math.floor(damage / 2) : 0;
   return {
     protector: protector ? planRecipient(protector, redirected, effect) : null,
-    primary: planRecipient(target, damage - redirected, effect)
+    primary: planRecipient(target, damage - redirected, effect, effect.shieldBreak && canBreakShield(g, target))
   };
 }
 function applyRecipient(g, actor, plan, effect) {
@@ -902,6 +911,18 @@ export const simRoll = (g, low, mean, high) => g.forecast === "low" ? low : g.fo
 export function dealDamage(g, actor, target, effect, skill, sim = false) {
   const faultBoundary = !effect?._nestedDamageSequence;
   if (faultBoundary) actionFaultHit("damage-before");
+  if (effect.shieldBreak && target.shield > 0) {
+    const broken = canBreakShield(g, target);
+    if (broken) target.shield = 0;
+    queueCombatNotice(g, target, broken ? "실드 브레이크" : "실드 브레이크 면역", "shield");
+    log(g, `${target.name}: 실드 브레이크${broken ? "" : " 면역"}.`);
+  }
+  if (effect.spendTeamShields) {
+    const spent = teamShieldAmount(g, actor);
+    for (const ally of g.teams[teamOf(g, actor)].field) if (ally && !ally.dead) ally.shield = 0;
+    effect = { ...effect, amount: effect.amount + spent, spendTeamShields: false };
+    log(g, `${actor.name}: 산산조각 · 아군 실드 ${spent} 소모.`);
+  }
   const evadeChance = attackEvasionChance(target, g);
   if (attackEvaded(g, target, sim)) {
     if (effect.outcome) effect.outcome.evaded = true;

@@ -15,7 +15,7 @@ export function cloneRng(rng) {
   return x;
 }
 export function drawNaturalColorFrom(rng, colors, store, amount) {
-  const half = amount === .5 ? (store || []).find(e => e?.a === .5) : null;
+  const half = amount === .5 ? (store || []).find(e => e?.a === .5 && colors.includes(e.c)) : null;
   return {
     color: half?.c || rng.pick(colors),
     locked: !!half
@@ -105,13 +105,18 @@ export function multiGatherCount(g, u) {
   return Math.max(1, Number(rule.count || 1));
 }
 export function planMultiGather(g, t, u, count, rng = g.rng) {
-  const amt = status(u, "slow") ? .5 : 1,
-    colors = naturalColors(g, t, u, amt, null, "multi-gather");
+  const rule = card(u).multiGather;
+  const amt = status(u, "slow") ? .5 : 1;
+  const colors = naturalColors(g, t, u, amt, null, "multi-gather");
   let store = energyStore(u).map(e => ({
       ...e
     })),
     gains = [];
   for (let i = 0; i < count; i++) {
+    if (i > 0 && rule.bonusColor) {
+      gains.push({ c: rule.bonusColor, a: 1, role: "extra", optional: true });
+      continue;
+    }
     const color = drawNaturalColorFrom(rng, colors, store, amt).color;
     gains.push({
       c: color,
@@ -135,7 +140,7 @@ export function executeMultiGather(g, t, s, u, a, opt = {}) {
   if (!count) return false;
   const stateBefore = Number(g?.rng?.s ?? 0);
   return executeGatherGains(g, t, s, u, a, planMultiGather(g, t, u, count), {
-    label: "다중 수급",
+    label: card(u).multiGather.label || "다중 수급",
     stateBefore,
     logTotal: true
   }, opt);

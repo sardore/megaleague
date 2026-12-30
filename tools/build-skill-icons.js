@@ -20,7 +20,8 @@ roundKick=high-kick armsBlade=energy-sword voltageBurst=lightning-storm foxStrik
 suppressedCurse=cursed-star graveDown=tombstone slashClaw=wolverine-claws displosion=bright-explosion timeRecall=backward-time hyperClock=clockwork
 lureLight=lantern-flame gulp=sharp-smile clamShut=oyster pearlShell=oyster-pearl seaSpit=water-bolt chargeHorn=bugle-call sealCharm=tied-scroll trickBash=duality-mask tailShock=electrical-crescent
 stormCurrent=lightning-dissipation neckSweep=sea-serpent tideVeil=waves abyssDive=whale-tail moonGlow=night-sky hushWing=silenced hornGrind=bull-horns twinHorn=ram-profile cliffLeap=falling-rocks
-snapJab=boxing-glove rightCross=punch-blast paperCut=folded-paper paperFlurry=flying-shuriken breakwater=wave-crest anchorCast=anchor lightRelay=lantern emberShot=ember-shot`;
+snapJab=boxing-glove rightCross=punch-blast paperCut=folded-paper paperFlurry=flying-shuriken breakwater=wave-crest anchorCast=anchor lightRelay=lantern emberShot=ember-shot
+rollAway=wind-hole waterCannon=water-gun waterSupply=heart-drop glassSting=scorpion-tail glassBurst=broken-shield sandFlick=falling-rocks antlionQuake=earth-crack`;
 // 연출에서만 쓰는 그림(src/presentation/skill-acts.js)
 const extra = `fx-shell=spiral-shell fx-boar=boar-tusks fx-fist=fist fx-scythe=scythe fx-round-shield=round-shield fx-weight=weight fx-hammer=toy-mallet fx-stake=wood-stick fx-claw=crab-claw
 fx-sea-dragon=sea-dragon fx-shark=shark-jaws fx-target=convergence-target fx-torch=torch fx-flame=candlebright fx-drop=drop fx-jet=diving-helmet fx-shuriken=whirlpool-shuriken fx-bear=bear-head

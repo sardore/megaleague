@@ -21,7 +21,7 @@ aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe
 thornJellyfish=jellyfish:violet sunflower=sunflower:gold megaWing=curly-wing:blue tube=life-buoy:red bush=berry-bush:green helmetShark=shark-jaws:blue snakeArmor=snake:toxic
 sandcastle=sand-castle:sand frost=ice-cube:ice cherryberry=cherry:crimson birdKnight=winged-sword:steel windupMouse=seated-mouse:brown cupcake=cupcake:rose stakeToad=toad-teeth:moss
 angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet ringaroo=kangaroo:orange paperCrane=paper-crane:bloom anchorCrab=crab:sea lampBug=flying-beetle:gold
-twinRam=ram-profile:sand
+twinRam=ram-profile:sand tumbleweed=wind-hole:sand oasisCamel=drop:sand glassScorpion=fire-gem:ice antlion=earth-crack:gold
 circuit=vintage-robot:gold weller=raise-zombie:rot item_awakenedIruma=bud:bloom item_huve=planet-core:red timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
 summonToucan=toucan:orange summonAnaconda=snake-tongue:green summonJaguar=saber-toothed-cat-head:gold
 zc_walker=shambling-zombie:rot zc_runner=sprint:rot zc_hound=wolf-head:rot zc_rotter=vomiting:toxic zc_shield=skull-shield:steel zc_spitter=slime:toxic zc_brute=gorilla:storm zc_ghoul=devil-mask:red
@@ -29,11 +29,50 @@ zc_bloater=time-bomb:orange zc_wight=candle-skull:bone zc_carrier=virus:toxic zc
 zc_butcher=meat-cleaver:red zc_plaguelord=plague-doctor-profile:violet zc_necro=skull-staff:violet zc_juggernaut=golem-head:storm zc_hexer=crystal-ball:indigo unknown=help:storm`;
 const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
 const dir = 'assets/media/characters', art = {}, credit = new Set(), missing = [];
+// 사막 캐릭터는 몸체를 직접 그려 기존 문양을 장식으로 올린다.
+const desert = {
+  tumbleweed: {
+    body: 'M103 135L67 66 162 95Q220 51 307 74L373 35 366 112Q429 160 428 218L483 249 430 282Q424 357 366 393L374 461 294 427Q200 462 119 385L50 392 73 323Q34 255 72 181L23 141Z',
+    pos: 'translate(72 72) scale(.7)', ink: '#9d5522',
+    face: `<path d="M256 94Q275 22 365 39Q353 107 256 94Z" fill="#a6df46" stroke="#1a1f4d" stroke-width="16"/>
+      <path d="M65 239Q242 452 417 177M114 122Q198 28 384 241Q453 357 270 417" fill="none" stroke="#ffdf90" stroke-width="20" stroke-linecap="round"/>
+      <path fill="#1a1f4d" d="M168 215Q277 258 383 205Q371 322 287 333Q201 333 168 215Z"/>
+      <path d="M213 260L267 274Q231 318 213 260M354 248L309 273Q343 303 354 248" fill="#fff495"/>`
+  },
+  oasisCamel: {
+    body: 'M80 267Q57 241 24 284Q40 207 83 228Q95 170 125 169Q151 170 172 207Q207 89 265 183L290 236Q328 243 343 147L320 89 369 106Q398 64 436 111L482 150Q504 193 456 199L409 191Q405 348 305 361L315 448 265 448 241 357 166 348 132 448 77 448 102 328Q85 308 80 267Z',
+    pos: 'translate(156 211) scale(.165)', ink: '#b8ffff',
+    face: `<g stroke="#1a1f4d" stroke-width="15" stroke-linejoin="round">
+      <path d="M105 210Q195 232 283 200L283 291 194 338 104 297Z" fill="#0894ad"/>
+      <path d="M106 282L194 325 282 279V305L194 355 106 309Z" fill="#ffdf63"/>
+      <path d="M343 210L403 243 391 270 328 238Z" fill="#24d4cb"/>
+      <path d="M430 143Q451 120 476 151Q499 192 452 193L415 184" fill="#ffe1aa"/>
+      <path d="M392 132V148" stroke-linecap="round"/></g>`
+  },
+  glassScorpion: {
+    body: 'M249 387L197 449 185 396 109 423 153 352 92 370 118 317Q2 295 38 175L90 242 127 154Q202 242 149 289L210 312Q217 260 254 251Q194 202 197 142Q203 44 329 39Q450 43 436 140L386 210 333 156 372 130Q348 74 292 109Q243 147 303 246Q341 247 359 287L395 299Q360 254 412 202L433 268 492 227Q508 348 403 353L361 341 429 423 340 394 338 460Z',
+    pos: 'translate(237 256) scale(.182)', ink: '#5534a0',
+    face: `<path d="M207 131L265 145M282 49L300 100M381 52L360 111M368 131L431 146" stroke="#1a1f4d" stroke-width="17"/>
+      <path fill="#fff" d="M55 229L89 257 127 193 123 266 96 284ZM411 248L432 282 474 258 441 313Z"/>
+      <path d="M202 327L278 350 363 316 331 385 276 407 227 391Z" fill="#1a1f4d"/>
+      <path fill="#ff6cac" d="M231 350L268 365 251 380ZM335 348L291 365 311 379Z"/>
+      <path d="M389 204L348 155 421 149Z" fill="#fc78bd"/>`
+  },
+  antlion: {
+    body: 'M22 313L100 269 163 268Q57 174 167 27L172 134 223 102 191 219 225 202 256 231 287 202 321 219 289 102 340 134 345 27Q455 174 349 268L412 269 490 313 436 385 372 389 399 405 284 461 153 443 123 415 164 392 77 382Z',
+    pos: 'translate(165 393) scale(.35 .105)', ink: '#ab501a',
+    face: `<path d="M100 300L125 226 187 186 256 222 325 186 387 226 412 300 256 367Z" fill="#aa4834" stroke="#1a1f4d" stroke-width="18"/>
+      <path d="M122 251L256 302 390 251 352 342 256 361 160 342Z" fill="#1a1f4d"/>
+      <path fill="#ffea5b" d="M166 280L230 309Q180 327 166 280M346 280L282 309Q332 327 346 280"/>
+      <path d="M44 318Q208 370 463 308Q339 422 110 362Z" fill="#ffc553" stroke="#1a1f4d" stroke-width="16"/>
+      <path d="M130 397Q265 428 367 389" fill="none" stroke="#1a1f4d" stroke-width="15"/>`
+  }
+};
 for (const pair of pick.split(/\s+/)) {
   const [id, name, color] = pair.split(/[=:]/), icon = icons[name] || icons[aliases[name]?.parent];
   const d = icon && [...icon.body.matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join('');
   if (!d || !C[color]) { missing.push(pair); continue; }
-  art[id] = { d, c: C[color] }; credit.add(name);
+  art[id] = { d: desert[id]?.body || d, motif: d, c: C[color] }; credit.add(name);
 }
 if (missing.length) throw new Error('없는 그림: ' + missing.join(' '));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined }), page = await browser.newPage();
@@ -75,6 +114,10 @@ const details = {
     <path fill="none" stroke-linecap="round" d="M236 154V171M276 154V171"/>
   </g><path fill="#fff" d="M256 370L266 406 296 414 266 422 256 451 246 422 216 414 246 406Z"/>`
 };
+for (const [id, { pos, ink, face }] of Object.entries(desert)) {
+  const mark = `<path transform="${pos}" fill="${ink}" d="${art[id].motif}"/>`;
+  details[id] = id === "tumbleweed" ? mark + face : face + mark;
+}
 for (const [i, [id, { d, c }]] of Object.entries(art).entries()) {
   // 크기는 같게, 발은 바닥에 맞춘다. 외곽선 20, 아래로 16만큼 두께.
   const tier = tierOf(id), k = [0, 7, 7, 8, 9][tier], [x, y, w, h] = boxes[i], m = k, size = Math.max(w + 44, h + 60) + m * 2, vx = x + w / 2 - size / 2, vy = y + h + 38 + m - size, cut = `M${n(vx)} ${n(vy)}h${n(size)}v${n(size * .3)}L${n(vx)} ${n(vy + size * .62)}z`;

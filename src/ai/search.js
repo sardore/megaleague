@@ -6,7 +6,8 @@ export const state_ai_search = {
 };
 import { actionHeuristic } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
-import { activeIruma, attackNullified, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
+import { colorAmount } from "../features/character-rules.js";
+import { activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
 import { aliveUnits, allEnergy, canPay, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
@@ -128,12 +129,18 @@ export function actionHeuristicBase(g, t, s, a) {
         mean = r.mean * hits,
         killProb = hits === 1 ? r.defeatChance : tar.shield && !e.shieldMelt ? 0 : r.min * hits >= tar.hp + (e.shieldMelt ? tar.shield : 0) ? 1 : r.max * hits < tar.hp ? 0 : (r.max * hits - tar.hp) / Math.max(1, (r.max - r.min) * hits);
       sc += mean + killProb * 120;
+      if (e.shieldBreak && canBreakShield(g, tar)) sc += tar.shield;
       if (e.shieldMelt) sc += Math.min(tar.shield, mean) * 0.5;
       if (card(tar).reflect) {
         let refl = card(tar).reflect * hits;
         if (refl >= u.hp) sc -= 220;
         if (tar.hideHits && mean / hits <= 30) sc -= 65;
       }
+    }
+    if (e.type === "waterSupply") {
+      const heal = colorAmount(u, "B") * e.amount;
+      const useful = g.teams[t].field.reduce((sum, x) => sum + (x && !x.dead && !status(x, "healSeal") ? Math.min(heal, x.maxHp - x.hp) : 0), 0);
+      sc += useful ? useful * 1.3 : -80;
     }
     if (e.type === "heal" && tar) sc += Math.min(e.amount, tar.maxHp - tar.hp) * 1.3 - (tar.hp === tar.maxHp ? 50 : 0) - (stall ? 80 : 0);
     if (e.type === "shield" && tar) {

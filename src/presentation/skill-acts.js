@@ -165,6 +165,33 @@ const heal = (t, on = t.to, delay = 120) => vfx.emit(16, { x: on.x, y: on.y + 42
 const tone = (base, c, ink) => ({ ...base, c, ink });
 
 export const acts = {
+  rollAway(t) {
+    t.fly('rollAway', { size: .93, spin: 9 * t.side, arc: 27, life: 360, past: .22 });
+    t.gust(['#fff1cf', '#d59a4b'], { shape: 'puff', n: 12 });
+    t.hit(t.at, .85);
+  },
+  waterCannon(t) {
+    t.stream(t.from, t.to, 14, t.el.c, { delay: 135, gap: 10, bend: 18 });
+    t.fly('fx-drop', { size: .78, nat: -PI / 2 });
+    t.hit(t.at);
+  },
+  waterSupply(t) {
+    t.rise('waterSupply', { on: t.from, size: .8 });
+    heal(t, t.from);
+    shockwave(t.from.x, t.home, 150, '#80eaff', { delay: t.at, flat: .5 });
+  },
+  glassSting(t) {
+    t.lunge('glassSting', { size: 1, tilt: -.28 });
+    t.later(t.at - 70, () => t.el.burst(t.to.x, t.to.y, 1));
+    t.hit(t.at);
+  },
+  glassBurst(t) { t.fly('glassBurst', { spin: 4, arc: 45, size: .85 }); acts.shatter(t); },
+  sandFlick(t) {
+    t.fly('sandFlick', { spin: 4, arc: 93, size: .62 });
+    t.gust(['#ffeaba', '#f6ae4d'], { n: 24 });
+    t.hit(t.at);
+  },
+  antlionQuake(t) { t.fissure('#ffbe51'); erupt(t.to.x, t.floor, { delay: t.at - 35, n: 7, high: 80 }); t.hit(t.at, 1.05); },
   snapJab(t) {
     t.lunge('snapJab', { size: .7, tilt: -.22, el: tone(t.el, ['#c32642', '#ff6455', '#fff1d4'], '#401832') });
     t.hit(t.at, .75);

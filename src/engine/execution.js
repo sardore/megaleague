@@ -106,6 +106,15 @@ export function switchCharacter(g, t, s, bi) {
   }
   syncAromaCombatFlags(g);
 }
+// 기술로 일어나는 교체는 행동 교체 횟수나 교체 비용을 쓰지 않는다.
+export function switchBySkill(g, t, unit) {
+  const team = g.teams[t], slot = team.field.indexOf(unit);
+  if (slot < 0 || unit.dead || (g.bossRaid && t === "A")) return false;
+  const choices = team.bench.filter(x => x && !x.dead && (!g.bossRaid?.online || x.bossOwner === unit.bossOwner));
+  if (!choices.length) return false;
+  switchCharacter(g, t, slot, team.bench.indexOf(g.rng.pick(choices)));
+  return true;
+}
 export function recordPaidSkill(g, t, u, paid) {
   if (state_engine_actions.timeFeatureReady && u) u._timePaidRecord = {
     turnSerial: g.turnSerial,
@@ -353,6 +362,7 @@ export function executeCoreBase(g, t, s, a, {
     } finally {
       state_engine_combat.DamageBatchOwner.end(g);
     }
+    switched = unitAt(g, t, s) !== u;
     u.skillUses++;
     u.lastAction = "skill";
     u.lastSkill = a.copySkill || baseSk.id;
@@ -419,6 +429,15 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
     const regen = !!u && cardHasCapability(u, "regenerationTrait") && traitsActive(u) && !status(u, "traitSeal");
     if (regen) for (const st of Object.keys(u.statuses || {})) if (st !== "traitSeal" && u.statuses[st] > 1 && statusTicksThisTurn(g, u, st)) u.statuses[st]--;
     if (u && !u.dead) {
+      if (usedSkill) {
+        for (const enemy of g.teams[other(t)].field) {
+          const trap = enemy && !enemy.dead && card(enemy).quicksand;
+          if (!trap || !traitsActive(enemy, g)) continue;
+          const pct = trap.base + totalEnergy(enemy) * trap.perEnergy;
+          nonAttackDamage(g, u, u.hp * pct / 100, "유사 함정");
+          if (u.dead) break;
+        }
+      }
       if (status(u, "burn") && statusTicksThisTurn(g, u, "burn") && !usedSkill) nonAttackDamage(g, u, 30, "화상");
       for (const st of Object.keys(u.statuses)) {
         if (u.statuses[st] > 0 && statusTicksThisTurn(g, u, st)) {

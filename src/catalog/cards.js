@@ -977,6 +977,7 @@ export function initializeCatalogCards() {
   })], {
     grade: "3☆",
     shield: 90,
+    shieldBreakImmune: true,
     tags: ["grass"],
     multiGather: {
       count: 2,
@@ -1235,6 +1236,45 @@ export function initializeCatalogCards() {
   }], ["damage", "status"])], {
     grade: "3☆",
     burnImmune: true
+  }), state_catalog_cards.C("tumbleweed", "회전초", 110, "교체 딜러", "떠돌이: 출전할 때마다 무작위 적 하나에게 20 피해.", [
+    state_catalog_cards.S("rollAway", "굴러가기", "**", "60D. 무작위 후열 아군과 교체.", "enemy", [
+      { type: "damage", amount: 60, switchSelf: true }
+    ], ["damage"])
+  ], {
+    grade: "2☆",
+    entryDamage: 20,
+    tags: ["grass", "wind"]
+  }), state_catalog_cards.C("oasisCamel", "오아시스낙타", 180, "비축형 힐러", "물주머니: 에너지 모으기로 R 또는 W만 나오고 B 1개를 추가로 얻는다. 최대 에너지 6개.", [
+    state_catalog_cards.S("waterCannon", "물대포", "W*", "60D.", "enemy", [
+      { type: "damage", amount: 60 }
+    ], ["damage"]),
+    state_catalog_cards.S("waterSupply", "수분 공급", "B", "비용을 포함해 B 전부 소모. B 1개당 필드 아군 전체 HP 20 회복.", "self", [
+      { type: "waterSupply", amount: 20 }
+    ], ["heal"], { nonAttack: true })
+  ], {
+    grade: "3☆",
+    maxEnergy: 6,
+    multiGather: { count: 2, bonusColor: "B", label: "물주머니" },
+    tags: ["water"]
+  }), state_catalog_cards.C("glassScorpion", "유리전갈", 120, "실드 파괴 딜러", "없음.", [
+    state_catalog_cards.S("glassSting", "유리침", "**", "실드 브레이크: 공격 판정 전에 대상의 실드를 파괴한다. 50D.", "enemy", [
+      { type: "damage", amount: 50, shieldBreak: true }
+    ], ["damage"]),
+    state_catalog_cards.S("glassBurst", "산산조각", "WB*", "자신과 필드 아군의 실드 전부 소모. 70D + 소모한 실드 합계.", "enemy", [
+      { type: "damage", amount: 70, spendTeamShields: true }
+    ], ["damage"])
+  ], {
+    grade: "3☆"
+  }), state_catalog_cards.C("antlion", "모래지옥", 190, "강제 교체·기술 견제", "유사 함정: 기술을 쓴 적의 차례가 끝날 때 그 적에게 현재 HP의 (20 + 모래지옥의 에너지 수 × 5)% 피해.", [
+    state_catalog_cards.S("sandFlick", "던져서떨구기", "B*", "50D. 대상을 무작위 후열 적과 강제 교체. 교체할 적이 없으면 화상 2턴.", "enemy", [
+      { type: "damage", amount: 50, forceSwitch: true, fallbackBurn: 2 }
+    ], ["damage", "status"]),
+    state_catalog_cards.S("antlionQuake", "지진", "RW", "90D. 양쪽 필드의 에너지 전부 제거.", "enemy", [
+      { type: "damage", amount: 90 }, { type: "clearFieldEnergy" }
+    ], ["damage", "energy", "fieldClear"])
+  ], {
+    grade: "3.5☆",
+    quicksand: { base: 20, perEnergy: 5 }
   }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{
     type: "circuitRoundKick"
   }], ["damage", "multi"]), state_catalog_cards.S("armsBlade", "암즈블레이드", "WW", "대상 최대 HP 25% 피해. 마비1. B1, R1 획득.", "enemy", [{

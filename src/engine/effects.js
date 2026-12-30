@@ -6,7 +6,7 @@ import { applyZombieEffect } from '../features/zombie-cave.js';
 import { healingBecomesDamage, healingCapacity } from './status-rules.js';
 import { applyStrikeEffect } from "../features/foxious.js";
 import { applySummonEffect, circuitBlocksExternal, resolveVoltageBurst } from "../features/summons.js";
-import { applyDeepSeaEffect, grantEnergyWithDiscard } from "../features/character-rules.js";
+import { applyDeepSeaEffect, clearColorEnergy, grantEnergyWithDiscard } from "../features/character-rules.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
 export const state_engine_effects = {
   RANDOM_ENERGY_RULES: undefined,
@@ -17,7 +17,7 @@ import { other, unitAt } from "./actions.js";
 import { activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
-import { checkWinner } from "./execution.js";
+import { checkWinner, switchBySkill } from "./execution.js";
 import { dmAppendMemoryCost, dmIsDragonCard, dmMemoryBaseCosts } from "../features/dragon-memory.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
 import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
@@ -153,12 +153,14 @@ export function drawRandomEnergyColor(g, options = {}) {
   });
 }
 export function naturalColors(g, t, recipient = null, amount = 1, actor = null, source = "natural-gather") {
+  const bonus = recipient && card(recipient).multiGather?.bonusColor;
+  const colors = ["R", "W", "B"];
   return randomEnergyCandidates(g, {
     recipient,
     team: t,
     actor,
     source,
-    candidates: ["R", "W", "B"],
+    candidates: bonus && traitsActive(recipient, g) ? colors.filter(c => c !== bonus) : colors,
     amount
   });
 }
@@ -1263,6 +1265,10 @@ export function effectApply(g, actor, target, e, skill, ctx) {
     case "damage":
       {
         const dealt = dealDamage(g, actor, target, e, skill, ctx.sim);
+        if (e.switchSelf && !actor.dead) switchBySkill(g, ctx.team, actor);
+        if (e.forceSwitch && !target.dead && !switchBySkill(g, other(ctx.team), target)) {
+          applyStatus(g, target, "burn", e.fallbackBurn, actor);
+        }
         /* 반동: 실제로 가한 피해량의 일정 비율을 자신도 받는다(고정 피해). */
         if (e.recoilFraction > 0 && dealt > 0 && !actor.dead) nonAttackDamage(g, actor, Math.round(dealt * e.recoilFraction), `${skill.name} 반동`);
         /* 흡수: 실제로 가한 피해량의 일정 비율을 10단위로 자신이 회복한다(피어나는생명과 같은 규칙). */
@@ -1294,6 +1300,14 @@ export function effectApply(g, actor, target, e, skill, ctx) {
         });
         return d;
       }
+    case "waterSupply": {
+      const paid = ctx.paid.reduce((n, x) => x.c === "B" ? n + x.a : n, 0);
+      const amount = (paid + clearColorEnergy(actor, "B", actor)) * e.amount;
+      for (const ally of g.teams[ctx.team].field) {
+        if (ally && !ally.dead) heal(g, ally, amount, actor, { reason: "skill-heal", effectId: skill.id, sim: ctx.sim });
+      }
+      return;
+    }
     case "heal":
       return heal(g, target, e.amount, actor, {
         reason: "skill-heal",

@@ -362,5 +362,68 @@ try{
   r=await play('lampBug','lightRelay',{pick:mate,before:'({ally})=>{ally.energy=[{c:"W",a:4}]}'});assert.equal(r.missing,0);
   r=await play('lampBug','emberShot',{pick:foe});assert.deepEqual([r.dmg,r.st.burn,r.cost],[60,2,2]);
  });
+ await check('desert cards: deployment, gathers, shields and end of turn', async page => {
+  const run = (id, code, foe = 'mole') => page.evaluate(`(()=>{${setup(id).replace("['mole','turtle','hermit','mushroom']", "['"+foe+"','turtle','hermit','mushroom']")}
+    const ally=g.teams.P.field[1], other=g.teams.A.field[1];
+    const give=(x,colors)=>x.energy=[...colors].map(c=>({c,a:1}));
+    const act=(sid,team='P')=>{
+      g.turn=team==='P'?0:1;g.turnSerial++;g.preparedKey=null;
+      const a=Megaleague.legalActions(g,team,0).find(a=>(sid==='gather'?a.type==='gather':a.skill===sid)&&(!a.target||a.target.slot===0));
+      if(!a||!Megaleague.execute(g,team,0,a))throw Error('Unavailable '+sid);
+      probe.timeCommitPendingTurnAdvance(g);
+    };
+    ${code}
+  })()`);
+  assert.deepEqual(await run('tumbleweed',`
+    const entry=t.maxHp-t.hp+other.maxHp-other.hp;
+    give(u,'WW');act('rollAway');
+    const retreat=g.teams.P.bench.includes(u);
+    probe.execution.switchCharacter(g,'P',0,g.teams.P.bench.indexOf(u));
+    return [u.maxHp,entry,retreat,t.maxHp-t.hp+other.maxHp-other.hp-entry,g.teams.P.switchUses||0];`), [110,20,true,80,0]);
+  assert.deepEqual(await run('oasisCamel',`
+    for(let i=0;i<3;i++)act('gather');
+    const full=probe.energy.totalEnergy(u), black=u.energy.filter(e=>e.c==='B').length;
+    u.hp=50;ally.hp=40;act('waterSupply');
+    const rest=u.energy.map(e=>e.c);give(u,'WW');act('waterCannon');
+    return [full,black,rest.length,rest.includes('B'),u.hp,ally.hp,t.maxHp-t.hp];`),[6,3,3,false,110,100,60]);
+  assert.deepEqual(await run('oasisCamel',`
+    u.statuses.slow=2;act('gather');
+    const half=probe.energy.totalEnergy(u), black=u.energy.find(e=>e.c==='B')?.a;
+    act('gather');const full=probe.energy.totalEnergy(u);
+    u.statuses.traitSeal=2;act('gather');
+    return [half,black,full,probe.energy.totalEnergy(u)];`),[1.5,1,3,4]);
+  assert.deepEqual(await run('glassScorpion',`
+    t.shield=90;t.defenseMod=10;give(u,'RR');act('glassSting');return [t.shield,t.maxHp-t.hp];`),[0,40]);
+  assert.deepEqual(await run('glassScorpion',`
+    give(u,'RR');act('glassSting');const first=[t.shield,t.hp];
+    t.statuses.traitSeal=1;give(u,'RR');act('glassSting');return [...first,t.shield,t.hp];`,'cherryberry'),[40,70,0,20]);
+  assert.deepEqual(await run('glassScorpion',`
+    u.shield=30;ally.shield=40;g.teams.P.bench[0].shield=60;t.hp=t.maxHp=300;give(u,'RRW');
+    const blocked=!Megaleague.legalActions(g,'P',0).some(a=>a.skill==='glassBurst');
+    give(u,'WBR');act('glassBurst');
+    return [blocked,u.shield,ally.shield,g.teams.P.bench[0].shield,t.hp];`),[true,0,0,60,160]);
+  assert.deepEqual(await run('oasisCamel',`
+    give(u,'WBRWBR');act('gather');
+    return [probe.energy.totalEnergy(u),probe.card(u).maxEnergy];`),[6,6]);
+  assert.deepEqual(await run('tumbleweed',`
+    g.teams.P.bench=[];give(u,'WB');const hp=t.hp;act('rollAway');
+    return [hp-t.hp,g.teams.P.field[0]===u];`),[60,true]);
+  assert.deepEqual(await run('antlion',`
+    t.hp=75;give(u,'WWBB');give(t,'R');act('shot','A');const first=t.hp;
+    give(u,'');give(t,'R');act('shot','A');return [first,t.hp];`),[45,36]);
+  assert.deepEqual(await run('antlion',`
+    give(u,'BW');act('sandFlick');
+    return [t.maxHp-t.hp,g.teams.A.bench.includes(t),t.statuses.burn||0,g.teams.A.switchUses||0];`),[50,true,0,0]);
+  assert.deepEqual(await run('antlion',`
+    g.teams.A.bench=[];give(u,'BW');act('sandFlick');return [t.maxHp-t.hp,t.statuses.burn];`),[50,2]);
+  assert.deepEqual(await run('antlion',`
+    t.hp=t.maxHp=300;for(const x of [u,ally,t,other,g.teams.A.bench[0]])give(x,'RWB');
+    act('antlionQuake');return [t.hp,...[u,ally,t,other,g.teams.A.bench[0]].map(x=>probe.energy.totalEnergy(x))];`),[210,0,0,0,0,3]);
+  assert.deepEqual(await run('antlion',`
+    give(u,'RB');t.hp=100;act('gather','A');const safe=t.hp;
+    give(t,'RRRW');act('shot','A');const hurt=t.hp;
+    u.statuses.traitSeal=1;give(t,'RRRW');act('shot','A');
+    return [safe,hurt,t.hp];`),[100,70,70]);
+ });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
