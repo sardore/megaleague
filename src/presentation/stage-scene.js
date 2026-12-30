@@ -139,30 +139,55 @@ const placeName = () => { if (document.body.classList.contains("volcano-battle")
 function caldera(layer, w, h, H) {
   usePalette(BLOOD);
   const g = layer("front", 0, 0, w, h);
-  g.fillStyle = ramp(g, 0, 0, 0, H, "#643359", "#ff8a59", "#ffd086");
+  g.fillStyle = ramp(g, 0, 0, 0, H, "#52254a", "#ff7653", "#ffde92");
   g.fillRect(0,0,w,h);
-  g.fillStyle = "#ffdc89";
-  g.beginPath(); g.arc(.61*w,.55*H,.27*H,0,TAU); g.fill();
   const ridge = (color, ...pts) => fill(g,color,...pts.map(([x,y])=>[w*x,H*y]));
-  ridge("#b14c4c",[0,1],[0,.48],[.16,.75],[.31,.52],[.59,.88],[.87,.38],[1,.62],[1,1]);
-  ridge("#623246",[0,1],[.3,.68],[.45,.32],[.55,.32],[.69,.69],[1,1]);
-  ridge("#ff853f",[.41,.42],[.45,.32],[.55,.32],[.61,.48],[.53,.38],[.58,.61],[.5,.39],[.45,.64],[.47,.38]);
-  g.fillStyle=ramp(g,0,H,0,h,"#ffb449","#ef5d37","#ac3343"); g.fillRect(0,H,w,h-H);
-  const depth=h-H;
-  for(let i=0;i<6;i++){
-    const y=H+i*depth/6, bottom=y+depth/6, edge=i%2?.04:.09;
-    fill(g,i%2?"#583345":"#65394a",[w*edge,y+2],[w*(1-edge),y+2],[w*(1-edge+.03),bottom],[w*(edge-.03),bottom]);
-    for(let j=0;j<4;j++){
-      const x=(.18+j*.23+(i%2)*.1)*w;
-      fill(g,"#44283b",[x,y],[x+2,y],[x+depth*.02,bottom],[x+depth*.02-3,bottom]);
+  const glow = (x,y,r) => {
+    const light = g.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,"#ffce53cf");
+    light.addColorStop(1,"#ff5d2b00");
+    g.fillStyle = light;
+    g.fillRect(x-r, y-r, r*2, r*2);
+  };
+  g.save();
+  g.translate(0, .27*H);
+  g.scale(1, .73);
+  glow(.65*w,.62*H,H*.62);
+  g.fillStyle = "#ffea9a";
+  g.beginPath(); g.ellipse(.65*w,.62*H,.22*H,.30*H,0,0,TAU); g.fill();
+  ridge("#cb5257",[0,1],[0,.33],[.14,.6],[.25,.49],[.56,.96],[.83,.43],[1,.62],[1,1]);
+  ridge("#922f50",[0,1],[.27,.78],[.45,.45],[.55,.45],[.72,.78],[1,1]);
+  ridge("#542341",[.22,1],[.49,.56],[.55,.45],[.72,.78],[1,1]);
+  ridge("#ff6b29",[.32,.71],[.45,.44],[.55,.44],[.66,.67],[.55,.54],[.6,.78],[.5,.53],[.41,.76],[.46,.53]);
+  glow(.5*w,.44*H,H*.36);
+  ridge("#fff594",[.44,.45],[.48,.45],[.44,.21],[.50,.37],[.56,.19],[.53,.44],[.56,.48],[.49,.47]);
+  ridge("#42203d",[0,1],[0,.54],[.12,.71],[.24,.87],[.35,.74],[.51,.96],[.68,.85],[.79,.91],[.9,.55],[1,.44],[1,1]);
+
+  g.restore();
+
+  // Broken basalt slabs recede towards the crater. Only the channels glow.
+  const depth = h-H, edge = t => w*(.12-.11*t);
+  g.fillStyle=ramp(g,0,H,0,h,"#ffcb5d","#f55d29","#b11f41");
+  g.fillRect(0,H,w,depth);
+  for (let i=0; i<6; i++) {
+    const t=(i/6)**1.38, u=((i+1)/6)**1.38;
+    const y=H+t*depth, bottom=H+u*depth, a=edge(t), b=edge(u);
+    fill(g,"#a74743",[a,y+1],[w-a,y+1],[w-b,bottom],[b,bottom]);
+    fill(g,i%2?"#4c293e":"#502b43",[a+4,y+1],[w-a-4,y+1],[w-b-5,bottom-1],[b+5,bottom-1]);
+    for (let j=0; j<4; j++) {
+      const f=.12+j*.22+(i%2)*.1;
+      const x=a+(w-2*a)*f, end=b+(w-2*b)*f;
+      fill(g,"#321d36",[x,y+1],[x+2,y+1],[end+2,bottom],[end-1,bottom]);
     }
-  }
-  for (const side of [0,1]) {
-    const d=side?-1:1;
-    for (let i=0;i<8;i++) {
-      const x=w*side,y=H*.78+h*i*.125,r=w*(i%2?.055:.085)*d;
-      fill(g,"#342138",[x,y-h*.13],[x+r,y],[x+r*.7,y+h*.09],[x,y+h*.17]);
-      fill(g,"#944951",[x,y-h*.13],[x+r,y],[x,y+h*.02]);
+    for (const side of [0,1]) {
+      const r = w*(.05+i*.009);
+      g.save();
+      if (side) { g.translate(w,0); g.scale(-1,1); }
+      glow(a,(y+bottom)/2,r*1.4);
+      fill(g,"#29182f",[0,y-r],[r*.65,y-r*.45],[r*.68,bottom],[0,bottom+r*.25]);
+      fill(g,"#96394b",[0,y-r],[r*.65,y-r*.45],[r*.32,y-r*.24],[0,y-r*.36]);
+      fill(g,"#ff8540",[r*.32,y-r*.24],[r*.65,y-r*.45],[r*.55,y+r*.12],[r*.56,y-r*.29]);
+      g.restore();
     }
   }
 }

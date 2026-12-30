@@ -58,7 +58,7 @@ body:is([data-screen=home],[data-screen=collect],[data-screen=draw],[data-screen
 .mode-stage > i{position:absolute;inset:0;background:center/100% 100% no-repeat}
 /* 앞 장만 움직인다: 구름은 옆으로, 불티와 반딧불은 위로, 반짝임은 제자리에서 */
 .mode-stage > i + i{animation:mode-front 5s ease-in-out infinite alternate}
-.mode-stage.online{--dx:2.4%}.mode-stage.boss{--dy:-5%;--dim:.45}.mode-stage.cave{--dx:1.4%;--dy:-2.6%;--dim:.4}.mode-stage.league{--dim:.15}
+.mode-stage.online{--dx:2.4%}.mode-stage.boss{--dy:-5%;--dim:.94}.mode-stage.cave{--dx:1.4%;--dy:-2.6%;--dim:.94}.mode-stage.league{--dim:1;--dy:-2%}
 @keyframes mode-front{from{translate:calc(-1*var(--dx,0%)) 0;opacity:var(--dim,1)}to{translate:var(--dx,0%) var(--dy,0%);opacity:1}}
 
 /* ── 편성 머리줄 ── */

@@ -2,32 +2,44 @@
 #questBtn.quest-ready::after,#quests .pending::after{content:"";display:inline-block;background:#fa6344;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #fff9ec}
 #questBtn.quest-ready::after{position:absolute;left:calc(50% + 9px);top:10%}
 #quests .pending::after{margin:0 0 5px 6px}
-#quests{color:#462f29;background:#fff9ed}
+#quests{color:#462f29;background:linear-gradient(#ffe8c2,#fff8eb 60%,#f6ecda)}
 #quests.active,#quests.leaving{display:flex;flex-direction:column}
 #quests.leaving{pointer-events:none;z-index:1}
 #quests :is(.quest-filters,.quest-list,footer){box-sizing:border-box;width:min(100%,680px);margin-inline:auto}
 #quests button{margin:0;min-height:36px;border:0;box-shadow:none;border-radius:14px;background:#f2e6d4;color:#624336;padding:6px 13px;font-size:14px;font-weight:800}
 #quests header,#quests footer,.quest-filters{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 18px}
-#quests header{background:#234d49 url(./media/road/quest.svg) center/cover;color:#fff8df;min-height:64px;padding-top:calc(14px + env(safe-area-inset-top))}
-#quests h2{font-size:24px;margin:0;color:inherit;letter-spacing:-1px}
-#quests .quest-filters{padding:4px;margin-block:14px;width:min(calc(100% - 28px),652px);background:#f2e6d4;border-radius:18px}
-#quests [data-group]{flex:1}
-#quests [aria-pressed=true]{background:#fffdfa;box-shadow:0 2px 5px #62320f22}
+#quests header{background:linear-gradient(90deg,#0b344bb3,transparent 46%),url(./media/road/quest.svg) center 62%/cover #163f44;color:#fff8df;min-height:clamp(88px,min(42vw,20dvh),196px);align-items:flex-start;padding-top:calc(14px + env(safe-area-inset-top))}
+#quests h2{font-size:26px;text-shadow:0 2px 3px #12354f66;margin:0;color:inherit;letter-spacing:-1px}
+#quests .quest-filters{padding:4px;margin-block:12px;width:min(calc(100% - 28px),652px);background:#ead5b8;border-radius:18px}
+#quests [data-group]{flex:1;background:transparent}
+#quests [aria-pressed=true]{background:#fffefa;color:#234f4a;box-shadow:0 2px 5px #62320f22}
 .quest-list small{display:block;margin:5px 0;color:#826857;font-size:12px;line-height:1.45}
 .quest-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 14px 10px;min-height:0}
-.quest-line{display:grid;align-items:center;gap:10px;grid-template-columns:40px 1fr auto;padding:14px 10px;background:#fff;border-radius:18px;margin-bottom:7px;border:1px solid #efdfc9}
-.quest-line svg{width:40px;height:40px;padding:9px;box-sizing:border-box;border-radius:14px;background:#ffecd0;stroke:#cf6c2b;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.quest-line:nth-child(even) svg,.quest-line[data-done=true] svg{background:#d9eee4;stroke:#347c68}
+.quest-line{display:grid;align-items:center;gap:10px;grid-template-columns:auto 1fr auto;padding:clamp(10px,1.8dvh,17px) 12px;background:#fff;border-radius:18px;margin-bottom:10px;border:1px solid #efdfc9;box-shadow:0 2px #e0c9a9,0 5px 10px #813b1009}
+.quest-line[data-ready=true]{border-color:#f6ba51;box-shadow:0 2px #eda941;background:linear-gradient(110deg,#fff,#fff6df)}
+.quest-line[data-done=true]{background:#fffaf0}
+.quest-icon{position:relative;display:grid;place-items:center;overflow:hidden;width:clamp(44px,14vw,58px);aspect-ratio:1;border-radius:16px;container-type:size}
+.quest-icon::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #1f22282b,inset 0 -3px #22133c2b}
+.quest-icon.camp{background:url(./media/road/quest.svg) 90% 60%/auto 118%}
+.quest-icon.woods{background:url(./media/road/isle-cabin.svg) center 38%/100% auto no-repeat,#49877b}
+.quest-icon.sea{background:url(./media/road/isle-sea-wreck.svg) center 45%/110% auto no-repeat,#3475a0}
+.quest-icon.volcano{background:url(./media/road/volcano.svg) center 10%/155% auto}
+.quest-icon.chest{background:#525089;--turf:#eca439;--turf-l:#984f42;--turf-r:#682e45;--stone-under-l:#a6674d;--stone-under-r:#69263e}
+.quest-icon.chest svg{width:86%;overflow:visible}
+.quest-icon.cards{background:linear-gradient(140deg,#ac7cef,#5644ae)}
+.quest-icon.cards i{position:absolute;inset:22% 35% 21% 23%;rotate:-18deg;border-radius:5px;background:#fca64f;border:2px solid #fff5de;box-shadow:0 2px 3px #29114d77}
+.quest-icon.cards i+i{rotate:14deg;translate:35% 0;background:linear-gradient(55deg,#376ce9 50%,#6da4f8 50%)}
+.quest-icon.cards i+i::before{content:"";position:absolute;inset:23% 16%;background:#fff596;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
 .quest-line strong{font-size:15px}
 .quest-line label{display:flex;align-items:center;gap:7px;margin:0;font-size:11px;color:#705a50}
-.quest-line progress{flex:1;width:0;height:6px;appearance:none;border:none;accent-color:#439a7c}
+.quest-line progress{flex:1;width:0;height:7px;appearance:none;border:none;accent-color:#439a7c}
 .quest-line progress::-webkit-progress-bar{background:#f1ebe2;border-radius:4px}
 .quest-line progress::-webkit-progress-value{background:#439a7c;border-radius:4px}
-#quests [data-claim]{display:flex;align-items:center;gap:6px;background:#ffcd59;color:#543319;padding:7px 10px;font-size:13px;white-space:nowrap}
-#quests button:disabled{opacity:1;background:#f6f1e9;color:#89786a}
+#quests [data-claim]{display:flex;align-items:center;gap:6px;background:linear-gradient(#ffe680,#ffc044);box-shadow:0 3px #dc8c29;color:#543319;padding:7px 10px;font-size:13px;white-space:nowrap}
+#quests button:disabled{opacity:1;box-shadow:none;background:#f6f1e9;color:#765f4c}
 #quests footer{box-shadow:0 -3px 14px #90512110;background:#fffefa;font-size:14px;font-weight:800}
-#quests footer button:enabled{background:#23715e;color:white}
-@media(max-height:500px){#quests header{min-height:44px;padding-block:4px}#quests footer{padding-block:6px}#quests .quest-filters{margin-top:6px}}
+#quests footer button:enabled{background:#23715e;box-shadow:0 3px #124738;color:white}
+@media(max-height:500px){#quests header{min-height:50px;padding-block:7px;background-position:center,center 56%}#quests footer{padding-block:6px}#quests .quest-filters{margin-block:7px}}
 #quests footer button{margin-left:auto}
 #quests footer small{color:#826857;font-size:12px}
 #quests .ticket{gap:3px}

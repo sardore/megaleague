@@ -1,3 +1,5 @@
+import { modeSceneHTML } from "./mode-scenes.js";
+import { chestSVG } from "./road-art.js";
 import { collection } from "../app/collection.js";
 import { questDay } from "../app/quests.js";
 
@@ -11,15 +13,20 @@ export function syncQuests() {
   const book = document.getElementById("quests");
   if (book.classList.contains("active")) paint(book, list);
 }
-const symbols = [
-  "M4 20L17 7M4 15l5 5M13 4h7v7",
-  "M3 19l6-12 4 7 3-5 5 10z",
-  "M5 21V4q4-3 8 0t7 0v10q-3 3-7 0t-8 0",
-  "M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"
-];
-function row(q, i) {
-  return `<div class="quest-line" data-done="${q.done}">
-  <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${q.done ? "M4 12l6 6L20 6" : symbols[i%4]}"/></svg>
+// Use the same emblems and scenery as the corresponding destinations.
+const badges = {
+  battles: "online", adventure: "camp", wins: "league", draws: "cards",
+  "1-3": "camp", "1-10": "woods", "2-10": "sea", "3-10": "volcano", chests: "chest"
+};
+function badge(q) {
+  const name = badges[q.id.split("/")[1]] || "cards";
+  const art = name === "league" || name === "online" ? modeSceneHTML(name) :
+    name === "chest" ? chestSVG(false) : name === "cards" ? '<i></i><i></i>' : "";
+  return `<span aria-hidden="true" class="quest-icon ${name}">${art}</span>`;
+}
+function row(q) {
+  return `<div class="quest-line" data-done="${q.done}" data-ready="${q.ready}">
+  ${badge(q)}
   <div><strong>${q.title}</strong><small>${q.detail}</small>
   <label><progress value="${q.current}" max="${q.goal}"></progress> ${q.current}/${q.goal}</label></div>
   <button type="button" data-claim="${q.id}" ${q.ready ? "" : "disabled"} aria-label="${q.title} · ${q.done ? "수령 완료" : "뽑기권 "+q.tickets+"장"}">${q.done ? "완료" : ticket(q.tickets) + (q.ready ? " 받기" : "")}</button></div>`;
