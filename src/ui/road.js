@@ -4,7 +4,7 @@ import { state_catalog_cards } from "../catalog/cards.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, showCardTooltip } from "./cards.js";
 import { setLeague, state_ui_deck } from "./deck.js";
-import { fillSavedDeck, go, savedTeams, setupFor, syncWallet } from "./home.js";
+import { fillSavedDeck, go, savedTeams, setupFor, showTicketReward } from "./home.js";
 import { LAYERS, firefliesHTML, schoolsHTML } from "./forest.js";
 import { gateURL, LAYOUT, SIZE, chestSVG, groundSVG, islesHTML, tileSVG } from "./road-art.js";
 import { startStage } from "./stage-start.js";
@@ -51,24 +51,12 @@ function openStage(stage) {
 }
 function openChest(i, el) {
   if (!road().openChest(STAGES[i].id)) return;
-  const tickets = STAGES[i].chest, stars = Math.min(5, tickets);
+  const tickets = STAGES[i].chest;
   collection().gain(tickets);
   el.innerHTML = chestSVG(true);
   el.disabled = true;
   el.classList.remove("ready");
-  const wallet = document.querySelector("#wallet .ticket"), from = el.getBoundingClientRect(), to = wallet.getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2;
-  const got = Object.assign(document.createElement("b"), { className: "chest-got", textContent: `+${tickets}` });
-  got.style.cssText = `left:${x}px;top:${y - 30}px`;
-  document.body.append(got);
-  got.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1, offset: .2 }, { opacity: 1, scale: 1, offset: .8 }, { opacity: 0, translate: "0 -14px" }], { duration: 1500, easing: "ease-out", fill: "both" }).finished.then(() => got.remove());
-  if (calm()) return syncWallet();
-  for (let n = 0; n < stars; n++) {
-    const star = Object.assign(document.createElement("i"), { className: "chest-star" }), dx = to.left + 16 - x, dy = to.top + 14 - y, side = n - (stars - 1) / 2;
-    star.style.cssText = `left:${x}px;top:${y}px`;
-    document.body.append(star);
-    star.animate([{ translate: "-50% -50%", scale: .3 }, { translate: `calc(-50% + ${side * 30}px) calc(-50% - ${70 - Math.abs(side) * 9}px)`, scale: 1.2, offset: .4, easing: "cubic-bezier(.5,0,.8,.4)" }, { translate: `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`, scale: .7 }], { duration: 820, delay: n * 80, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" })
-      .finished.then(() => { star.remove(); if (n === stars - 1) { syncWallet(); wallet.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], 260); } });
-  }
+  showTicketReward(el, tickets);
 }
 const stateOf = (i, now) => i < now ? "done" : STAGES[i].boss ? "boss" : i === now ? "now" : "later";
 function paint(now) {

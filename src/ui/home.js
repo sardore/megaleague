@@ -1,4 +1,4 @@
-import { installQuests, questBadge } from "./quests.js";
+import { installQuests, syncQuests } from "./quests.js";
 import { installMotion } from "./motion.js";
 import { collection, ownsCard } from "../app/collection.js";
 import { state_catalog_cards } from "../catalog/cards.js";
@@ -11,7 +11,7 @@ import { bannerSVG } from "./road-art.js";
 import { state_ui_results } from "./results.js";
 import { renderSetup, state_ui_setup } from "./setup.js";
 
-/* 화면의 뼈대: 홈 · 모음 · 뽑기는 아래 탭으로 오가고, 덱 편성은 홈에서 리그전을 골라야 나온다.
+/* 화면의 뼈대: 홈 · 모음 · 뽑기 · 퀘스트는 아래 탭으로 오가고, 덱 편성은 홈에서 리그전을 골라야 나온다.
    보스전과 온라인 대전은 홈 위에 창으로 뜬다. */
 const TEAM_KEY = "megaleague.teams";
 const byId = id => document.getElementById(id), cardOf = id => state_catalog_cards.CARDS.find(c => c.id === id);
@@ -31,7 +31,7 @@ export function rememberTeam(deck, league = null) {
 export const setLand = land => { document.body.dataset.land = land; };
 /** 모드에서 연 창은 닫거나 다른 화면으로 갈 때까지 그 모드의 땅이다. 이름은 모드 그림과 같다. */
 export const setModalLand = scene => { byId("modal").dataset.land = scene; };
-const LANDS = { home: "meadow", road: "meadow", collect: "meadow", draw: "shore", setup: "turf", game: "arena" };
+const LANDS = { home: "meadow", road: "meadow", collect: "meadow", draw: "shore", quests: "meadow", setup: "turf", game: "arena" };
 /** 서 있는 캐릭터는 짧게 눌러도 정보가 열린다 */
 export function bindStands(root) {
   for (const el of root.querySelectorAll(".stand")) {
@@ -40,7 +40,7 @@ export function bindStands(root) {
   }
 }
 export function syncWallet() {
-  questBadge();
+  syncQuests();
   byId("ticketCount").textContent = collection().tickets;
   byId("shardCount").textContent = collection().shards;
   byId("tabs").children[1].classList.toggle("has-new", collection().arrivals.length > 0 || collection().usable);
@@ -101,8 +101,24 @@ export function rewardHTML(game, won) {
   const n = collection().reward(game, won);
   return n ? `<div class="reward" aria-label="뽑기권 ${n}장 획득"><span class="ticket"><i></i><b>+${n}</b></span></div>` : "";
 }
+export function showTicketReward(el, tickets) {
+  const stars = Math.min(5, tickets);
+  const wallet = document.querySelector("#wallet .ticket"), from = el.getBoundingClientRect(), to = wallet.getBoundingClientRect(), x = from.left + from.width / 2, y = from.top + from.height / 2;
+  const got = Object.assign(document.createElement("b"), { className: "chest-got", textContent: `+${tickets}` });
+  got.style.cssText = `left:${x}px;top:${y - 30}px`;
+  document.body.append(got);
+  got.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1, offset: .2 }, { opacity: 1, scale: 1, offset: .8 }, { opacity: 0, translate: "0 -14px" }], { duration: 1500, easing: "ease-out", fill: "both" }).finished.then(() => got.remove());
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return syncWallet();
+  for (let n = 0; n < stars; n++) {
+    const star = Object.assign(document.createElement("i"), { className: "chest-star" }), dx = to.left + 16 - x, dy = to.top + 14 - y, side = n - (stars - 1) / 2;
+    star.style.cssText = `left:${x}px;top:${y}px`;
+    document.body.append(star);
+    star.animate([{ translate: "-50% -50%", scale: .3 }, { translate: `calc(-50% + ${side * 30}px) calc(-50% - ${70 - Math.abs(side) * 9}px)`, scale: 1.2, offset: .4, easing: "cubic-bezier(.5,0,.8,.4)" }, { translate: `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`, scale: .7 }], { duration: 820, delay: n * 80, easing: "cubic-bezier(.2,.9,.3,1)", fill: "both" })
+      .finished.then(() => { star.remove(); if (n === stars - 1) { syncWallet(); wallet.animate([{ scale: 1 }, { scale: 1.18 }, { scale: 1 }], 260); } });
+  }
+}
 export function initializeHome() {
-  installQuests(syncWallet);
+  installQuests(syncWallet, showTicketReward);
   for (const art of document.querySelectorAll("[data-scene]")) art.innerHTML = modeSceneHTML(art.dataset.scene);
   new ResizeObserver(renderHome).observe(byId("roadBanner"));   // 화면을 돌리면 그림을 새 자리에 맞춘다
   byId("leagueBtn").onclick = openLeague;

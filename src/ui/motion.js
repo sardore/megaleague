@@ -16,18 +16,19 @@ export function rise(list, { y = 22, step = 26, delay = 0, max = 14, duration = 
     play(el, [{ opacity: 0, translate: `0 ${y}px`, scale: from }, { opacity: 1, translate: "0 0", scale: 1 }], duration, { delay: delay + Math.min(n++, max) * step, easing: SPRING });
   }
 }
-const TABS = ["home", "collect", "draw"];
+const tabs = () => Array.from(byId("tabs").children, tab => tab.dataset.nav);
 /** 화면이 바뀐 바로 뒤. 탭끼리는 놓인 방향으로 스치고, 편성과 전투는 안쪽 것들이 자리를 잡는다. */
 export function screenMotion(from, to) {
   if (from === to || calm()) return;
-  const next = byId(to), prev = byId(from), a = TABS.indexOf(from), b = TABS.indexOf(to);
-  if (prev && (from === "home" || from === "collect") && to !== "game") {
+  const TABS = tabs(), next = byId(to), prev = byId(from), a = TABS.indexOf(from), b = TABS.indexOf(to);
+  if (prev && a >= 0 && from !== "draw" && to !== "game") {
     prev.classList.add("leaving");
     const out = play(prev, [{ opacity: 1 }, { opacity: 0, translate: a >= 0 && b >= 0 ? `${a < b ? -36 : 36}px 0` : "0 0", scale: b < 0 ? .97 : 1 }], 200, { easing: "ease-out", fill: "both" });
     out.finished.catch(() => {}).then(() => { prev.classList.remove("leaving"); out.cancel(); });
   }
   if (b >= 0) play(next, [{ opacity: 0, translate: a >= 0 ? `${a < b ? 44 : -44}px 0` : "0 0" }, { opacity: 1, translate: "0 0" }], 360);
   if (to === "home") { rise(document.querySelectorAll(".play"), { step: 45, y: 30 }); }
+  if (to === "quests") rise(next.querySelectorAll(".quest-line"), { delay: 40, step: 45, y: 16 });
   if (to === "collect") requestAnimationFrame(() => rise(document.querySelectorAll(".shelf"), { delay: 40, step: 60, y: 16 }));
   if (to === "setup") {
     play(next, [{ opacity: 0 }, { opacity: 1 }], 240);

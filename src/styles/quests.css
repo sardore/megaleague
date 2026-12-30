@@ -1,21 +1,20 @@
 #questBtn {position:relative}
-#questBtn.quest-ready::after,#questBook .pending::after{content:"";display:inline-block;background:#fa6344;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #fff9ec}
+#questBtn.quest-ready::after,#quests .pending::after{content:"";display:inline-block;background:#fa6344;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #fff9ec}
 #questBtn.quest-ready::after{position:absolute;left:calc(50% + 9px);top:10%}
-#questBook .pending::after{margin:0 0 5px 6px}
-#questBook{color:#462f29;background:#fff9ed;width:min(94vw,440px);padding:0;border:0;border-radius:26px;box-shadow:0 20px 70px #28170855;margin:auto;max-height:90dvh;overflow:hidden}
-#questBook[open]{display:flex;flex-direction:column}
-#questBook::backdrop{background:#21173085;backdrop-filter:blur(4px)}
-#questBook button{margin:0;min-height:36px;border:0;box-shadow:none;border-radius:14px;background:#f2e6d4;color:#624336;padding:6px 13px;font-size:14px;font-weight:800}
-#questBook header,#questBook footer,.quest-filters{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 18px}
-#questBook header{background:#234d49 url(./media/road/quest.svg) center/cover;color:#fff8df;min-height:76px}
-#questBook h2{font-size:24px;margin:0;color:inherit;letter-spacing:-1px}
-#questBook [data-close]{width:36px;padding:0;line-height:1;color:white;background:#18243562;font-size:24px;border-radius:50%}
-#questBook .quest-filters{padding:4px;margin:14px 16px 0;background:#f2e6d4;border-radius:18px}
-#questBook [data-group]{flex:1}
-#questBook [aria-pressed=true]{background:#fffdfa;box-shadow:0 2px 5px #62320f22}
-#questBook p,.quest-list small{display:block;margin:5px 0;color:#826857;font-size:12px;line-height:1.45}
-#questBook p{margin:9px 18px}
-.quest-list{overflow:auto;overscroll-behavior:contain;padding:0 14px 10px;min-height:0}
+#quests .pending::after{margin:0 0 5px 6px}
+#quests{color:#462f29;background:#fff9ed}
+#quests.active,#quests.leaving{display:flex;flex-direction:column}
+#quests.leaving{pointer-events:none;z-index:1}
+#quests :is(.quest-filters,.quest-list,footer){box-sizing:border-box;width:min(100%,680px);margin-inline:auto}
+#quests button{margin:0;min-height:36px;border:0;box-shadow:none;border-radius:14px;background:#f2e6d4;color:#624336;padding:6px 13px;font-size:14px;font-weight:800}
+#quests header,#quests footer,.quest-filters{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 18px}
+#quests header{background:#234d49 url(./media/road/quest.svg) center/cover;color:#fff8df;min-height:64px;padding-top:calc(14px + env(safe-area-inset-top))}
+#quests h2{font-size:24px;margin:0;color:inherit;letter-spacing:-1px}
+#quests .quest-filters{padding:4px;margin-block:14px;width:min(calc(100% - 28px),652px);background:#f2e6d4;border-radius:18px}
+#quests [data-group]{flex:1}
+#quests [aria-pressed=true]{background:#fffdfa;box-shadow:0 2px 5px #62320f22}
+.quest-list small{display:block;margin:5px 0;color:#826857;font-size:12px;line-height:1.45}
+.quest-list{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 14px 10px;min-height:0}
 .quest-line{display:grid;align-items:center;gap:10px;grid-template-columns:40px 1fr auto;padding:14px 10px;background:#fff;border-radius:18px;margin-bottom:7px;border:1px solid #efdfc9}
 .quest-line svg{width:40px;height:40px;padding:9px;box-sizing:border-box;border-radius:14px;background:#ffecd0;stroke:#cf6c2b;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .quest-line:nth-child(even) svg,.quest-line[data-done=true] svg{background:#d9eee4;stroke:#347c68}
@@ -24,8 +23,13 @@
 .quest-line progress{flex:1;width:0;height:6px;appearance:none;border:none;accent-color:#439a7c}
 .quest-line progress::-webkit-progress-bar{background:#f1ebe2;border-radius:4px}
 .quest-line progress::-webkit-progress-value{background:#439a7c;border-radius:4px}
-#questBook [data-claim]{background:#ffcd59;color:#543319;padding:7px 10px;font-size:13px;white-space:nowrap}
-#questBook button:disabled{opacity:1;background:#f6f1e9;color:#89786a}
-#questBook footer{box-shadow:0 -3px 14px #90512110;background:#fffefa;font-size:14px;font-weight:800}
-#questBook footer button:enabled{background:#23715e;color:white}
-@media(max-height:500px){#questBook header{min-height:44px;padding-block:4px}#questBook footer{padding-block:6px}#questBook .quest-filters{margin-top:6px}}
+#quests [data-claim]{display:flex;align-items:center;gap:6px;background:#ffcd59;color:#543319;padding:7px 10px;font-size:13px;white-space:nowrap}
+#quests button:disabled{opacity:1;background:#f6f1e9;color:#89786a}
+#quests footer{box-shadow:0 -3px 14px #90512110;background:#fffefa;font-size:14px;font-weight:800}
+#quests footer button:enabled{background:#23715e;color:white}
+@media(max-height:500px){#quests header{min-height:44px;padding-block:4px}#quests footer{padding-block:6px}#quests .quest-filters{margin-top:6px}}
+#quests footer button{margin-left:auto}
+#quests footer small{color:#826857;font-size:12px}
+#quests .ticket{gap:3px}
+#quests .ticket i{width:17px;height:17px}
+@media(min-width:820px){#quests .quest-list{display:grid;grid-template-columns:repeat(2,1fr);column-gap:10px;align-content:start}.quest-list small{grid-column:1/-1}}

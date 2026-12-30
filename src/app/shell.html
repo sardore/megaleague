@@ -32,6 +32,12 @@
 <section class="screen" id="road" aria-label="모험"></section>
 <section class="screen" id="collect" aria-label="모음"></section>
 <section class="screen" id="draw" aria-label="뽑기"></section>
+<section class="screen" id="quests" aria-label="퀘스트">
+<header><h2>퀘스트</h2></header>
+<div class="quest-filters"><button data-group="day">일일</button><button data-group="life">업적</button></div>
+<div class="quest-list"></div>
+<footer><small>매일 0시 갱신 (KST)</small><button type="button" data-claim="all">모두 받기</button></footer>
+</section>
 <section class="screen" id="setup">
 <header class="page-head"><button class="page-back" data-nav="home" aria-label="홈으로"><i></i></button><h1 id="setupTitle">리그전</h1></header>
 <div class="league-select-shell">
@@ -122,9 +128,8 @@
 <button data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M4 11v9q0 1.4 1.4 1.4h13.2Q20 21.400 20 20v-9L12 4z"/><path class="b" d="M12 1.700 1.300 10.900q-.7 1.200.700 1.900h1.500L12 5.500l8.500 7.300H22q1.400-.7.700-1.900zM9.500 21.400v-5.200a2.500 2.500 0 0 1 5 0v5.200z"/></svg><b>홈</b></button>
 <button data-nav="collect"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="M4.500 1.500h15a2.500 2.500 0 0 1 2.500 2.500v15.500a2 2 0 0 1-2 2v.500a1 1 0 0 1-1 1h-1.500a1 1 0 0 1-1-1v-.5h-9v.500a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-.5a2 2 0 0 1-2-2V4a2.500 2.500 0 0 1 2.500-2.500zM5 4.500v6h14v-6zM5 13v5.500h14V13z"/><path class="a" d="M6.500 5.500h3v5h-3zM10.500 5.500h3v5h-3zM14.500 13.500h3v5h-3zM10.500 13.500h3v5h-3z"/></svg><b>모음</b></button>
 <button data-nav="draw"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="a" d="M12 1.500l3.100 6.900 7.500.8-5.600 5 1.600 7.400L12 17.800l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z"/><path class="b" d="M12 1.500v16.300l-6.600 3.800L7 14.200l-5.600-5 7.500-.8z"/></svg><b>뽑기</b></button>
-<button type="button" id="questBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="20" rx="4" class="b"/><path d="M7 13l4 4 6-7" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linecap="round"/><rect class="a" x="7" y="1" width="10" height="5" rx="2"/></svg>퀘스트</button>
+<button type="button" id="questBtn" data-nav="quests"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="20" rx="4" class="b"/><path d="M7 13l4 4 6-7" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linecap="round"/><rect class="a" x="7" y="1" width="10" height="5" rx="2"/></svg>퀘스트</button>
 </nav>
-<dialog id="questBook" aria-labelledby="questTitle"></dialog>
 <div class="modal" id="modal">
 <div class="modalbox">
 <button id="closeModal" style="float: right">닫기</button>
