@@ -1,4 +1,4 @@
-// 좀비굴의 다섯 지역과 모험의 바다·화산·사막. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
+// 좀비굴의 다섯 지역과 모험의 바다·화산·사막·피라미드. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
 // 빛이 뒤에서 앞으로 오며, 빛을 보는 면은 밝고 등진 면은 어둡다. 가장 가까운 물건이 양옆을 감싼다.
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 
@@ -394,45 +394,54 @@ const desert = {
   }
 };
 
+/* ── 황금 피라미드: 층층이 좁아지는 회랑 끝의 문. 지도의 배경(tools/build-pyramid-scene.mjs)과 같은 곳이다 ── */
+const REED = { gold: '#d9a55f', teal: '#3f7a7d', red: '#9c5042' };
+/** 채색 기둥. 가운데의 빛을 보는 안쪽 면이 밝다 */
+function papyrus(g, x, bottom, R, top, body, cx, fade = 0) {
+  const s = x < cx ? 1 : -1, tint = c => mix(c, P.wall, fade), lit = tint(P.lit), dark = mix(body, P.deep, .62), arc = R * .2;
+  const band = (y, tall, color) => { g.fillStyle = ramp(g, x + s * R, 0, x - s * R, 0, mix(color, lit, .5), color, mix(color, P.deep, .6)); g.beginPath(); g.moveTo(x - R, y); g.ellipse(x, y, R, arc, 0, Math.PI, 0, true); g.lineTo(x + R, y + tall); g.ellipse(x, y + tall, R, arc, 0, 0, Math.PI); g.closePath(); g.fill(); };
+  const height = bottom - top; band(top, height, body);
+  for (const u of [-.5, -.18, .16, .5]) rect(g, x + u * R, top, R * .05, height, alpha(dark, .55));
+  const unit = R * .3; for (let y = bottom - R * 2.4; y > top + R; y -= R * 4.4) { band(y, unit * .4, tint(REED.gold)); band(y + unit * .5, unit, tint(REED.teal)); band(y + unit * 1.6, unit * .4, tint(REED.gold)); band(y + unit * 2.1, unit, tint(REED.red)); band(y + unit * 3.2, unit * .4, tint(REED.gold)); }
+  // 꽃 모양 기둥머리
+  const bell = (a, b, color) => { const n = 8, at = (u, t) => [x + u * R * (1 + .65 * t ** 2.2), top - t * R * 1.5], side = u => Array.from({ length: n + 1 }, (_, k) => at(u, k / n)); fill(g, color, ...side(a), ...side(b).reverse()); };
+  bell(-1, 1, ramp(g, x + s * R * 1.6, 0, x - s * R * 1.6, 0, mix(body, lit, .65), body, dark));
+  for (let k = 0; k < 4; k++) bell(-.76 + k * .4, -.6 + k * .4, tint(k % 2 ? REED.red : REED.teal));
+  rect(g, x - R * 1.75, top - R * 1.72, R * 3.5, R * .24, tint(REED.gold)); rect(g, x - R * 1.2, -4, R * 2.4, top - R * 1.7 + 4, mix(body, P.deep, .25));
+  band(top - unit * .2, unit * .5, tint(REED.gold)); rect(g, x - R * 1.24, bottom - R * .1, R * 2.48, R * .4, ramp(g, x + s * R, 0, x - s * R, 0, mix(body, lit, .6), body, dark));
+}
+const flame = (g, x, y, s) => { glow(g, x, y - s * .7, s * 4.4, '#ffab55', .5); for (const [k, color] of [[1, '#f28a43'], [.55, '#ffd88a']]) { g.fillStyle = color; g.beginPath(); g.moveTo(x - s * .5 * k, y); g.bezierCurveTo(x - s * .95 * k, y - s * .9 * k, x - s * .1 * k, y - s * 1.1 * k, x - s * .05 * k, y - s * 2 * k); g.bezierCurveTo(x + s * .6 * k, y - s * 1.3 * k, x + s * .85 * k, y - s * .7 * k, x + s * .5 * k, y); g.closePath(); g.fill(); } };
 const pyramid = {
-  colors: { sun: '#ffdb83', haze: '#ba7447', rock: '#624553', lit: '#edb864', wall: '#31415a', deep: '#131629', floor: ['#ae724b', '#60404a', '#242035'] },
-  lights: w => [.18, .5, .82].map(t => ({ x: w * t, a: w * .035 })), mist: ['#fcb768', .13], floor: {},
+  colors: { sun: '#ffdca0', haze: '#c98a55', rock: '#7a5548', lit: '#e8b876', wall: '#4a3440', deep: '#1a1322', floor: ['#c08a5c', '#7d5548', '#3a2733'] },
+  lights: w => [.5].map(t => ({ x: w * t, a: w * .06 })), mist: ['#f3bd7c', .13], grass: false,
+  floor: {},
   back(g, w, H) {
-    const cx = w / 2, a = Math.min(w / 2, H * .84);
-    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#111a32', '#324058', '#c57845'));
-    glow(g, cx, H * .72, a * .94, P.sun, .8, .95);
-    for (const side of [-1, 1]) {
-      g.save();
-      g.translate(cx, 0);
-      g.scale(side, 1);
-      fill(g, '#30233c', [0, H * .25], [a * .84, H], [0, H]);
-      fill(g, side < 0 ? '#ffcc6e' : '#b65f35', [0, H * .25], [a * .19, H * .42], [0, H * .46]);
-      for (let i = 0; i < 7; i++) {
-        const y = H * (.46 + i * .08);
-        line(g, '#775047', 2, [0, y + H * .04], [a * (.19 + i * .09), y]);
-      }
-      rect(g, 0, H * .72, a * .13, H * .3, '#ffd67f');
-      rect(g, 0, H * .76, a * .1, H * .26, '#6c3540');
-      rect(g, 0, H * .79, a * .07, H * .23, '#ffefa8');
-      for (let x = a * .54; x < w / 2 + a * .3; x += a * .36) {
-        rect(g, x, 0, a * .26, H, ramp(g, x, 0, x + a * .26, 0, '#935442', '#303654', '#10192f'));
-        for (const y of [.2, .25, .79, .84]) rect(g, x, H * y, a * .26, H * .022, '#c48a48');
-        for (const y of [.38, .52, .66]) fill(g, '#dca357', [x+a*.13,H*y-a*.055], [x+a*.17,H*y], [x+a*.13,H*y+a*.055], [x+a*.09,H*y]);
-        rect(g, x - a * .04, H * .92, a * .34, H * .09, P.deep);
-      }
-      g.restore();
-    }
-    fill(g, '#4df2d6', [cx, H*.49], [cx+a*.07,H*.57], [cx,H*.65], [cx-a*.07,H*.57]);
+    const cx = w / 2, up = footing(w, H), far = H * .24, vy = H * .72, at = (u, v, k) => [cx + u * k, vy - v * k];
+    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#1d1527', '#3a2935', '#6a4841'));
+    // 층마다 안으로 튀어나온 회랑. 가까울수록 어둡다
+    const steps = [[1, -.3, .5], [.84, .5, .82], [.68, .82, 1.14], [.52, 1.14, 1.46], [.36, 1.46, 1.78]], rings = Array.from({ length: 9 }, (_, k) => far * 1.38 ** k), r = random(29);
+    rings.slice(1).forEach((b, n) => { const a = rings[n], near = Math.min(1, n / 6) ** .7; for (const [k, [u, y0, y1]] of steps.entries()) for (const s of [-1, 1]) { const face = mix(mix('#b98654', '#33232f', near), P.deep, k * .05 + r() * .08), next = steps[k + 1];
+      fill(g, face, at(s * u, y0, a), at(s * u, y0, b), at(s * u, y1, b), at(s * u, y1, a)); line(g, alpha(P.deep, .4), 1, at(s * u, y0, b), at(s * u, y1, b));
+      if (next) { fill(g, mix(face, P.deep, .55), at(s * u, y1, a), at(s * u, y1, b), at(s * next[0], y1, b), at(s * next[0], y1, a)); line(g, alpha(P.lit, .5 * (1 - near) + .1), 1.2, at(s * next[0], y1, a), at(s * next[0], y1, b)); }
+      else fill(g, mix(face, P.deep, .7), at(s * u, y1, a), at(s * u, y1, b), at(0, y1, b), at(0, y1, a)); } });
+    // 회랑 끝의 벽
+    const wall = steps.flatMap(([u, y0, y1]) => [at(u, y0, far), at(u, y1, far)]); fill(g, ramp(g, 0, vy - far * 1.8, 0, vy + far * .3, '#7c5142', '#c78d56', '#dca763'), ...wall, ...wall.map(([x, y]) => [2 * cx - x, y]).reverse());
+    glow(g, cx, H * .82, H * .95, P.sun, .5, .8);
+    // 계단 위의 문
+    const y = H * .98, d = H * .155;
+    for (let k = 0; k < 4; k++) rect(g, cx - d * (1.25 - k * .1), y - k * H * .022, d * (2.5 - k * .2), H * .05, k % 2 ? '#c99259' : '#e2b272');
+    const base = y - H * .07; fill(g, '#9a6442', [cx - d * .92, base], [cx - d * .8, base - H * .33], [cx + d * .8, base - H * .33], [cx + d * .92, base]); fill(g, '#dca763', [cx - d * .92, base], [cx - d * .8, base - H * .33], [cx - d * .68, base - H * .33], [cx - d * .76, base]);
+    fill(g, ramp(g, 0, base - H * .3, 0, base, '#f0b468', '#ffe3a8', '#fff4d2'), [cx - d * .56, base], [cx - d * .5, base - H * .29], [cx + d * .5, base - H * .29], [cx + d * .56, base]);
+    fill(g, '#e2ae68', [cx - d, base - H * .33], [cx - d * 1.08, base - H * .385], [cx + d * 1.08, base - H * .385], [cx + d, base - H * .33]); for (let k = 0; k < 9; k++) rect(g, cx - d * .92 + k * d * .22, base - H * .375, d * .08, H * .035, '#a86e45');
+    haze(g, w, H, .55, P.haze, .32);
+    // 앞으로 늘어선 기둥
+    for (const [off, R, tall, fade] of [[.62, .05, .7, .3], [.92, .068, .86, .16], [1.34, .088, 1.05, 0], [1.86, .1, 1.1, 0], [2.4, .1, 1.1, 0]]) for (const s of [-1, 1]) { const x = cx + s * H * off; if (Math.abs(x - cx) < w * .56) papyrus(g, x, up(x) + 2, H * R, up(x) - H * tall, mix(mix('#7a5548', P.deep, .1), '#b98a5c', fade), cx, fade * .6); }
   },
   props(g, w, h, H, u) {
-    for (const x of [u * .6, w - u * .6]) {
-      const y = H + (h - H) * .78;
-      shadow(g, x, y, u * 1.2);
-      rect(g, x - .42*u, y - u*2, u*.84, u*2, P.wall);
-      rect(g, x - .64*u, y - u*2, u*1.28, u*.32, P.lit);
-      glow(g, x, y - u*2.5, u*2, '#ff9430', .82, .9);
-      fill(g, '#ffb042', [x-u*.5,y-u*2], [x,y-u*3.5], [x+u*.5,y-u*2]);
-      fill(g, '#fff1a5', [x-u*.27,y-u*2], [x,y-u*3], [x+u*.27,y-u*2]);
+    const D = h - H, cx = w / 2;
+    for (const [x, y, k] of [[w * .012, H + D * .2, .8], [w * .988, H + D * .2, .8], [w * -.004, H + D * .93, 1.25], [w * 1.004, H + D * .93, 1.25]]) { // 화로
+      const s = u * k; shadow(g, x, y, s * 1.1); drum(g, x, y, s * .8, s * .3, ['#e0ae68', '#a06a48', '#5b3c3a']); drum(g, x, y - s * .28, s * .42, s * 1.3, ['#557a86', '#33505f', '#1e2f40']); drum(g, x, y - s * .8, s * .45, s * .18, ['#f0c37c', '#b87c4c', '#6d4538']);
+      g.fillStyle = ramp(g, x - s, 0, x + s, 0, '#f0c37c', '#b87c4c', '#6d4538'); g.beginPath(); g.moveTo(x - s * 1.1, y - s * 2.1); g.quadraticCurveTo(x - s * .8, y - s * 1.45, x, y - s * 1.42); g.quadraticCurveTo(x + s * .8, y - s * 1.45, x + s * 1.1, y - s * 2.1); g.closePath(); g.fill(); oval(g, x, y - s * 2.1, s * 1.1, s * .26, '#ffe0a0'); oval(g, x, y - s * 2.08, s * .94, s * .19, '#5a2f2c'); flame(g, x, y - s * 2.05, s * .9);
     }
   }
 };

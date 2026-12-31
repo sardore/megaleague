@@ -32,7 +32,7 @@ function desert() {
     chests: { 2:[168,2060], 5:[196,1802], 9:[58,1396], 12:[172,1082], 15:[186,866], 19:[284,384] },
     isles: [
       ["tent",58,2262],["arch",306,2046],["cactus",50,1900],["jars",46,1752],["ribs",310,1618],["pit",...waits[9]],
-      ["dais",...waits[19]],["obelisk",294,1250],["jars",58,1054],["brazier",304,927],["obelisk",50,670],["brazier",148,602],["pyramid",172,208]
+      ["dais",...waits[19]],["obelisk",300,1246],["coffin",56,1054],["treasure",304,930],["cat",52,664],["brazier",150,604],["pyramid",180,208]
     ] };
 }
 export const LAYOUT = { forest: forest(), sea: sea(), volcano: volcano(), desert: desert() };

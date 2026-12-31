@@ -17,3 +17,7 @@ test('사막을 다 건너면 퀘스트가 열린다',()=>{
   const rows = cleared => objectives(questLog(null,'2026-12-31'),{cleared,opened:()=>false},0).find(q=>q.id==='life/4-10');
   assert.deepEqual([rows(()=>false).ready,rows(k=>k==='4-10').ready,rows(()=>false).tickets],[false,true,10]);
 });
+test('피라미드까지 끝내면 퀘스트가 따로 열린다',()=>{
+  const rows = cleared => objectives(questLog(null,'2026-12-31'),{cleared,opened:()=>false},0).find(q=>q.id==='life/4-20');
+  assert.deepEqual([rows(k=>k==='4-10').ready,rows(k=>k==='4-20').ready,rows(()=>false).tickets],[false,true,12]);
+});

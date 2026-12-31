@@ -113,9 +113,9 @@ body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
   .road-head div{font-size:13px;padding-inline:9px}
   body[data-screen=road] .wallet{right:5px}
 }
-#road [data-land=pyramid],#roadBanner[data-land=pyramid]{--night:#13192c;--stone-top:#ffe193;--stone-rim:#fff6ca;--stone-inlay:#cc8f42;--stone-inner:#f6c361;--stone-l:#bd7536;--stone-r:#864531;--stone-ink:#4f2830;--stone-under-l:#633546;--stone-under-r:#311f34;--turf:#518288;--turf-l:#314b62;--turf-r:#1a304b;--pebble:#a37a51;--pebble-top:#e8b456;--pebble-l:#80533c;--pebble-r:#492d37}
-#roadBanner[data-land=pyramid]{background:url(./media/road/pyramid-columns.svg) 50% 80%/auto 450%,url(./media/road/pyramid-hall.svg) 50% 67%/auto 450%}
-#road .forest[data-land=pyramid] b{background:#ffd473;box-shadow:0 0 7px 2px #ffbb58}
+#road [data-land=pyramid],#roadBanner[data-land=pyramid]{--night:#191320;--stone-top:#cdbfb6;--stone-rim:#efdcb6;--stone-inlay:#a08c88;--stone-inner:#b5a29c;--stone-l:#7d666a;--stone-r:#5d4a55;--stone-ink:#6b565c;--stone-under-l:#46303e;--stone-under-r:#2c1f2e;--turf:#c39a72;--turf-l:#946650;--turf-r:#6f4a45;--pebble:#b7a196;--pebble-top:#d8c4b0;--pebble-l:#75605f;--pebble-r:#54424c}
+#road .forest[data-land=pyramid]::after{background:radial-gradient(80% 66% at 50% 44%,#0000 20%,#150e1ca6)}
+:is(#road .forest,#roadBanner)[data-land=pyramid] b{background:#ffd473;box-shadow:0 0 7px 2px #ffbb58}
 #road .forest[data-start]{opacity:0}
 .stage-prize{display:flex;align-items:center;justify-content:center;gap:6px;color:#ffdf82;background:#262742;border-radius:16px;font-weight:800;padding:4px}
 .stage-prize img{width:36px;height:36px}

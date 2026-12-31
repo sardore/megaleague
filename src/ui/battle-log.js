@@ -3,14 +3,14 @@ import { state_ui_battle_state } from "./battle-state.js";
 
 export function bindBattleLog() {
   state_ui_battle_state.$("#collapseLog").onclick = () => setBattleLogOpen(state_ui_battle_state.$("#log").classList.contains("hidden"));
-  const narrow = window.matchMedia("(max-width: 900px)");
+  const narrow = window.matchMedia("(max-width: 960px)");
   setBattleLogOpen(!narrow.matches);
   narrow.addEventListener("change", e => setBattleLogOpen(!e.matches));
 }
 
 function setBattleLogOpen(open) {
   const logBox = state_ui_battle_state.$("#log"),
-    mobile = window.matchMedia("(max-width: 900px)").matches;
+    mobile = window.matchMedia("(max-width: 960px)").matches;
   logBox.classList.toggle("hidden", !open);
   state_ui_battle_state.$("#logPanel")?.classList.toggle("log-open", !!open);
   const toggle = state_ui_battle_state.$("#collapseLog");

@@ -53,12 +53,12 @@
 .launch-row button {border-radius:18px}
 #setup #startBtn {font-size:16px;letter-spacing:.01em}
 #setup #startBtn::after {content:"";display:inline-block;border:6px solid transparent;border-left:8px solid currentColor;margin-left:10px}
-@media(min-width:901px) {
+@media(min-width:961px) {
   #setup .setup-grid {grid-template-columns:minmax(0,1fr) clamp(320px,30vw,420px);align-items:start}
   #setup .panel {padding:20px}
   #setup .settings {position:sticky;top:8px;max-height:calc(100dvh - 16px);overflow:auto}
 }
-@media(max-width:900px) {
+@media(max-width:960px) {
   #setup {padding:4px 4px calc(130px + env(safe-area-inset-bottom))}
   #setup .setup-grid {grid-template-columns:1fr}
   .league-wordmark h1 {font-size:clamp(35px,9.6vw,58px)}
@@ -84,7 +84,7 @@
   .launch-row {margin-top:6px}
   .launch-row button {min-height:40px;padding:5px}
 }
-@media(max-width:900px) and (orientation:landscape) {
+@media(max-width:960px) and (orientation:landscape) {
   #setup .roster {grid-template-columns:1fr 1fr;align-items:center;gap:8px}
   #setup .launch-row {margin:0}
 }
@@ -104,17 +104,17 @@
 @media(hover:hover) and (prefers-reduced-motion:no-preference) {
 }
 #game .log-panel .log>div {padding:6px 0;border-bottom:1px solid #8db5e61a}
-@media(min-width:901px) {
+@media(min-width:961px) {
   #game .battle {grid-template-columns:minmax(0,1fr) clamp(267px,24vw,350px);gap:14px}
   #game .arena {max-height:none;gap:9px}
   #game .log-panel {height:calc(100dvh - 26px);position:sticky;top:12px;}
   #game .log-panel .log {background:transparent;color:#cbdaf1}
-  #game .side .slot .field-card .unit-stage {min-height:clamp(105px,14dvh,245px)!important;justify-content:center!important}
+  #game .side .slot .field-card .unit-stage {min-height:0;justify-content:center!important}
   #game .side .slot .field-card .unit-nameplate {font-size:16px!important}
   #game #actionButtons {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
   #game #actionButtons button {margin:0;min-height:60px}
 }
-@media(max-width:900px) and (orientation:portrait) {
+@media(max-width:960px) and (orientation:portrait) {
   #game .arena {gap:5px!important}
   /* 소환물 줄만큼 두 전장이 나눠 줄어 후열이 행동창에 가리지 않는다 */
   #game .arena:has(.summon-zone) {--summon-row:clamp(20px,calc(10dvh - 50px),34px)}
@@ -130,10 +130,10 @@
   #game #turnStrip .turntoken {min-height:31px;font-size:11px!important}
   #game .side>.side-head {padding:3px 6px}
 }
-@media(max-width:900px) and (orientation:landscape),(max-height:670px) {
+@media(max-width:960px) and (orientation:landscape),(max-height:670px) {
   .versus {display:none}
 }
-@media(max-width:900px) and (orientation:portrait) and (min-height:730px) {
+@media(max-width:960px) and (orientation:portrait) and (min-height:730px) {
   #game .side .slot .field-card .unit-stage {min-height:calc(clamp(128px,calc(32dvh - 100px),236px) - var(--summon-row,0px))!important}
   #game .side .slot .field-card .char-emoji {height:auto!important;font-size:clamp(62px,20vw,92px)!important}
 }

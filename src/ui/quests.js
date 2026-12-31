@@ -16,7 +16,7 @@ export function syncQuests() {
 // Use the same emblems and scenery as the corresponding destinations.
 const badges = {
   battles: "online", adventure: "camp", wins: "league", draws: "cards",
-  "1-3": "camp", "1-10": "woods", "2-10": "sea", "3-10": "volcano", "4-10": "desert", chests: "chest"
+  "1-3": "camp", "1-10": "woods", "2-10": "sea", "3-10": "volcano", "4-10": "desert", "4-20": "pyramid", chests: "chest"
 };
 function badge(q) {
   const name = badges[q.id.split("/")[1]] || "cards";

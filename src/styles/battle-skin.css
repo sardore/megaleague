@@ -112,7 +112,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 /* 캐릭터는 이름판 아래 자리 높이의 약 3/4. 화면별 크기를 따로 두지 않는다. 뒤쪽(상대)은 조금 작다 */
 #game .side .slot .field-card .unit-stage {container-type:size;--fig:clamp(min(92cqh,64px),73cqh,165px)}
 #game .ai-side .slot .field-card .unit-stage {--fig:clamp(min(86cqh,59px),68cqh,152px)}
-@media (min-width:901px) {
+@media (min-width:961px) {
   #game .side .slot .field-card .unit-stage {--fig:min(84cqh,165px)}
   #game .ai-side .slot .field-card .unit-stage {--fig:min(78cqh,152px)}
 }
@@ -198,13 +198,13 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 #game .side .bench .battle-unit-card.bench-card .hp-bar {height:13px !important}
 #game .side .bench .battle-unit-card.bench-card .unit-bar-value {font-size:10.5px !important;line-height:13px !important;text-shadow:0 0 2px var(--b0),0 1px 0 var(--b0),0 0 3px var(--b0) !important}
 #game .side .bench .battle-unit-card.bench-card .unit-nameplate {font-size:12px !important;line-height:1.25 !important}
-@media (min-width:600px) and (max-width:900px) and (orientation:portrait) {#game .side .slot .field-card .unit-stage {min-height:clamp(170px,calc(38dvh - 140px),320px) !important}}
+@media (min-width:600px) and (max-width:960px) and (orientation:portrait) {#game .side .slot .field-card .unit-stage {min-height:clamp(170px,calc(38dvh - 140px),320px) !important}}
 /* 폰에서 로그 버튼은 늘 행동창 제목 줄 오른쪽에 있다 */
-@media (max-width:900px) {
+@media (max-width:960px) {
   #game #logPanel #collapseLog {position:fixed;z-index:241;right:8px;bottom:calc(var(--actions-h,218px) - 32px);min-width:48px;min-height:26px;padding:0 10px !important;font-size:12px !important}
   #game #logPanel #collapseLog::after {content:"";position:absolute;inset:-8px -8px -5px}
 }
-@media (max-width:900px) and (orientation:landscape) {#game #logPanel #collapseLog {top:5px;bottom:auto}}
+@media (max-width:960px) and (orientation:landscape) {#game #logPanel #collapseLog {top:5px;bottom:auto}}
 
 /* 행동 패널 */
 #game #actions {
@@ -290,7 +290,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 /* 대상을 고르는 동안에는 고른 기술과 취소만 남겨 전장을 가리지 않는다 */
 #game #actions #actionButtons:has([data-r48-target-cancel]) > button[data-command] {display:none}
 #game #actions #actionButtons > button[data-r48-target-cancel] {grid-column:span 60 !important}
-@media (max-width:900px) {
+@media (max-width:960px) {
   .skill-tile .skill-name {font-size:13px;letter-spacing:-.05em}
   .skill-tile .skill-power {font-size:17px}
   #game #actions #actionButtons button.skill-tile {grid-template-columns:34px minmax(0,1fr) auto;column-gap:7px}
@@ -302,9 +302,9 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
   #game #actions #actionButtons:has(.skill-tile ~ .skill-tile ~ .skill-tile) .skill-tile .tiny {display:none}
   #game #actions #actionButtons:has(.skill-tile ~ .skill-tile ~ .skill-tile) .skill-tile {min-height:52px !important;grid-template-rows:auto auto}
 }
-@media (max-width:900px) and (orientation:portrait) {#game #actions {max-height:70dvh !important}}
+@media (max-width:960px) and (orientation:portrait) {#game #actions {max-height:70dvh !important}}
 /* 가로 화면은 행동창이 좁은 세로 칸이라 한 줄에 하나씩 */
-@media (max-width:900px) and (orientation:landscape) {
+@media (max-width:960px) and (orientation:landscape) {
   #game #actions #actionButtons#actionButtons > button.skill-tile,
   #game #actions #actionButtons#actionButtons:has(.skill-tile) > button[data-command=gather] {grid-column:span 60 !important}
   #game #actions #actionButtons#actionButtons:has(.skill-tile) > button[data-command=switch] {grid-column:span 30 !important}
@@ -313,7 +313,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
   #game #actionButtons .switch-cost {gap:3px;font-size:10px;letter-spacing:-.04em}
   #game #turnStrip .turntoken {height:26px}
 }
-@media (max-width:900px) and (max-height:729px) {
+@media (max-width:960px) and (max-height:729px) {
   #game #actions #actionButtons .skill-tile .tiny {display:none}
   #game #actions #actionButtons button.skill-tile {min-height:52px !important}
   #game #actions #actionButtons:has(.skill-tile:nth-child(5)) > button.skill-tile {grid-column:span 20 !important;grid-template-columns:minmax(0,1fr) auto;padding:6px 8px !important;min-height:46px !important}
@@ -323,7 +323,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
   #actionButtons:has(.skill-tile:nth-child(5)) .skill-meta {grid-column:1/-1}
   #game #actions #actionButtons[data-moves="3"]:has(.skill-tile:nth-child(5)) > button[data-command=switch] {grid-column:span 30}
 }
-@media (min-width:901px) {
+@media (min-width:961px) {
   .skill-tile .tiny {-webkit-line-clamp:3}
   #game #actions #actionButtons:has(.skill-tile:nth-child(3)) > button.skill-tile {grid-column:span 20 !important}
   #game #actions #actionButtons:has(.skill-tile:nth-child(4)) > button.skill-tile {grid-column:span 15 !important}
@@ -358,7 +358,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 @media (prefers-reduced-motion:reduce) {.forecast-bar.sure,#game .field-card.skill-ready .unit-actor {animation:none}}
 
 /* 로그: 내 차례엔 마지막 한두 줄, 기다리는 동안엔 남는 자리를 채운다 */
-@media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
+@media (max-width:960px) and (orientation:portrait) and (min-height:730px) {
   #game #logPanel:not(.log-open) {max-height:none;align-items:stretch;padding:0 9px !important;border-width:0 !important}
   #game #logPanel:not(.log-open) .side-head {align-self:flex-start}
   #game #logPanel#logPanel:not(.log-open) {border:0 !important}
@@ -368,14 +368,22 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 }
 #game #logPanel:not(.log-open) {background:none !important;border:0 !important}
 #game #logPanel #collapseLog {background:var(--panel2) !important;border:0 !important;border-radius:999px !important;color:var(--bl) !important;box-shadow:none !important}
-@media(min-width:901px) {
+@media(min-width:961px) {
   #game .log-panel {background:var(--panel) !important;border:0 !important;border-radius:20px !important}
   /* 필드가 남는 높이를 다 쓰고 행동창은 늘 바닥에 붙는다 */
   #game .arena {min-height:calc(100dvh - 26px)}
   #game .arena > .side {flex:1 1 auto;grid-template-rows:auto 1fr}
   #game .side .slot > .battle-unit-card.field-card {height:100% !important}
+  /* 낮은 창에서는 캐릭터 자리를 줄여 행동 단추가 밀려나지 않게 한다 */
+  #game .side .slot .field-card .unit-stage {min-height:clamp(56px,calc(22dvh - 62px),14dvh) !important}
+  /* 한 칸 싸움: 왼쪽 캐릭터, 오른쪽 기술 목록 */
+  #game .side .slots:has(> .slot:only-child) {max-width:none}
+  #game .side .slot:only-child > .field-card:has(.unit-skill-list) {display:grid !important;grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);column-gap:16px}
+  #game .slot:only-child > .field-card > :not(.unit-skill-list) {grid-column:1}
+  #game .slot:only-child > .field-card > .unit-skill-list {grid-area:1/2/span 2;height:0;min-height:100%;box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-content:safe center}
   #game .unit-plate {width:min(100% - 6px,360px);margin-inline:auto}
-  #game #actions {border-radius:20px !important;box-shadow:none !important}
+  #game .arena {overflow:clip}
+  #game #actions {position:sticky !important;bottom:13px;z-index:20;border-radius:20px !important;box-shadow:none !important}
   #game #actions #actionButtons {grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   #game .side .slot .field-card .unit-nameplate {font-size:15px !important}
 }
@@ -385,7 +393,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 
 /* 전투 중 카드 설명: 필드 밖 고정 자리 */
 .card-info-tooltip.docked {width:auto;max-height:calc(100dvh - 12px)}
-@media (max-width:900px) {
+@media (max-width:960px) {
   .card-info-tooltip.docked {padding:0 12px 12px}
   .docked .card-info-head {margin:0 -12px}
   .docked .card-info-portrait {display:none}
@@ -396,7 +404,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
   .docked .card-info-section > b {margin-bottom:3px}
   .docked .skill-line {padding:6px 9px;margin-top:4px}
 }
-@media (max-width:900px) and (orientation:landscape) {
+@media (max-width:960px) and (orientation:landscape) {
   .card-info-tooltip.docked {columns:2;column-gap:18px}
   .docked .skill-line {break-inside:avoid}
 }

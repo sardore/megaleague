@@ -27,7 +27,7 @@
 #game .log-panel .log {line-height:1.6;font-variant-numeric:tabular-nums}
 .league-crest {flex:none;pointer-events:none;color:var(--league-accent-soft)}
 #recentLog {display:none}
-@media (max-width:900px) and (orientation:portrait) and (min-height:730px) {
+@media (max-width:960px) and (orientation:portrait) and (min-height:730px) {
   #game .arena {padding-bottom:0 !important}
   #game .battle {padding-bottom:var(--actions-h,218px);display:flex !important;flex-direction:column;min-height:calc(100dvh - 6px);box-sizing:border-box}
   #game .arena {flex:none}

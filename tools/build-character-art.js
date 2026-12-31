@@ -30,6 +30,15 @@ zc_butcher=meat-cleaver:red zc_plaguelord=plague-doctor-profile:violet zc_necro=
 const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
 const dir = 'assets/media/characters', art = {}, credit = new Set(), missing = [];
 // 직접 그린 몸체와 안쪽 무늬는 같은 좌표와 윤곽을 쓴다.
+/** 오른쪽 반의 윤곽(x 256 에서 시작해 256 에서 끝남)을 왼쪽에 비춰 한 윤곽으로 잇는다 */
+const mirrored = half => {
+  const segs = [...half.matchAll(/([MLQC])([^MLQC]+)/g)].map(m => [m[1], m[2].trim().split(/[ ,]+/).map(Number)]), ends = segs.map(([, v]) => v.slice(-2));
+  return half + segs.slice(1).map(([cmd, v], i) => [cmd, v.slice(0, -2), ends[i]]).reverse().map(([cmd, mid, end]) => {
+    const pts = []; for (let i = mid.length - 2; i >= 0; i -= 2) pts.push(mid[i], mid[i + 1]);
+    return cmd + [...pts, ...end].map((n, i) => i % 2 ? n : 512 - n).join(' ');
+  }).join('') + 'Z';
+};
+const both = art => `<g>${art}</g><g transform="matrix(-1 0 0 1 512 0)">${art}</g>`;
 const drawn = {
   tumbleweed: {
     body: 'M60 210Q22 177 24 131Q46 159 86 159Q112 117 157 93L132 49Q188 52 218 74Q266 62 309 84Q349 35 416 43Q418 101 388 127Q430 163 445 225L484 212Q477 259 449 285Q445 332 411 378Q419 413 451 418Q406 427 373 408Q322 453 241 451L222 480Q193 469 181 438Q125 416 95 371L44 389Q51 356 71 329Q49 285 60 210Z',
@@ -69,28 +78,44 @@ const drawn = {
     <path fill="#ffe1fd" d="M277 246V300L250 274Z"/>`
   },
   rakeph: {
-    body: 'M175 140A82 82 0 1 1 337 140L356 170Q417 170 488 114Q493 248 414 275L455 274Q448 323 378 351L416 405L400 440L345 398Q313 462 256 485Q199 462 167 398L112 440L96 405L134 351Q64 323 57 274H98Q19 248 24 114Q95 170 156 170Z',
-    face: `<g stroke="#171d44" stroke-width="15" stroke-linejoin="round">
-      <circle cx="256" cy="101" r="78" fill="#fab735"/><path fill="#fff9b1" stroke="none" d="M195 96Q224 13 299 59Q235 43 195 96"/>
-      <path fill="#fff3a1" stroke="none" d="M256 47L271 86L305 101L271 116L256 155L241 116L207 101L241 86Z"/>
-      <path fill="#34467c" d="M44 176Q121 224 203 213L178 314Q73 287 44 176ZM468 176Q391 224 309 213L334 314Q439 287 468 176Z"/>
-      <path stroke="#56e3d9" fill="none" d="M68 207L158 241M444 207L354 241"/>
-      <path fill="#1c2953" d="M145 304Q135 193 256 179Q377 193 367 304L341 405L256 480L171 405Z"/>
-      <path fill="#ffc94b" d="M145 288L256 359L367 288Q372 427 256 480Q140 427 145 288Z"/>
-      <path d="M256 360V478M157 343L256 407L355 343" fill="none"/>
-      <path fill="#ffdc5e" d="M119 170Q198 204 256 187Q314 204 393 170L350 236L256 260L162 236Z"/>
-      <path fill="#46e6d2" d="M256 145L300 206L256 261L212 206Z"/>
-      <path fill="#ffed97" stroke="none" d="M178 263L232 283Q197 312 178 263M334 263L280 283Q315 312 334 263"/>
-      <path fill="#28b8bd" d="M256 301L290 342L256 387L222 342Z"/></g>`
+    body: mirrored('M256 26C300 26 332 56 332 96C332 110 329 121 324 131Q344 118 346 96Q372 104 366 142Q360 172 330 190Q352 200 362 216Q430 204 476 118Q490 92 502 118Q512 156 494 196Q498 232 470 262Q466 294 434 308Q422 334 390 336Q374 350 350 346Q351 362 348 378Q388 384 398 414Q402 444 376 466Q372 438 346 424Q338 420 332 422Q306 470 256 490'),
+    face: `<g stroke="#1a1f4d" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">${both(`
+      <path fill="#2d6fd0" d="M340 222Q440 214 486 100L520 90V200L494 196Q498 232 470 262Q466 294 434 308Q422 334 390 336Q374 350 336 346Z"/>
+      <path fill="#39c9cf" d="M340 222Q440 214 486 100L500 96Q500 170 456 220Q414 268 338 290Z"/>
+      <path fill="#ffd352" d="M330 208Q432 206 480 104L494 92Q492 142 452 188Q408 236 338 246Z"/>
+      <path fill="none" d="M494 196Q470 214 444 234M470 262Q440 268 412 262M434 308Q404 302 380 280M390 336Q366 322 350 290"/>
+      <path fill="none" stroke-width="10" d="M452 188Q462 202 460 216M418 219Q428 234 424 249M380 238Q390 254 384 272"/>
+      <path fill="#ffb938" stroke="none" d="M324 131Q344 118 346 96Q372 104 366 142Q360 172 330 190L300 200V120Z"/><path fill="#ffe28a" stroke="none" d="M346 96Q372 104 366 142Q364 152 358 162Q356 124 334 126Q345 114 346 96Z"/>`)}
+      
+      <path fill="#ffca45" stroke="none" d="M256 262Q330 250 350 292Q364 404 316 446Q290 476 256 492Q222 476 196 446Q148 404 162 292Q182 250 256 262Z"/>
+      <path fill="#ef9a2c" stroke="none" d="M350 292Q364 404 316 446Q290 476 256 492V476Q332 420 326 270Z"/>
+      <path fill="none" d="M256 262Q330 250 350 292Q364 404 316 446Q290 476 256 492Q222 476 196 446Q148 404 162 292Q182 250 256 262Z"/>
+      <path fill="#ffdf79" d="M170 262Q164 204 212 188H300Q348 204 342 262Q300 290 256 290T170 262Z"/>
+      <path fill="#f0ae45" stroke="none" d="M342 262Q348 204 300 188Q322 214 312 281Q330 274 342 262Z"/>
+      <path fill="none" d="M170 262Q164 204 212 188H300Q348 204 342 262Q300 290 256 290T170 262Z"/>
+      <path fill="#2d6fd0" d="M222 166Q256 152 290 166Q302 184 290 204Q256 216 222 204Q210 184 222 166Z"/>
+      <circle cx="256" cy="94" r="70" fill="#ff7a3d"/>
+      <path fill="none" d="M256 292V488"/>
+      <path fill="#39c9cf" d="M256 222L278 244L256 268L234 244Z"/></g>
+      <path fill="#ffb15c" d="M196 88Q202 38 254 34Q292 34 308 58Q236 52 222 122Q200 112 196 88Z"/>
+      <path fill="#fff2b8" d="M206 74Q216 48 244 42Q228 60 222 82Q212 92 206 74Z"/>
+      <g fill="#fff0ad"><path d="M184 306Q178 372 204 418Q196 356 206 304ZM274 306Q288 300 308 302Q292 352 274 380Z"/><path d="M184 238Q184 214 210 204Q200 222 200 244Z"/></g>
+      <g fill="none" stroke="#c9732a" stroke-width="10" stroke-linecap="round"><path d="M226 312Q222 380 236 434M286 434Q306 392 310 330"/></g>`,
+    rim: 13
   },
   item_rakeph: {
-    body: 'M256 24L436 123V333L256 488L76 333V123Z',
-    face: `<g stroke="#18204b" stroke-linejoin="round" stroke-width="16">
-      <path fill="#28426a" d="M256 71L393 149V311L256 432L119 311V149Z"/>
-      <path fill="#57e3d3" d="M143 178L256 240L369 178L343 281L256 357L169 281Z"/>
-      <path fill="#ffcd42" d="M256 127Q162 168 196 281L256 351L316 281Q350 168 256 127Z"/>
-      <path fill="none" d="M194 220H318M256 220V350"/></g>
-      <path fill="#fffbc5" d="M256 110L269 154L303 168L269 182L256 221L243 182L209 168L243 154Z"/>`
+    body: mirrored('M256 26C314 26 356 70 356 128Q440 170 440 286C440 404 362 486 256 486'),
+    face: `<g stroke="#1a1f4d" stroke-width="15" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#2d6fd0" d="M256 142C340 142 396 200 396 288C396 382 338 444 256 444C174 444 116 382 116 288C116 200 172 142 256 142Z"/>
+      ${both('<path fill="none" stroke="#1a1f4d" stroke-width="30" d="M300 246Q344 234 346 202M312 306Q356 306 370 332M300 356Q334 366 338 398"/><path fill="none" stroke="#ffca45" stroke-width="12" d="M300 246Q344 234 346 202M312 306Q356 306 370 332M300 356Q334 366 338 398"/>')}
+      <path fill="#ffca45" d="M256 252Q316 246 320 288Q324 384 256 412Q188 384 192 288Q196 246 256 252Z"/>
+      <path fill="#ffdf79" d="M196 262Q194 216 230 206H282Q318 216 316 262Q290 280 256 280T196 262Z"/>
+      <path fill="none" d="M256 282V408"/>
+      <circle cx="256" cy="94" r="42" fill="#ff7a3d"/><path fill="#ffca45" d="M226 178Q256 164 286 178Q294 194 284 208Q256 216 228 208Q218 194 226 178Z"/></g>
+      <path fill="#ffc27a" d="M226 92Q230 64 256 60Q272 60 280 70Q246 72 240 108Q228 104 226 92Z"/>
+      <path fill="#fff0ad" d="M212 298Q212 344 232 376Q226 334 232 296ZM216 244Q216 226 234 220Q228 232 228 248Z"/>
+      <path fill="#7fb4ff" d="M138 258Q152 188 220 168Q172 204 160 262Z"/><path fill="#ef9a2c" d="M302 285H313Q315 366 264 398Q302 352 302 285Z"/>`,
+    rim: 13
   },
   antlion: {
     body: 'M21 325Q42 291 126 273Q45 179 153 33L151 143 212 108 182 217 218 205 256 221 294 205 330 217 300 108 361 143 359 33Q467 179 386 273Q470 291 491 325Q468 371 391 391L423 404Q349 468 236 465Q143 461 89 409L125 390Q54 382 21 325Z',
@@ -189,7 +214,8 @@ for (const [i, [id, { d, c }]] of Object.entries(art).entries()) {
   }
   if (drawn[id]) {
     if (!tier) defs.push('<clipPath id="s"><use xlink:href="#p"/></clipPath>');
-    front.push(`<g clip-path="url(#s)">${drawn[id].face}</g>`);
+    const rim = drawn[id].rim ? use(0, ` fill="none" stroke="#1a1f4d" stroke-width="${drawn[id].rim}" stroke-linejoin="round"`) : "";   // 안쪽 무늬와 외곽선 사이의 실금을 밑과 위에서 덮는다
+    front.push(`${rim}<g clip-path="url(#s)">${drawn[id].face}${rim}</g>`);
   }
   const source = drawn[id] ? 'MegaLeague' : 'Game Icons (https://game-icons.net), CC BY 3.0';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(vx)} ${n(vy)} ${n(size)} ${n(size)}"><!-- ${source}. tools/build-character-art.js --><defs>${defs.join('')}</defs>${back.join('')}<g fill="#1a1f4d" stroke="#1a1f4d" stroke-width="40" stroke-linejoin="round"><use xlink:href="#p" y="16"/><use xlink:href="#p"/></g><use xlink:href="#p" fill="url(#g)"/><g clip-path="url(#c)"><use xlink:href="#p" fill="#fff" opacity=".24"/></g>${front.join('')}${details[id] || ''}</svg>\n`;
