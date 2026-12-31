@@ -1,6 +1,7 @@
 // 기술 문양 만들기: node tools/build-skill-icons.js <@iconify-json/game-icons/icons.json 경로>
 // 문양은 Game Icons(https://game-icons.net, CC BY 3.0). 만든이는 docs/ICON_CREDITS.md 에 적는다.
 import fs from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 const pick = `sandstorm=sandstorm hide=sands-of-time tackle=eel whip=electric-whip shot=broadhead-arrow pierce=supersonic-arrow ram=boulder-dash quake=earth-crack
 twin=praying-mantis bite=fangs shatter=broken-shield spark=unlit-bomb blast=mine-explosion bash=turtle-shell brace=shield-reflect bump=shield-bash spores=mushroom-gills
 needle=wasp-sting honey=honey-jar peck=triple-beak pass=feather cinder=fox-head mud=snail paint=lizard-tongue wash=paint-brush drizzle=raining drain=heavy-lightning
@@ -21,21 +22,29 @@ suppressedCurse=cursed-star graveDown=tombstone slashClaw=wolverine-claws displo
 lureLight=lantern-flame gulp=sharp-smile clamShut=oyster pearlShell=oyster-pearl seaSpit=water-bolt chargeHorn=bugle-call sealCharm=tied-scroll trickBash=duality-mask tailShock=electrical-crescent
 stormCurrent=lightning-dissipation neckSweep=sea-serpent tideVeil=waves abyssDive=whale-tail moonGlow=night-sky hushWing=silenced hornGrind=bull-horns twinHorn=ram-profile cliffLeap=falling-rocks
 snapJab=boxing-glove rightCross=punch-blast paperCut=folded-paper paperFlurry=flying-shuriken breakwater=wave-crest anchorCast=anchor lightRelay=lantern emberShot=ember-shot
-rollAway=wind-hole waterCannon=water-gun waterSupply=heart-drop glassSting=scorpion-tail glassBurst=broken-shield sandFlick=falling-rocks antlionQuake=earth-crack`;
+rollAway=custom waterCannon=water-gun waterSupply=heart-drop glassSting=scorpion-tail glassBurst=broken-shield sandFlick=falling-rocks antlionQuake=earth-crack`;
 // 연출에서만 쓰는 그림(src/presentation/skill-acts.js)
 const extra = `fx-shell=spiral-shell fx-boar=boar-tusks fx-fist=fist fx-scythe=scythe fx-round-shield=round-shield fx-weight=weight fx-hammer=toy-mallet fx-stake=wood-stick fx-claw=crab-claw
 fx-sea-dragon=sea-dragon fx-shark=shark-jaws fx-target=convergence-target fx-torch=torch fx-flame=candlebright fx-drop=drop fx-jet=diving-helmet fx-shuriken=whirlpool-shuriken fx-bear=bear-head
 fx-cube=ice-cube fx-sword=broadsword fx-raven=crow-dive fx-needle=sewing-needle fx-roots=tree-roots fx-heart=hearts fx-padlock=padlock fx-grab=grab fx-bat-wing=bat-wing`;
 const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
+const custom = {
+  rollAway: 'M305 82Q345 18 468 21Q444 123 305 82Z M397 143Q425 128 450 113C540 269 478 446 320 475Q197 501 111 390L178 394C303 496 482 341 404 212C351 123 220 146 199 242C179 332 306 378 345 286Q285 339 248 275C225 210 328 172 363 242C424 358 262 449 175 359H69L24 312H143Q79 194 235 122Q335 88 397 143Z M15 151H131L102 197H53Z M28 230H95L99 274H66Z'
+};
 const out = {}, credit = {}, missing = [];
 for (const pair of `${pick} ${extra}`.split(/\s+/)) {
   const [skill, name] = pair.split('='), icon = icons[name] || icons[aliases[name]?.parent];
+  if (name === 'custom' && custom[skill]) { out[skill] = custom[skill]; continue; }
   const paths = icon && [...icon.body.matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
   if (!paths?.length) { missing.push(pair); continue; }
   out[skill] = paths.join(''); credit[name] = true;
 }
 if (missing.length) throw new Error('없는 문양: ' + missing.join(' '));
-await fs.writeFile('assets/media/skill-icons.svg', '<svg xmlns="http://www.w3.org/2000/svg"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-skill-icons.js -->\n' + Object.entries(out).map(([id, d]) => `<symbol id="${id}" viewBox="0 0 512 512"><path d="${d}"/></symbol>`).join('\n') + '\n</svg>\n');
-await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICONS = new Set("' + Object.keys(out).filter(id => !id.startsWith('fx-')).join(' ') + '".split(" "));\n');
-await fs.writeFile('docs/ICON_CREDITS.md', `# 기술 문양 출처\n\n기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n`);
+const sprite = '<svg xmlns="http://www.w3.org/2000/svg"><!-- Game Icons (https://game-icons.net), CC BY 3.0. tools/build-skill-icons.js -->\n' + Object.entries(out).map(([id, d]) => `<symbol id="${id}" viewBox="0 0 512 512"><path d="${d}"/></symbol>`).join('\n') + '\n</svg>\n';
+await fs.writeFile('assets/media/skill-icons.svg', sprite);
+const version = createHash('sha256').update(sprite).digest('hex').slice(0, 10);
+await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICON_VERSION = "' + version + '";\nexport const SKILL_ICONS = new Set("' + Object.keys(out).filter(id => !id.startsWith('fx-')).join(' ') + '".split(" "));\n');
+const file = 'docs/ICON_CREDITS.md', mark = '\n# 임시 캐릭터 그림 출처\n';
+const characters = (await fs.readFile(file, 'utf8')).split(mark)[1];
+await fs.writeFile(file, `# 기술 문양 출처\n\n굴러가기 문양은 메가리그에서 직접 그렸다. 나머지 기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n` + (characters ? mark + characters : ''));
 console.log(Object.keys(out).length, '개', JSON.stringify(out).length, 'bytes');
