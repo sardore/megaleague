@@ -602,6 +602,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
       A: aDeck
     }, battlePlusStar),
     battleComposition = battleCompositions.P;
+  if (stage && state_ui_deck.LeagueFormatOwner.banned(pDeck, battlePlusStar.P, "P", stage.ban || [])) return;
   if (!state_ui_deck.LeagueFormatOwner.completeValid(pDeck, battleLeague, battleCompositions.P, battlePlusStar?.P || null, "P") || !state_ui_deck.LeagueFormatOwner.completeValid(aDeck, battleLeague, battleCompositions.A, battlePlusStar?.A || null, "A")) return;
   clearLocalAutoTurnTimer("battle-start");
   state_ui_battle_state.localBackgroundAutoTurnOwner = null;
@@ -609,7 +610,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
   state_ui_battle_state.game = newGame(pDeck, aDeck, {
     seed,
     variance: isOnline ? false : state_ui_battle_state.$("#variance").checked,
-    difficulty: isOnline || stage ? "normal" : state_ui_battle_state.$("#difficulty").value,
+    difficulty: isOnline ? "normal" : stage ? stage.difficulty || "normal" : state_ui_battle_state.$("#difficulty").value,
     mode: onlineConfig?.mode || state_ui_battle_state.$("#mode").value,
     league: battleLeague,
     leagueComposition: battleLeague === "comprehensive" ? battleComposition : null,

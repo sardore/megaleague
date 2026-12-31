@@ -6,8 +6,8 @@ import { state_runtime_state } from "../runtime/state.js";
 import { isNonAttackSkill } from "../app/controls.js";
 import { effectiveSkillCost, effectiveSkillTarget, skillRequirementsMet, state_catalog_cards } from "../catalog/cards.js";
 import { admitLegalAction, effectApply, legalActions, other, prepareCurrentTurn, unitAt, state_engine_actions } from "./actions.js";
-import { applyStatus, cancelScheduledAction, checkDeath, growDefenseOnAttack, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
-import { beginScheduledActionExecution, completeScheduledActionExecution, consumeNaturalGatherProposal, executeScheduled, naturalColors } from "./effects.js";
+import { onHealSealEnd, applyStatus, cancelScheduledAction, checkDeath, growDefenseOnAttack, clearOwnedField, findUnit, heal, nonAttackDamage, queueSkillVisual, queueVisual, settleFillFreeze, traitsActive, state_engine_combat } from "./combat.js";
+import { decayGoldBarrier, beginScheduledActionExecution, completeScheduledActionExecution, consumeNaturalGatherProposal, executeScheduled, naturalColors } from "./effects.js";
 import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwitch, energyStore, energyValue, findPaymentPlan, gainEnergy, initializeDeployment, parseCost, reqAcceptsCounts, requestTraitEnergy, spendAction, spendPaymentPlan, spendReq, status, switchCost, totalEnergy, state_engine_energy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillsOf, state_engine_entities } from "./entities.js";
 import { triggerDeepMind } from "../features/character-rules.js";
@@ -441,6 +441,7 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
       }
       if (status(u, "burn") && statusTicksThisTurn(g, u, "burn") && !usedSkill) nonAttackDamage(g, u, 30, "화상");
       weatherTurnEnded(g, t, u, usedSkill);
+      if (!u.dead) decayGoldBarrier(g, u);
       for (const st of Object.keys(u.statuses)) {
         if (u.statuses[st] > 0 && statusTicksThisTurn(g, u, st)) {
           u.statuses[st]--;
@@ -449,6 +450,7 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
             delete u.statuses[st];
             if (u.statusAppliedTurnSerial) delete u.statusAppliedTurnSerial[st];
             queueCombatNotice(g, u, `${state_engine_entities.STATUS[st]} 종료`, "cure");
+            if (st === "healSeal") onHealSealEnd(g, u);
           }
         }
       }

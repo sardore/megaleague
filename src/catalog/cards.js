@@ -817,7 +817,22 @@ export function initializeCatalogCards() {
   }], ["damage"])], {
     grade: "2☆",
     speed: 3,
-    shield: 60
+    shield: 60,
+    formGroup: "megaWing"
+  }), state_catalog_cards.C("rakeph", "라케프", 240, "황금 풍뎅이", "환상: 사망하면 필드의 생존자 전원을 타임리콜로 각자 2턴 전의 HP와 상태이상으로 되돌린다. 필드에서 회복봉인이 끝난 대상은 즉시 최대 HP의 50% 피해를 받는다.", [
+    state_catalog_cards.S("goldRoll", "사금 굴리기", "***", "110D. 자신에게 HP 보호막 100. 자기 차례가 끝날 때마다 총 20 감소.", "enemy", [
+      { type: "damage", amount: 110 }, { type: "goldBarrier", target: "self", amount: 100 }
+    ], ["damage", "guard"]),
+    state_catalog_cards.S("goldRush", "황금 쇄도", "****", "다음 내 차례에 적 전체에 각각 200D. 대기 중 에너지를 얻은 적은 피해 절반.", "self", [
+      { type: "goldRush", amount: 200 }
+    ], ["damage", "scheduled"]),
+    state_catalog_cards.S("pharaohCurse", "파라오의 저주", "***", "90D. 회복봉인 9턴.", "enemy", [
+      { type: "damage", amount: 90 }, { type: "status", status: "healSeal", duration: 9 }
+    ], ["damage", "status"])
+  ], {
+    grade: "4☆", formGroup: "megaWing", formItem: "황금 스카라베", rewardStage: "4-20",
+    illusion: true,
+    plusStar: { skills: { goldRush: { cost: "***" } } }
   }), state_catalog_cards.C("tube", "튜브", 160, "충격 반격 딜러", "없음.", [state_catalog_cards.S("wave", "파도", "B*", "70D.", "enemy", [{
     type: "damage",
     amount: 70
@@ -1241,6 +1256,7 @@ export function initializeCatalogCards() {
     ], ["damage"])
   ], {
     grade: "2☆",
+    plusStar: { skills: { rollAway: { cost: "*" } } },
     entryDamage: 20,
     tags: ["grass", "wind"]
   }), state_catalog_cards.C("oasisCamel", "오아시스낙타", 180, "비축형 힐러", "물주머니: 에너지 모으기로 R 또는 W만 나오고 B 1개를 추가로 얻는다. 최대 에너지 6개.", [
@@ -1252,6 +1268,7 @@ export function initializeCatalogCards() {
     ], ["heal"], { nonAttack: true })
   ], {
     grade: "3☆",
+    plusStar: { skills: { waterCannon: { cost: "*" } } },
     maxEnergy: 6,
     multiGather: { count: 2, bonusColor: "B", label: "물주머니" },
     tags: ["water"]
@@ -1263,7 +1280,8 @@ export function initializeCatalogCards() {
       { type: "damage", amount: 70, spendTeamShields: true }
     ], ["damage"])
   ], {
-    grade: "3☆"
+    grade: "3☆",
+    plusStar: { skills: { glassBurst: { cost: "**" } } }
   }), state_catalog_cards.C("antlion", "모래지옥", 190, "강제 교체·기술 견제", "유사 함정: 기술을 쓴 적의 차례가 끝날 때 그 적에게 현재 HP의 (20 + 모래지옥의 에너지 수 × 5)% 피해.", [
     state_catalog_cards.S("sandFlick", "던져서떨구기", "B*", "50D. 대상을 무작위 후열 적과 강제 교체. 교체할 적이 없으면 화상 2턴.", "enemy", [
       { type: "damage", amount: 50, forceSwitch: true, fallbackBurn: 2 }
@@ -1273,6 +1291,7 @@ export function initializeCatalogCards() {
     ], ["damage", "energy", "fieldClear"])
   ], {
     grade: "3.5☆",
+    plusStar: { skills: { antlionQuake: { cost: "**" }, sandFlick: { cost: "**" } } },
     quicksand: { base: 20, perEnergy: 5 }
   }), state_catalog_cards.C("circuit", "서킷", 170, "연속 행동·전류 방어", "프레그먼트: R·B 1개당 방어 +10, 에너지 조작 면역. 전류가속: 기본 차례 시작에 온전한 W 1개당 추가 차례 1번. 교류충전: 에너지 모으기로 W와 R·B가 번갈아 나온다. 마비 면역.", [state_catalog_cards.S("roundKick", "돌려차기", "**", "적 전체 30D.", "self", [{
     type: "circuitRoundKick"
@@ -1414,7 +1433,7 @@ export function initializeCatalogCards() {
       if (!Array.isArray(deck)) return Object.freeze({
         card: def.id,
         name: def.name,
-        plusStar: false,
+        plusStar: surface === "stage" && anchor.dataset.plus === "true",
         deckSlotId: null,
         presentationOnly: true
       });

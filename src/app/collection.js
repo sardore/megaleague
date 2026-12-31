@@ -1,5 +1,5 @@
 import { objectives, questLog } from "./quests.js";
-import { road } from "./road.js";
+import { createRoad, road } from "./road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 
 /* 뽑기와 모음. 폼이 있는 캐릭터는 가족이 한 칸이고, 등급은 가장 높은 폼을 따른다.
@@ -21,7 +21,7 @@ export function unitsOf(cards) {
   const units = new Map();
   for (const c of cards) {
     const id = unitIdOf(c), grade = Number.parseFloat(c.grade), unit = units.get(id);
-    if (!unit) units.set(id, { id, card: c.id, grade, ...c.formItem && { item: c.formItem, base: c.formGroup } });
+    if (!unit) units.set(id, { id, card: c.id, grade, ...c.formItem && { item: c.formItem, base: c.formGroup }, ...c.rewardStage && { rewardStage: c.rewardStage } });
     else if (grade > unit.grade) Object.assign(unit, { card: c.id, grade });
   }
   return [...units.values()].filter(unit => GRADES.includes(unit.grade));
@@ -103,7 +103,7 @@ export function createCollection(list, storage, random = Math.random) {
       state.tickets -= n;
       state.quests.draws += n;
       const got = Array.from({ length: n }, () => {
-        const grade = rollGrade(state.misses, random), pool = list().filter(u => u.grade === grade), unit = pool[Math.floor(random() * pool.length)];
+        const grade = rollGrade(state.misses, random), pool = list().filter(u => !u.rewardStage && u.grade === grade), unit = pool[Math.floor(random() * pool.length)];
         state.misses = grade >= HIGH ? 0 : state.misses + 1;
         const isNew = !owns(unit.id) && !holds(unit.id), shards = isNew ? 0 : SHARDS[grade];
         if (isNew) take(unit);
@@ -113,10 +113,19 @@ export function createCollection(list, storage, random = Math.random) {
       save();   // 연출 전에 확정한다. 도중에 새로고침해도 결과는 남는다
       return got;
     },
+    // 보상은 길의 클리어 기록을 확인한 뒤 지급한다. 재도전과 재접속에도 한 번만 지급한다.
+    stagePrize(stageId) {
+      state = read();
+      const unit = list().find(u => u.rewardStage && u.rewardStage === stageId);
+      if (!unit || holds(unit.id) || owns(unit.id) || !createRoad(storage).cleared(stageId)) return null;
+      take(unit);
+      save();
+      return unit;
+    },
     buy(id) {
       state = read();
       const unit = list().find(u => u.id === id);
-      if (!unit || owns(id) || holds(id) || state.shards < priceOf(unit.grade)) return false;
+      if (!unit || unit.rewardStage || owns(id) || holds(id) || state.shards < priceOf(unit.grade)) return false;
       state.shards -= priceOf(unit.grade);
       take(unit);
       save();

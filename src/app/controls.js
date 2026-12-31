@@ -21,6 +21,7 @@ export function initializeAppControls() {
   state_ui_battle_state.$("#randomDeck").onclick = () => {
     let r = new RNG(Date.now());
     state_ui_battle_state.selected = randomBattleDeck(r, state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition, id => ownsCard(state_catalog_cards.CARDS.find(c => c.id === id)));
+    state_ui_deck.megaWingForm = state_ui_battle_state.selected.includes("rakeph") ? "rakeph" : "megaWing";
     state_ui_deck.irumaForm = state_ui_battle_state.selected.includes("awakenedIruma") ? "awakenedIruma" : "iruma";
     state_ui_deck.bkenoForm = state_ui_battle_state.selected.includes("huve") ? "huve" : "bkeno";
     state_ui_deck.horizonForm = state_ui_battle_state.selected.includes("horizintal") ? "horizintal" : state_ui_battle_state.selected.includes("lunari") ? "lunari" : "flameflower";

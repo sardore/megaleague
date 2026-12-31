@@ -1,6 +1,9 @@
 /* 모험: 스테이지 길. 상대 덱과 판마다 하나씩인 규칙, 어디까지 깼는지를 맡는다. 화면은 ui/road.js. */
 const KEY = "megaleague.road";
 /* duel 은 세 장으로 한 칸, mega 는 네 장으로 두 칸 싸움이다. 처음 네 판은 한 칸이라 볼 것이 적다. chest 는 상자에 든 뽑기권 수, ban 은 내 덱에 못 넣는 등급이다. */
+const pyramid = (n, foes, plus, rule, options = {}) => ({
+  id: `4-${n}`, league: "mega", difficulty: "hard", ban: ["4☆", "4.5☆"], foes, plus, rule, ...options
+});
 export const STAGES = [
   { id: "1-1", league: "duel", foes: ["snail", "frog", "ember"] },
   { id: "1-2", league: "duel", foes: ["turtle", "bee", "tail"] },
@@ -41,11 +44,21 @@ export const STAGES = [
   { id: "4-7", league: "mega", foes: ["silvrae", "ruby", "antlion", "bkeno"], ban: ["4☆", "4.5☆"] },
   { id: "4-8", league: "mega", foes: ["silvrae", "antlion", "glassScorpion", "toxious"], rule: "tempest" },
   { id: "4-9", league: "mega", foes: ["awakenedIruma", "huve", "timeora", "circuit"], ban: ["4.5☆"], rule: "mirage" },
-  { id: "4-10", league: "mega", foes: ["antlion", "huve", "timeora", "awakenedIruma"], rule: "pit", chest: 13, boss: true }
+  { id: "4-10", league: "mega", foes: ["antlion", "huve", "timeora", "awakenedIruma"], rule: "pit", chest: 13, boss: true },
+  pyramid(11, ["antlion", "huve", "oasisCamel", "timeora"], "antlion", "pit"),
+  pyramid(12, ["tumbleweed", "toxious", "wayli", "glassScorpion"], "tumbleweed", "pursuit"),
+  pyramid(13, ["glassScorpion", "silvrae", "antlion", "huve"], "glassScorpion", "armory", { chest: 8 }),
+  pyramid(14, ["oasisCamel", "genocider", "timeora", "antlion"], "oasisCamel", "heat"),
+  pyramid(15, ["antlion", "awakenedIruma", "foxious", "huve"], "antlion", "tempest"),
+  pyramid(16, ["oasisCamel", "circuit", "tumbleweed", "toxious"], "oasisCamel", "mirage", { chest: 12 }),
+  pyramid(17, ["glassScorpion", "silvrae", "foxious", "timeora"], "glassScorpion", "vault"),
+  pyramid(18, ["rakeph", "antlion", "oasisCamel", "huve"], "antlion", "dust"),
+  pyramid(19, ["toxious", "wayli", "antlion", "awakenedIruma"], "antlion", "storm"),
+  pyramid(20, ["rakeph", "oasisCamel", "antlion", "glassScorpion"], "rakeph", "throne", { chest: 15, boss: true })
 ];
 /* 지역마다 열 판이다. key 는 배경 그림과 싸움터를 고른다 */
 export const PER = 10;
-export const REGIONS = [{ key: "forest", name: "깊은 숲" }, { key: "sea", name: "산호 바다" }, { key: "volcano", name: "잿불 화산" }, { key: "desert", name: "신기루 사막" }];
+export const REGIONS = [{ key: "forest", name: "깊은 숲" }, { key: "sea", name: "산호 바다" }, { key: "volcano", name: "잿불 화산" }, { key: "desert", name: "신기루 사막" }, { key: "pyramid", name: "황금 피라미드" }];
 /** i 번째 판이 있는 지역. 다 깬 뒤에는 마지막 지역이다 */
 export const regionAt = i => Math.min(REGIONS.length - 1, Math.floor(i / PER));
 const side = (g, t) => [...g.teams[t].field, ...g.teams[t].bench].filter(Boolean), everyone = g => [...side(g, "P"), ...side(g, "A")];
@@ -54,6 +67,19 @@ const scaleHp = (u, by) => { u.maxHp = Math.round(u.maxHp * by); u.hp = Math.min
 /** 라운드마다, 차례마다 되풀이되는 규칙. 실제로 부는 일은 engine/weather.js 가 맡는다 */
 const weather = w => g => { g.weather = { ...w, left: w.every || 0 }; };
 export const RULES = {
+  pursuit: { text: "상대 선공 · 회전초 HP 1.5배", firstTeam: "A", apply: g => scaleHp(g.teams.A.field[0], 1.5) },
+  armory: { text: "상대 후열 실드 +60", apply: g => {
+    for (const u of g.teams.A.bench) if (u) u.shield = (u.shield || 0) + 60;
+  } },
+  vault: { text: "상대 선봉 실드 +40", apply: g => {
+    for (const u of g.teams.A.field) if (u) u.shield = (u.shield || 0) + 40;
+  } },
+  throne: { text: ["라케프 HP 1.5배 · 에너지 2개로 시작", "전원 3번 행동마다 모래바람: 내 필드 20 피해"], apply: g => {
+    const boss = g.teams.A.field[0];
+    scaleHp(boss, 1.5);
+    charge(g, [boss]);
+    weather({ name: "모래바람", every: 3, damage: 20 })(g);
+  } },
   storm: { text: "전원 2번 행동마다 모래바람: 내 필드 20 피해", apply: weather({ name: "모래바람", every: 2, damage: 20 }) },
   mirage: { text: "신기루: 상대는 첫 공격을 피함", apply: g => { for (const u of side(g, "A")) u.mirage = true; } },
   heat: { text: "폭염: 기술을 안 쓰고 차례를 마치면 10 피해", apply: weather({ name: "폭염", idle: 10 }) },

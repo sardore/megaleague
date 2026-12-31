@@ -53,7 +53,7 @@ test('stage rules change the units they name', () => {
 });
 test('every region is ten stages that end in a boss, and old saves open the sea', () => {
   assert.equal(STAGES.length, REGIONS.length * PER);
-  STAGES.forEach((s, i) => { assert.equal(s.id, `${Math.floor(i / PER) + 1}-${i % PER + 1}`); assert.equal(!!s.boss, i % PER === PER - 1, s.id); });
+  STAGES.forEach((s, i) => { assert.equal(s.id, i >= 40 ? `4-${i-29}` : `${Math.floor(i / PER) + 1}-${i % PER + 1}`); assert.equal(!!s.boss, i % PER === PER - 1, s.id); });
   assert.deepEqual([landOf('1-10'), landOf('2-1'), landOf(undefined), regionAt(9), regionAt(10), regionAt(STAGES.length)], ['forest', 'sea', '', 0, 1, REGIONS.length - 1]);
   const old = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 10).map(s => s.id), chests: ['1-3', '1-6', '1-10'], stood: 10 }) }));
   assert.deepEqual([old.at, old.stood, STAGES[old.at].id], [10, 10, '2-1']);
@@ -88,14 +88,30 @@ test('old sea saves continue to the volcano and its boss starts without bonus en
 
 test('old volcano saves continue to the desert, and its weather is planted before the first turn', () => {
   const progress = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 30).map(s => s.id), stood: 30 }) }));
-  assert.deepEqual([STAGES[progress.at].id, landOf('4-1'), landOf('4-10'), REGIONS.at(-1).key], ['4-1', 'desert', 'desert', 'desert']);
-  const unit = hp => ({ hp, maxHp: hp, energy: [] }), game = () => ({ teams: { P: { field: [unit(100)], bench: [unit(80)] }, A: { field: [unit(200)], bench: [unit(90)] } } });
+  assert.deepEqual([STAGES[progress.at].id, landOf('4-1'), landOf('4-10'), REGIONS.at(-1).key], ['4-1', 'desert', 'desert', 'pyramid']);
+  const unit = hp => ({ hp, maxHp: hp, energy: [] }), game = () => ({ rng: { next: () => .25 }, teams: { P: { field: [unit(100)], bench: [unit(80)] }, A: { field: [unit(200)], bench: [unit(90)] } } });
   for (const s of STAGES.slice(30)) {
     const g = game(); applyStage(g, s);
-    assert.deepEqual(JSON.parse(JSON.stringify(g)), g, s.id);                       // 저장했다 이어도 그대로다
+    delete g.rng; assert.deepEqual(JSON.parse(JSON.stringify(g)), g, s.id);                       // 저장했다 이어도 그대로다
     if (g.weather?.every) { assert.equal(g.weather.left, g.weather.every, s.id); assert.ok([RULES[s.rule].text].flat().some(t => t.includes(`전원 ${g.weather.every}번 행동마다 ${g.weather.name}`)), s.id); }
     if (g.weather?.damage || g.weather?.idle) assert.ok([RULES[s.rule].text].flat().join().includes(`${g.weather.damage || g.weather.idle} 피해`), s.id);
   }
   const boss = game(); applyStage(boss, stageOf('4-10'));
   assert.deepEqual([boss.teams.A.field[0].hp, boss.teams.A.bench[0].hp, boss.teams.P.field[0].hp], [300, 90, 100]);
+});
+
+test('4-10 클리어 기록은 피라미드로 이어지고 열 판 모두 고등급을 막는다', () => {
+  const store = box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0,40).map(s=>s.id), stood:40 }) });
+  const route = createRoad(store);
+  for (let n = 11; n <= 20; n++) {
+    const stage = STAGES[route.at];
+    assert.equal(stage.id, `4-${n}`);
+    assert.equal(landOf(stage.id), 'pyramid');
+    assert.deepEqual(stage.ban, ['4☆','4.5☆']);
+    assert.ok(stage.foes.includes(stage.plus));
+    assert.equal(stage.difficulty, 'hard');
+    route.win(stage.id);
+  }
+  assert.equal(route.at, 50);
+  assert.equal(stageOf('4-20').plus, 'rakeph');
 });

@@ -394,7 +394,50 @@ const desert = {
   }
 };
 
-const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea, volcano, desert };
+const pyramid = {
+  colors: { sun: '#ffdb83', haze: '#ba7447', rock: '#624553', lit: '#edb864', wall: '#31415a', deep: '#131629', floor: ['#ae724b', '#60404a', '#242035'] },
+  lights: w => [.18, .5, .82].map(t => ({ x: w * t, a: w * .035 })), mist: ['#fcb768', .13], floor: {},
+  back(g, w, H) {
+    const cx = w / 2, a = Math.min(w / 2, H * .84);
+    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#111a32', '#324058', '#c57845'));
+    glow(g, cx, H * .72, a * .94, P.sun, .8, .95);
+    for (const side of [-1, 1]) {
+      g.save();
+      g.translate(cx, 0);
+      g.scale(side, 1);
+      fill(g, '#30233c', [0, H * .25], [a * .84, H], [0, H]);
+      fill(g, side < 0 ? '#ffcc6e' : '#b65f35', [0, H * .25], [a * .19, H * .42], [0, H * .46]);
+      for (let i = 0; i < 7; i++) {
+        const y = H * (.46 + i * .08);
+        line(g, '#775047', 2, [0, y + H * .04], [a * (.19 + i * .09), y]);
+      }
+      rect(g, 0, H * .72, a * .13, H * .3, '#ffd67f');
+      rect(g, 0, H * .76, a * .1, H * .26, '#6c3540');
+      rect(g, 0, H * .79, a * .07, H * .23, '#ffefa8');
+      for (let x = a * .54; x < w / 2 + a * .3; x += a * .36) {
+        rect(g, x, 0, a * .26, H, ramp(g, x, 0, x + a * .26, 0, '#935442', '#303654', '#10192f'));
+        for (const y of [.2, .25, .79, .84]) rect(g, x, H * y, a * .26, H * .022, '#c48a48');
+        for (const y of [.38, .52, .66]) fill(g, '#dca357', [x+a*.13,H*y-a*.055], [x+a*.17,H*y], [x+a*.13,H*y+a*.055], [x+a*.09,H*y]);
+        rect(g, x - a * .04, H * .92, a * .34, H * .09, P.deep);
+      }
+      g.restore();
+    }
+    fill(g, '#4df2d6', [cx, H*.49], [cx+a*.07,H*.57], [cx,H*.65], [cx-a*.07,H*.57]);
+  },
+  props(g, w, h, H, u) {
+    for (const x of [u * .6, w - u * .6]) {
+      const y = H + (h - H) * .78;
+      shadow(g, x, y, u * 1.2);
+      rect(g, x - .42*u, y - u*2, u*.84, u*2, P.wall);
+      rect(g, x - .64*u, y - u*2, u*1.28, u*.32, P.lit);
+      glow(g, x, y - u*2.5, u*2, '#ff9430', .82, .9);
+      fill(g, '#ffb042', [x-u*.5,y-u*2], [x,y-u*3.5], [x+u*.5,y-u*2]);
+      fill(g, '#fff1a5', [x-u*.27,y-u*2], [x,y-u*3], [x+u*.27,y-u*2]);
+    }
+  }
+};
+
+const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea, volcano, desert, pyramid };
 export const hasPlace = name => name in PLACES;
 
 export function paintPlace(name, layer, w, h, H) {

@@ -59,6 +59,7 @@ function scheduledNote(u, ownerTeam = null) {
     names = {
       sweet: "슈가스웜프 후속 공격",
       bloom: "피어나는생명",
+      goldRush: "황금 쇄도",
       rubyFollow: "파이어스톰 후속 공격",
       zigzag: "지그재그굴착",
       hurricane: "허리케인 다이브",
@@ -67,8 +68,8 @@ function scheduledNote(u, ownerTeam = null) {
     },
     target = "";
   const effectiveShape = a.effectiveActionSpec?.effectiveTargetShape || null;
-  if (effectiveShape === "enemyField") {
-    target = "적 전체";
+  if (effectiveShape === "enemyField" || a.kind === "goldRush") {
+    target = a.kind === "goldRush" ? "적 전체 · 에너지 획득 시 피해 절반" : "적 전체";
   } else if (a.targetTeam != null && Number.isInteger(a.targetSlot)) {
     let relation = ownerTeam && a.targetTeam === ownerTeam ? "아군" : "적";
     target = `${relation} ${a.targetSlot + 1}번 자리`;

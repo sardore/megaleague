@@ -24,12 +24,17 @@ function volcano() {
 }
 function desert() {
   const spots = [[232,1222],[122,1148],[70,1048],[150,956],[254,892],[296,792],[212,704],[106,640],[88,536],[180,392]], wait = [284,448];
-  return { spots, wait, chests: { 2:[168,1060], 5:[196,802], 9:[58,396] },
+  return { spots, wait, gate: [180,154], chests: { 2:[168,1060], 5:[196,802], 9:[58,396] },
     isles: [["tent",58,1262],["arch",306,1046],["cactus",50,900],["jars",46,752],["ribs",310,618],["pit",...wait]] };
 }
-export const LAYOUT = { forest: forest(), sea: sea(), volcano: volcano(), desert: desert() };
+function pyramid() {
+  const spots = [[126,1220],[230,1156],[284,1050],[184,982],[82,914],[82,800],[184,732],[284,664],[268,540],[166,388]];
+  return { spots, wait: [76,464], chests: { 2:[172,1082], 5:[186,866], 9:[284,384] },
+    isles: [["dais",76,464],["obelisk",294,1250],["jars",58,1054],["brazier",304,927],["obelisk",50,670],["brazier",148,602],["pyramid",172,208]] };
+}
+export const LAYOUT = { forest: forest(), sea: sea(), volcano: volcano(), desert: desert(), pyramid: pyramid() };
 /* 다음 지역으로 가는 문은 그 지역의 풍경 하나다 */
-const GATES = { forest: "spring", sea: "crater", volcano: "oasis" };
+const GATES = { forest: "spring", sea: "crater", volcano: "oasis", desert: "pyramid" };
 export const gateURL = land => "./assets/media/road/isle-" + GATES[land] + ".svg";
 /* 타일: 위가 마름모로 보이는 정사각형 돌. 모서리를 둥글리고 두께를 준다. */
 const rhomb = (w, h, k = .16, y = 0) => {
@@ -73,5 +78,5 @@ export const bannerSVG = (now, ratio, land, opened) => {
   const { spots, isles, chests, gate } = LAYOUT[land], w = Math.max(470, 250 * ratio), h = w / ratio, x = Math.min(SIZE.w + 8 - w, spots[now][0] - w * .5), down = spots[1][1] > spots[0][1], y = spots[now][1] - h * (down ? .27 : .7);
   const bare = svg => svg.replace(/<\/?svg[^>]*>/g, ""), seen = (py, r) => py > y - r && py < y + h + r, put = ([px, py], body) => `<g transform="translate(${px} ${py})">${body}</g>`;
   const propVisible = ([px, py]) => land === "volcano" ? px - x > w * .66 && py - y > h * .25 : px - x > w * .46 || py - y < h * .55;
-  return `${firefliesHTML(9)}<svg viewBox="${x} ${y} ${w} ${h}">${steps(LAYOUT[land])}${isles.map(([name, px, py]) => seen(py, 90) && propVisible([px, py]) ? `<image href="./assets/media/road/isle-${name}.svg" x="${px - 60}" y="${py - 100}" width="120" height="170"/>` : "").join("")}${gate && seen(gate[1], 90) ? `<image href="${gateURL(land)}" x="${gate[0] - 60}" y="${gate[1] - 100}" width="120" height="170"/>` : ""}${Object.entries(chests).map(([n, p]) => seen(p[1], 40) && (land !== "volcano" || propVisible(p)) ? put(p, bare(chestSVG(opened(+n)))) : "").join("")}${spots.map((p, i) => seen(p[1], 70) ? put(p, bare(tileSVG(i < now ? "done" : i > now ? "later" : "now", i < now ? "" : String(i + 1), i === 9))) : "").join("")}</svg>`;
+  return `${firefliesHTML(9)}<svg viewBox="${x} ${y} ${w} ${h}">${steps(LAYOUT[land])}${isles.map(([name, px, py]) => seen(py, 90) && propVisible([px, py]) ? `<image href="./assets/media/road/isle-${name}.svg" x="${px - 60}" y="${py - 100}" width="120" height="170"/>` : "").join("")}${gate && seen(gate[1], 90) ? `<image href="${gateURL(land)}" x="${gate[0] - 60}" y="${gate[1] - 100}" width="120" height="170"/>` : ""}${Object.entries(chests).map(([n, p]) => seen(p[1], 40) && (land !== "volcano" || propVisible(p)) ? put(p, bare(chestSVG(opened(+n)))) : "").join("")}${spots.map((p, i) => seen(p[1], 70) ? put(p, bare(tileSVG(i < now ? "done" : i > now ? "later" : "now", i < now ? "" : String(i + (land === "pyramid" ? 11 : 1)), i === 9))) : "").join("")}</svg>`;
 };

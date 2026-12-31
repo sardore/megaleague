@@ -21,7 +21,7 @@ aquamarine=floating-crystal:sea galewing=feathered-wing:mint axshrimp=battle-axe
 thornJellyfish=jellyfish:violet sunflower=sunflower:gold megaWing=curly-wing:blue tube=life-buoy:red bush=berry-bush:green helmetShark=shark-jaws:blue snakeArmor=snake:toxic
 sandcastle=sand-castle:sand frost=ice-cube:ice cherryberry=cherry:crimson birdKnight=winged-sword:steel windupMouse=seated-mouse:brown cupcake=cupcake:rose stakeToad=toad-teeth:moss
 angler=angler-fish:sea pearlClam=oyster-pearl:rose hornSeahorse=seahorse:orange sealRaccoon=raccoon-head:storm mantaRay=manta-ray:blue plesio=plesiosaurus:mint moonOwl=owl:violet ringaroo=kangaroo:orange paperCrane=paper-crane:bloom anchorCrab=crab:sea lampBug=custom:gold
-twinRam=ram-profile:sand tumbleweed=custom:sand oasisCamel=custom:sand glassScorpion=custom:ice antlion=custom:gold
+twinRam=ram-profile:sand tumbleweed=custom:sand oasisCamel=custom:sand glassScorpion=custom:ice antlion=custom:gold rakeph=custom:gold item_rakeph=custom:gold
 circuit=vintage-robot:gold weller=raise-zombie:rot item_awakenedIruma=bud:bloom item_huve=planet-core:red timeora=hourglass:gold red_timeora=hourglass:red foxious=dragon-head:pink elixian=fairy-wings:pink genocider=daemon-skull:crimson
 summonToucan=toucan:orange summonAnaconda=snake-tongue:green summonJaguar=saber-toothed-cat-head:gold
 zc_walker=shambling-zombie:rot zc_runner=sprint:rot zc_hound=wolf-head:rot zc_rotter=vomiting:toxic zc_shield=skull-shield:steel zc_spitter=slime:toxic zc_brute=gorilla:storm zc_ghoul=devil-mask:red
@@ -67,6 +67,30 @@ const drawn = {
     <path fill="#fff1ff" d="M378 127L440 142 367 164Z"/>
     <path d="M277 237L316 274 277 315 238 274Z" fill="#6d52c4" stroke="#1a1f4d" stroke-width="12"/>
     <path fill="#ffe1fd" d="M277 246V300L250 274Z"/>`
+  },
+  rakeph: {
+    body: 'M175 140A82 82 0 1 1 337 140L356 170Q417 170 488 114Q493 248 414 275L455 274Q448 323 378 351L416 405L400 440L345 398Q313 462 256 485Q199 462 167 398L112 440L96 405L134 351Q64 323 57 274H98Q19 248 24 114Q95 170 156 170Z',
+    face: `<g stroke="#171d44" stroke-width="15" stroke-linejoin="round">
+      <circle cx="256" cy="101" r="78" fill="#fab735"/><path fill="#fff9b1" stroke="none" d="M195 96Q224 13 299 59Q235 43 195 96"/>
+      <path fill="#fff3a1" stroke="none" d="M256 47L271 86L305 101L271 116L256 155L241 116L207 101L241 86Z"/>
+      <path fill="#34467c" d="M44 176Q121 224 203 213L178 314Q73 287 44 176ZM468 176Q391 224 309 213L334 314Q439 287 468 176Z"/>
+      <path stroke="#56e3d9" fill="none" d="M68 207L158 241M444 207L354 241"/>
+      <path fill="#1c2953" d="M145 304Q135 193 256 179Q377 193 367 304L341 405L256 480L171 405Z"/>
+      <path fill="#ffc94b" d="M145 288L256 359L367 288Q372 427 256 480Q140 427 145 288Z"/>
+      <path d="M256 360V478M157 343L256 407L355 343" fill="none"/>
+      <path fill="#ffdc5e" d="M119 170Q198 204 256 187Q314 204 393 170L350 236L256 260L162 236Z"/>
+      <path fill="#46e6d2" d="M256 145L300 206L256 261L212 206Z"/>
+      <path fill="#ffed97" stroke="none" d="M178 263L232 283Q197 312 178 263M334 263L280 283Q315 312 334 263"/>
+      <path fill="#28b8bd" d="M256 301L290 342L256 387L222 342Z"/></g>`
+  },
+  item_rakeph: {
+    body: 'M256 24L436 123V333L256 488L76 333V123Z',
+    face: `<g stroke="#18204b" stroke-linejoin="round" stroke-width="16">
+      <path fill="#28426a" d="M256 71L393 149V311L256 432L119 311V149Z"/>
+      <path fill="#57e3d3" d="M143 178L256 240L369 178L343 281L256 357L169 281Z"/>
+      <path fill="#ffcd42" d="M256 127Q162 168 196 281L256 351L316 281Q350 168 256 127Z"/>
+      <path fill="none" d="M194 220H318M256 220V350"/></g>
+      <path fill="#fffbc5" d="M256 110L269 154L303 168L269 182L256 221L243 182L209 168L243 154Z"/>`
   },
   antlion: {
     body: 'M21 325Q42 291 126 273Q45 179 153 33L151 143 212 108 182 217 218 205 256 221 294 205 330 217 300 108 361 143 359 33Q467 179 386 273Q470 291 491 325Q468 371 391 391L423 404Q349 468 236 465Q143 461 89 409L125 390Q54 382 21 325Z',

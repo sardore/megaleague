@@ -76,6 +76,7 @@ export function actionHeuristicBase(g, t, s, a) {
   }
   if (a.type === "gather") {
     let sc = gatherPotential(u);
+    if (g.teams[other(t)].field.some(x => x?.scheduledAction?.kind === "goldRush" && !x.scheduledAction.guarded[u.uid])) sc += 115;
     if (status(u, "burn")) sc -= 35;
     return sc;
   }
@@ -88,6 +89,8 @@ export function actionHeuristicBase(g, t, s, a) {
     return tr ? 3 : 30 + (g.teams[other(t)].bench.length ? 18 : 0);
   }
   if (skillDefHasTag(sk, "free")) sc += 45;
+  if (skillDefHasEffect(sk, "goldRush")) sc += g.teams[other(t)].field.filter(x => x && !x.dead).length * 125;
+  if (skillDefHasEffect(sk, "goldBarrier")) sc += 55;
   if (skillDefHasEffect(sk, "bloomingLife")) sc += u.hp < 70 ? 80 : 210;
   if (skillDefHasEffect(sk, "lifeRain")) sc += g.teams[t].field.reduce((n, x) => n + (x ? Math.max(0, x.maxHp - x.hp) : 0), 0) * 0.6 + 55;
   if (skillDefHasEffect(sk, "iceRoar")) {
@@ -249,7 +252,13 @@ export function evaluate(g, me) {
       score += sign * (u.hp * 2 + u.shield * 1.25 + extra * 1.1 + ownDefense(u, g) * 3 + allEnergy(u) * 14);
       score -= sign * negEnergy(u) * 30;   // 음에너지: 에너지 하나 이상의 손해 + 공격 -10
       score -= sign * (status(u, "burn") * 18 + status(u, "paralyze") * 9 + status(u, "poison") * 16 + status(u, "slow") * 8 + status(u, "freeze") * 35);
-      if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);
+      if (u.scheduledAction?.kind === "goldRush") {
+        const rush = u.scheduledAction;
+        for (const foe of g.teams[other(t)].field) if (foe && !foe.dead) {
+          const amount = rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount;
+          score += sign * (Math.min(foe.hp + foe.shield, amount) + (amount >= foe.hp + foe.shield ? 85 : 0));
+        }
+      } else if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);
       let needs = Math.min(...card(u).skills.map(sk => costGap(u, sk.cost)));
       score -= sign * needs * 8;
     }
@@ -258,7 +267,7 @@ export function evaluate(g, me) {
   return score;
 }
 export function stateKey(g, d) {
-  return d + "|" + g.turn + "|" + (g.dualActorController?.actor || "-") + "|" + (g.fieldEffect ? `${g.fieldEffect.type}:${g.fieldEffect.team}:${g.fieldEffect.ownerUid}` : "-") + "|" + ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench].map(u => u ? `${u.card}:${u.hp}:${u.shield}:${ownDefense(u, g)}:${u.attackMod || 0}:${u.negEnergy || 0}:${u.defenseMod || 0}:${u.hideHits || 0}:${u.scheduledAction?.kind || "-"}:${(u.hpProtectionBarriers || []).map(x => x.amount).join(",")}:${u.energy.map(e => e.c + e.a).join("")}:${u.beastEnergy.map(e => e.c + e.a).join("")}:${u.riderEnergy.map(e => e.c + e.a).join("")}:${Object.entries(u.statuses).join()}:${Object.entries(u.skillSeals || {}).join()}:${JSON.stringify([u.attackDecrease || 0, !!u.graveUpConsumed, u.graveUpRecovery || null, u.scheduledAction?.elapsed ?? 0, (u.hpProtectionBarriers || []).map(layer => layer.decayPerTurn ?? null)])}` : "-")).join("|");
+  return d + "|" + g.turn + "|" + (g.dualActorController?.actor || "-") + "|" + (g.fieldEffect ? `${g.fieldEffect.type}:${g.fieldEffect.team}:${g.fieldEffect.ownerUid}` : "-") + "|" + ["P", "A"].flatMap(t => [...g.teams[t].field, ...g.teams[t].bench].map(u => u ? `${u.card}:${u.hp}:${u.shield}:${ownDefense(u, g)}:${u.attackMod || 0}:${u.negEnergy || 0}:${u.defenseMod || 0}:${u.hideHits || 0}:${u.scheduledAction?.kind || "-"}:${(u.hpProtectionBarriers || []).map(x => x.amount).join(",")}:${u.energy.map(e => e.c + e.a).join("")}:${u.beastEnergy.map(e => e.c + e.a).join("")}:${u.riderEnergy.map(e => e.c + e.a).join("")}:${Object.entries(u.statuses).join()}:${Object.entries(u.skillSeals || {}).join()}:${JSON.stringify([u.attackDecrease || 0, !!u.graveUpConsumed, u.graveUpRecovery || null, u.scheduledAction?.elapsed ?? 0, u.scheduledAction?.guarded, (u.hpProtectionBarriers || []).map(layer => layer.decayPerTurn ?? null)])}` : "-")).join("|");
 }
 export function maskedStateFor(g, viewer) {
   let c = clone(g),

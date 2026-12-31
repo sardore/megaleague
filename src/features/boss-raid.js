@@ -1428,7 +1428,7 @@ function bossHandlePacket(msg) {
 export function renderRaidBattleStatus() {
   document.body.classList.toggle("boss-raid-active", !!state_ui_battle_state.game?.bossRaid);
   const land = landOf(state_ui_battle_state.game?.stage);
-  for (const name of ["forest", "sea", "volcano", "desert"]) document.body.classList.toggle(`${name}-battle`, land === name);
+  for (const name of ["forest", "sea", "volcano", "desert", "pyramid"]) document.body.classList.toggle(`${name}-battle`, land === name);
   const caveGame = isZombieCave(state_ui_battle_state.game) ? state_ui_battle_state.game : null;
   document.body.classList.toggle("zombie-cave-active", !!caveGame);
   if (document.body.dataset.screen === "game") setLand(caveGame ? "cave" : state_ui_battle_state.game?.bossRaid ? "boss" : "arena");

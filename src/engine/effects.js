@@ -15,7 +15,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
+import { queueSkillVisual, activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner, switchBySkill } from "./execution.js";
@@ -301,13 +301,28 @@ export function addHpProtectionBarrier(g, u, amount, sourceUid, kindOverride = n
   });
   return got;
 }
+// 사금 보호막은 중첩 횟수와 무관하게 자기 차례 끝에 합계 20만 줄어든다.
+export function decayGoldBarrier(g, u) {
+  let left = 20;
+  for (const layer of u.hpProtectionBarriers || []) {
+    if (layer.kind !== "gold") continue;
+    const loss = Math.min(left, layer.amount);
+    layer.amount -= loss;
+    left -= loss;
+    if (!left) break;
+  }
+  if (left < 20) {
+    u.hpProtectionBarriers = u.hpProtectionBarriers.filter(x => x.amount > 0);
+    log(g, `${u.name}: 사금 보호막 ${20 - left} 감소.`);
+  }
+}
 export function decayHpProtectionBarriers(g, u, sim = false) {
   if (!u.hpProtectionBarriers?.length) return;
   const healed = {};
   let changed = false,
     epoch = u.barrierTurnEpoch || 0;
   for (const x of u.hpProtectionBarriers) {
-    if (x.kind === "elixian" && x.decayPerTurn == null) continue;
+    if (x.kind === "gold" || x.kind === "elixian" && x.decayPerTurn == null) continue;
     if ((x.lastHalvedEpoch ?? -1) >= epoch) continue;
     const before = combatInt(x.amount);
     x.amount = x.decayPerTurn != null ? Math.max(0, before - Number(x.decayPerTurn)) : Math.floor(before / 2);
@@ -740,7 +755,17 @@ export function executeScheduled(g, t, s, u, sim = false) {
       return true;
     }
     const scheduledKind = sch.kind;
-    if (sch.kind === "bloom") executeBloom(g, t, u, sim);else if (sch.kind === "zigzag") executeZigzag(g, t, u, sim);else {
+    if (sch.kind === "goldRush") {
+      u.scheduledAction = null;
+      const skill = firstSkillByEffect(u, "goldRush");
+      for (const enemy of [...g.teams[other(t)].field]) {
+        if (!enemy || enemy.dead) continue;
+        const guarded = sch.guarded[enemy.uid];
+        if (guarded) log(g, `${enemy.name}: 에너지 획득으로 황금 쇄도 피해 절반.`);
+        queueSkillVisual(g, u, enemy, skill, skill.effects);
+        dealDamage(g, u, enemy, { amount: guarded ? sch.amount / 2 : sch.amount }, skill, sim);
+      }
+    } else if (sch.kind === "bloom") executeBloom(g, t, u, sim);else if (sch.kind === "zigzag") executeZigzag(g, t, u, sim);else {
       let targetTeam = sch.targetTeam || other(t),
         target = Number.isInteger(sch.targetSlot) ? g.teams[targetTeam]?.field[sch.targetSlot] : g.teams[other(t)].field.find(x => x && !x.dead && x.uid === sch.targetUid);
       if (target?.dead) target = null;
@@ -1523,6 +1548,12 @@ export function effectApply(g, actor, target, e, skill, ctx) {
         }
         return removed;
       }
+    case "goldBarrier":
+      return addHpProtectionBarrier(g, actor, e.amount, actor.uid, "gold");
+    case "goldRush":
+      registerScheduledAction(g, actor, { kind: "goldRush", guarded: {}, amount: e.amount, remaining: 1 });
+      log(g, "황금 쇄도 대기 · 에너지를 얻으면 받는 피해 절반.");
+      return 0;
     case "hpBarrier":
       return addHpProtectionBarrier(g, target, Number(e.amount || 0), actor.uid, "standard", {
         decayPerTurn: e.decayPerTurn

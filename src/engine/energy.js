@@ -11,7 +11,7 @@ import { actionFaultHit, card, cardHasCapability } from "./entities.js";
 import { circuitIgnoresCostChanges, rawReqFromCost } from "../features/foxious.js";
 import { reactiveEnergyRule, reconcileReactiveEnergy, state_features_genocider } from "../features/genocider.js";
 import { addNegEnergy, canOweEnergy, settleNegEnergy } from "./neg-energy.js";
-import { log } from "../presentation/audio.js";
+import { log, queueCombatNotice } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
 export function energyStore(u, actor = null) {
   let __result;
@@ -40,13 +40,8 @@ export function status(u, s) {
 export function aliveUnits(t) {
   return [...t.field, ...t.bench].filter(u => u && !u.dead);
 }
-export function statusDurationTotal(u) {
-  let common = Object.values(u.statuses || {}).reduce((n, d) => n + Math.max(0, Number(d) || 0), 0),
-    skillSeals = Object.values(u.skillSeals || {}).reduce((n, d) => n + Math.max(0, Number(d) || 0), 0);
-  return common + skillSeals;
-}
 export function switchCost(u) {
-  return Math.max(0, 1 - (card(u).speed || 0) + statusDurationTotal(u));
+  return Math.max(0, 1 - (card(u).speed || 0));
 }
 export function switchCostText(u) {
   let n = switchCost(u);
@@ -504,6 +499,7 @@ export function gainEnergy(g, u, col, amount = 1, replaceIndex = null, actor = n
     });
     normalizeStore(store);
     if (!opt.suppressTriggers) triggerEnergyGainResult(g, u, actor);
+    else if (amount > 0) guardGoldRush(g, u);
     {
       __result = finish(true);
       break __gainEnergyCore;
@@ -526,7 +522,17 @@ export function setEnergyBatch(g, u, items, actor = null) {
   if (typeof state_runtime_entities.EnergyEngine !== "undefined") state_runtime_entities.EnergyEngine.ensureStore(u);
   return __result;
 }
+function guardGoldRush(g, u) {
+  const team = teamOf(g, u);
+  if (team) for (const foe of g.teams[other(team)].field) {
+    const rush = foe?.scheduledAction;
+    if (rush?.kind !== "goldRush" || rush.guarded[u.uid]) continue;
+    rush.guarded[u.uid] = true;
+    queueCombatNotice(g, u, "황금 쇄도 피해 절반", "effect");
+  }
+}
 export function triggerEnergyGainResult(g, u, actor = null) {
+  guardGoldRush(g, u);
   settleNegEnergy(g, u, actor);
   if (actor || !cardHasCapability(u, "healingLight") || !traitsActive(u)) return;
   let n = totalEnergy(u);

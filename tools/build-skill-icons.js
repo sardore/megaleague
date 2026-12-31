@@ -22,13 +22,17 @@ suppressedCurse=cursed-star graveDown=tombstone slashClaw=wolverine-claws displo
 lureLight=lantern-flame gulp=sharp-smile clamShut=oyster pearlShell=oyster-pearl seaSpit=water-bolt chargeHorn=bugle-call sealCharm=tied-scroll trickBash=duality-mask tailShock=electrical-crescent
 stormCurrent=lightning-dissipation neckSweep=sea-serpent tideVeil=waves abyssDive=whale-tail moonGlow=night-sky hushWing=silenced hornGrind=bull-horns twinHorn=ram-profile cliffLeap=falling-rocks
 snapJab=boxing-glove rightCross=punch-blast paperCut=folded-paper paperFlurry=flying-shuriken breakwater=wave-crest anchorCast=anchor lightRelay=lantern emberShot=ember-shot
-rollAway=custom waterCannon=water-gun waterSupply=heart-drop glassSting=scorpion-tail glassBurst=broken-shield sandFlick=falling-rocks antlionQuake=earth-crack`;
+goldRoll=custom goldRush=custom pharaohCurse=custom rollAway=custom waterCannon=water-gun waterSupply=heart-drop glassSting=scorpion-tail glassBurst=broken-shield sandFlick=falling-rocks antlionQuake=earth-crack`;
 // 연출에서만 쓰는 그림(src/presentation/skill-acts.js)
 const extra = `fx-shell=spiral-shell fx-boar=boar-tusks fx-fist=fist fx-scythe=scythe fx-round-shield=round-shield fx-weight=weight fx-hammer=toy-mallet fx-stake=wood-stick fx-claw=crab-claw
 fx-sea-dragon=sea-dragon fx-shark=shark-jaws fx-target=convergence-target fx-torch=torch fx-flame=candlebright fx-drop=drop fx-jet=diving-helmet fx-shuriken=whirlpool-shuriken fx-bear=bear-head
 fx-cube=ice-cube fx-sword=broadsword fx-raven=crow-dive fx-needle=sewing-needle fx-roots=tree-roots fx-heart=hearts fx-padlock=padlock fx-grab=grab fx-bat-wing=bat-wing`;
 const { icons, aliases = {} } = JSON.parse(await fs.readFile(process.argv[2], 'utf8'));
 const custom = {
+  goldRoll: 'M189 45A185 185 0 1 1 78 313L142 309A131 131 0 1 0 212 95ZM293 102L321 187L409 214L321 246L293 330L265 246L180 214L265 187ZM25 146H170L125 182H10ZM44 231H118L109 267H24ZM30 405H157L212 441H10Z',
+  goldRush: 'M261 25L333 133L257 282L179 133ZM50 91L140 145L187 296L73 218ZM462 91L372 145L325 296L439 218ZM12 327L149 365L121 280L256 390L391 280L363 365L500 327L375 463H137Z',
+  pharaohCurse: 'M25 185Q242 -12 487 165L468 74Q236 -48 25 135ZM20 236Q186 87 347 182L497 270L333 249A87 87 0 1 1 173 188Q124 192 20 236ZM49 257Q143 341 247 334L238 494L184 409L185 367Q87 345 49 257ZM261 333Q355 279 411 367Q435 455 338 466L313 427Q399 432 362 379Q337 355 261 377Z',
+
   rollAway: 'M305 82Q345 18 468 21Q444 123 305 82Z M397 143Q425 128 450 113C540 269 478 446 320 475Q197 501 111 390L178 394C303 496 482 341 404 212C351 123 220 146 199 242C179 332 306 378 345 286Q285 339 248 275C225 210 328 172 363 242C424 358 262 449 175 359H69L24 312H143Q79 194 235 122Q335 88 397 143Z M15 151H131L102 197H53Z M28 230H95L99 274H66Z'
 };
 const out = {}, credit = {}, missing = [];
@@ -46,5 +50,5 @@ const version = createHash('sha256').update(sprite).digest('hex').slice(0, 10);
 await fs.writeFile('src/presentation/skill-icons.js', '// tools/build-skill-icons.js 가 만든 파일: assets/media/skill-icons.svg 에 그림이 있는 기술.\nexport const SKILL_ICON_VERSION = "' + version + '";\nexport const SKILL_ICONS = new Set("' + Object.keys(out).filter(id => !id.startsWith('fx-')).join(' ') + '".split(" "));\n');
 const file = 'docs/ICON_CREDITS.md', mark = '\n# 임시 캐릭터 그림 출처\n';
 const characters = (await fs.readFile(file, 'utf8')).split(mark)[1];
-await fs.writeFile(file, `# 기술 문양 출처\n\n굴러가기 문양은 메가리그에서 직접 그렸다. 나머지 기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n` + (characters ? mark + characters : ''));
+await fs.writeFile(file, `# 기술 문양 출처\n\n사금 굴리기, 황금 쇄도, 파라오의 저주, 굴러가기 문양은 메가리그에서 직접 그렸다. 나머지 기술 버튼의 문양은 [Game Icons](https://game-icons.net)의 그림을 색만 바꿔 쓴다.\n라이선스는 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), 만든이는 Lorc, Delapouite 외 [Game Icons 기여자들](https://github.com/game-icons/icons/blob/master/license.txt)이다.\n\n쓴 문양: ${Object.keys(credit).sort().join(', ')}\n` + (characters ? mark + characters : ''));
 console.log(Object.keys(out).length, '개', JSON.stringify(out).length, 'bytes');

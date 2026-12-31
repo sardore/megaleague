@@ -96,8 +96,10 @@ export function open(root) {
     const c = cardOf(unit.card), price = priceOf(unit.grade), short = box.shards < price, held = box.holds(unit.id), lack = held && !box.owns(unit.base) && baseOf(unit);
     bar.innerHTML = `<div class="trade-art">${pictogramHTML("portrait", unit.item ? itemArt(unit) : c.id)}</div><div class="trade-text"><b>${unit.item || c.name}</b>${unit.item ? itemUseHTML(unit) : starsHTML(unit.grade)}</div><button class="trade-info">정보</button>${held
       ? lack ? `<button class="trade-lack">${lack.name}<br>필요</button>` : '<button class="trade-buy">쓰기</button>'
+      : unit.rewardStage ? `<button class="trade-buy" disabled>${unit.rewardStage}<br>클리어</button>`
       : `<button class="trade-buy" ${short ? "disabled" : ""}><span class="shard"><i></i><b>${short ? `${box.shards} / ${price}` : price}</b></span>${unit.item ? "얻기" : "데려오기"}</button>`}`;
     bar.querySelector(".trade-info").onclick = () => showCardTooltip(tile, true);
+    if (unit.rewardStage && !held) return;
     if (lack) return void (bar.querySelector(".trade-lack").onclick = () => {   // 모자란 본래 캐릭터의 자리로 데려간다
       const to = spotOf(unit.base);
       pick(to);

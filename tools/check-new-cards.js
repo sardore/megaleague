@@ -374,6 +374,48 @@ try{
     };
     ${code}
   })()`);
+  assert.deepEqual(await run('rakeph',`
+    give(u,'RRRR');act('goldRush');
+    give(other,'BBBB');
+    const failed=probe.energy.gainEnergy(g,other,'W',1);
+    t.statuses.slow=2;act('gather','A');
+    return [failed,!!u.scheduledAction.guarded[t.uid],!!u.scheduledAction.guarded[other.uid]];`,'oasisCamel'),[false,true,false]);
+  assert.deepEqual(await run('rakeph',`
+    t.maxHp=t.hp=500; t.statuses.healSeal=4; t.skillSeals.shot=5;
+    const cost=probe.energy.switchCost(t);
+    probe.combat.clearStatuses(g,t,u);
+    u.statuses.traitSeal=2;t.statuses.healSeal=1;
+    probe.combat.clearStatuses(g,t,u);
+    return [cost,t.hp];`),[1,250]);
+  assert.deepEqual(await run('rakeph',`
+    give(u,'BWR');act('goldRoll');
+    const armor=()=>u.hpProtectionBarriers.reduce((s,x)=>s+x.amount,0);
+    const first=armor();
+    u.barrierTurnEpoch++;probe.effects.decayHpProtectionBarriers(g,u);
+    const start=armor();
+    t.maxHp=t.hp=500;give(u,'WWW');act('goldRoll');
+    return [first,start,armor(),t.hp,u.shield];`),[80,80,160,390,0]);
+  assert.deepEqual(await run('rakeph',`
+    t.hp=t.maxHp=other.hp=other.maxHp=500;u.hp=150;
+    give(u,'WRBB');act('goldRush');act('gather','A');
+    g.turn=0;g.turnSerial++;g.preparedKey=null;
+    const a=Megaleague.legalActions(g,'P',0)[0];
+    if(!Megaleague.execute(g,'P',0,a))throw Error('rush');
+    return [a.type,t.hp,other.hp,u.hp,u.scheduledAction];`),['scheduled',400,310,150,null]);
+  assert.deepEqual(await run('rakeph',`
+    t.maxHp=t.hp=500;give(u,'RRR');act('pharaohCurse');
+    const seal=t.statuses.healSeal,cost=probe.energy.switchCost(t);
+    for(let i=0;i<8;i++){give(t,'');act('gather','A')}
+    const before=t.hp;give(t,'');act('gather','A');
+    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,410,160,0]);
+  assert.deepEqual(await run('rakeph',`
+    for(const x of [t,ally,other]) {
+      x.timeRecallHistory=[76,65,50].map(hp=>({hp,statuses:{burn:2},skillSeals:{}}));
+      x.hp=50;x.statuses={poison:3};x.shield=25;give(x,'RB');
+    }
+    const bench=g.teams.P.bench[0];bench.hp=11;
+    u.hp=0;probe.combat.checkDeath(g,u,t);
+    return [u.dead,bench.hp,...[t,ally,other].map(x=>[x.hp,x.shield,x.statuses,probe.energy.totalEnergy(x)])];`),[true,11,...Array(3).fill([76,25,{burn:2},2])]);
   assert.deepEqual(await run('tumbleweed',`
     const entry=t.maxHp-t.hp+other.maxHp-other.hp;
     give(u,'WW');act('rollAway');
@@ -424,6 +466,27 @@ try{
     give(t,'RRRW');act('shot','A');const hurt=t.hp;
     u.statuses.traitSeal=1;give(t,'RRRW');act('shot','A');
     return [safe,hurt,t.hp];`),[100,70,70]);
+ });
+ await check('Pyramid stage deck bans and desert plus upgrades', async page => {
+  const result=await page.evaluate(()=>{
+    const deck=probe.deck.LeagueFormatOwner, ban=['4☆','4.5☆'];
+    const legal=['antlion','glassScorpion','oasisCamel','tumbleweed'];
+    const bans=[deck.banned(legal,'antlion','P',ban),deck.banned(legal,'glassScorpion','P',ban),
+      deck.banned(['rakeph'],null,'P',ban),deck.banned(['huve'],null,'P',ban),deck.banned(['rakeph'],'rakeph','A',ban)];
+    const upgrades=[];
+    for(const [id,skill,colors] of [['tumbleweed','rollAway','W'],['oasisCamel','waterCannon','R'],
+      ['glassScorpion','glassBurst','RR'],['antlion','antlionQuake','BB'],['antlion','sandFlick','RR'],['rakeph','goldRush','WWW']]){
+      const g=Megaleague.newGame([id,'turtle','mole','hermit'],['mole','turtle','hermit','mushroom'],
+        {mode:'ai',league:'mega',firstTeam:'P',seed:'plus',plusStar:{P:id}});
+      const u=g.teams.P.field[0];
+      u.energy=[...colors].map(c=>({c,a:1}));
+      const a=Megaleague.legalActions(g,'P',0).find(a=>a.skill===skill);
+      upgrades.push([id,!!u.plusStar,!!a&&Megaleague.execute(g,'P',0,a),probe.energy.totalEnergy(u)]);
+    }
+    return {bans,upgrades};
+  });
+  assert.deepEqual(result.bans,[true,false,true,true,false]);
+  for(const [id,active,played,energy] of result.upgrades) assert.deepEqual([active,played,energy],[true,true,0],id);
  });
  await check('Toxious AI prepares Ground Zero with Unseal only when useful',async page=>{
   for(const [difficulty,quick] of [['normal',true],['normal',false],['hard',false]]){

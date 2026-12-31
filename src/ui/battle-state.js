@@ -201,6 +201,8 @@ export function effectsHTML(u, scheduled = "") {
   for (const [sid, d] of Object.entries(u.skillSeals || {})) rows.push(`${card(u).skills.find(x => x.id === sid)?.name || sid} ? {sseal:${d}}`);
   if (scheduled) rows.push(scheduled);
   if (u.graveUpConsumed) rows.push("그레이브업 ? 이미 씀");
+  const gold = (u.hpProtectionBarriers || []).reduce((sum, x) => sum + (x.kind === "gold" ? x.amount : 0), 0);
+  if (gold) rows.push(`사금 보호막 ? {B:${gold}} 자기 차례 끝에 20 감소`);
   const graveBarrier = (u.hpProtectionBarriers || []).find(x => x.healOnDecay === "graveUp" && x.amount > 0);
   if (graveBarrier) rows.push(`그레이브업 ? {B:${combatInt(graveBarrier.amount)}} 자기 차례마다 ${combatInt(graveBarrier.decayPerTurn)} 줄고 그만큼 HP 회복`);
   if (u.speedDelayTurns > 0) rows.push(`출전 지연 ? ${u.speedDelayTurns}턴`);

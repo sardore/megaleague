@@ -126,3 +126,25 @@ test('daily missions use rewarded matches, not repeat renders, short battles or 
   assert.equal(c.claimQuest('all'),0);
   assert.equal(createCollection(all,disk).tickets,START_TICKETS+6+6-1);
 });
+
+test('4-20 스카라베는 뽑기·교환 제외, 한 번만 지급하고 메가윙 보유 시 사용', () => {
+  const units = unitsOf([...cards, { id: 'megaWing', grade: '2☆', formGroup: 'megaWing' },
+    { id: 'rakeph', grade: '4☆', formGroup: 'megaWing', formItem: '황금 스카라베', rewardStage: '4-20' }]);
+  const store = memory({'megaleague.collection': JSON.stringify({ owned: [], items: [], tickets: 10, shards: 300 })});
+  const box = createCollection(() => units, store, () => .98);
+  assert.equal(box.buy('rakeph'), false);
+  assert.equal(box.shards, 300);
+  assert.equal(box.draw(10).some(u => u.id === 'rakeph'), false);
+  assert.equal(box.stagePrize('4-20'), null);
+  store.setItem('megaleague.road', JSON.stringify({ clear: ['4-20'] }));
+  assert.equal(box.stagePrize('4-19'), null);
+  assert.equal(box.stagePrize('4-20').item, '황금 스카라베');
+  assert.equal(box.stagePrize('4-20'), null);
+  assert.equal(box.use('rakeph'), false);
+  assert.equal(box.buy('megaWing'), true);
+  assert.equal(box.use('rakeph'), true);
+  const saved = createCollection(() => units, store);
+  assert.equal(saved.owns('rakeph'), true);
+  assert.equal(saved.holds('rakeph'), false);
+  assert.equal(saved.stagePrize('4-20'), null);
+});

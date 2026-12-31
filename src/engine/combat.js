@@ -18,7 +18,7 @@ import { negEnergyAttackPenalty } from "./neg-energy.js";
 import { elixianHealAmount, totalHpProtection, syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
 import { circuitBlocksExternal, fragmentDefense } from "../features/summons.js";
-import { state_features_timeora } from "../features/timeora.js";
+import { state_features_timeora, timeApplyRecall } from "../features/timeora.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 import { systems } from "../runtime/systems.js";
@@ -101,6 +101,7 @@ export function applyStatus(g, u, s, d, source = null, presentationMeta = null, 
       effectId: "instant-cleanse"
     });
     triggerForcedCleansePenalty(g, u, t, source);
+    if (s === "healSeal") onHealSealEnd(g, u);
   }
   actionFaultHit("status-after");
   if (s === "traitSeal" && typeof reactiveEnergyRule === "function" && reactiveEnergyRule(u)) syncReactiveEnergyMaxHp(g, u, "특성봉인", true);
@@ -428,8 +429,15 @@ export function checkDeath(g, u, killer) {
     triggerGraveUp(g, u);
     if (u.hp > 0) return;
     if (undeadPreventsDeath(u)) { u.hp = 0; return; }
+    const recall = cardHasCapability(u, "illusion") && traitsActive(u, g);
     u.hp = 0;
     u.dead = true;
+    if (recall) {
+      log(g, `${u.name} 특성 · 환상`);
+      for (const target of [...g.teams.P.field, ...g.teams.A.field]) {
+        if (target && !target.dead && target.hp > 0) timeApplyRecall(g, u, target);
+      }
+    }
     clearOwnedField(g, u, "사망");
     cancelScheduledAction(g, u, "사망으로");
     log(g, `${u.name} 사망.`, "damage");
@@ -1203,6 +1211,14 @@ export function clearAllEnergy(u) {
   if (typeof state_runtime_entities.EnergyEngine !== "undefined") state_runtime_entities.EnergyEngine.ensureStore(u);
   return __result;
 }
+// 봉인 해제 시점에 필드에 살아 있는 라케프가 있어야 한다. 중첩 발동하지 않는다.
+export function onHealSealEnd(g, target) {
+  const field = [...g.teams.P.field, ...g.teams.A.field];
+  if (target.dead || !field.includes(target)) return;
+  if (field.some(x => x && !x.dead && cardHasCapability(x, "illusion") && traitsActive(x, g))) {
+    nonAttackDamage(g, target, target.maxHp / 2, "환상 · 회복봉인 종료");
+  }
+}
 export function clearStatuses(g, target, source = null) {
   let removed = Object.keys(target.statuses || {}),
     sealedSkills = Object.entries(target.skillSeals || {}),
@@ -1220,6 +1236,7 @@ export function clearStatuses(g, target, source = null) {
   log(g, `${target.name}의 상태이상(기술봉인 포함)이 강제로 해제됨.`);
   let tt = teamOf(g, target);
   if (tt) triggerForcedCleansePenalty(g, target, tt, source);
+  if (removed.includes("healSeal")) onHealSealEnd(g, target);
   if (typeof reactiveEnergyRule === "function" && reactiveEnergyRule(target)) syncReactiveEnergyMaxHp(g, target, "특성 복귀", true);
   if (target.hp <= 0) checkDeath(g, target, source);
   return true;

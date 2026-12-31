@@ -10,6 +10,7 @@ export const state_ui_deck = {
   irumaForm: undefined,
   bkenoForm: undefined,
   horizonForm: undefined,
+  megaWingForm: undefined,
   plusStarSelection: undefined,
   stageBan: [],   // 편성 중인 모험 판에서 못 쓰는 등급. 편성 화면을 떠나면 비운다
   onlineSide: undefined,
@@ -356,6 +357,7 @@ export function initializeUiDeck() {
   state_ui_deck.irumaForm = "iruma";
   state_ui_deck.bkenoForm = "bkeno";
   state_ui_deck.horizonForm = "flameflower";
+  state_ui_deck.megaWingForm = "megaWing";
   state_ui_deck.plusStarSelection = null;
   state_ui_deck.onlineSide = "P";
   state_ui_deck.p2p = {
@@ -469,10 +471,12 @@ export function setupFormState(group) {
   if (group === "iruma") return state_ui_deck.irumaForm;
   if (group === "brkeno") return state_ui_deck.bkenoForm;
   if (group === "horizon") return state_ui_deck.horizonForm;
+  if (group === "megaWing") return state_ui_deck.megaWingForm;
   return null;
 }
 export function setSetupFormState(group, id) {
   if (group === "iruma") state_ui_deck.irumaForm = id;else if (group === "brkeno") state_ui_deck.bkenoForm = id;else if (group === "horizon") state_ui_deck.horizonForm = id;
+  else if (group === "megaWing") state_ui_deck.megaWingForm = id;
 }
 export function setupCardId(id) {
   const group = state_catalog_cards.CARDS.find(c => c.id === id)?.formGroup;

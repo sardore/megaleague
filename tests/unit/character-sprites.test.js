@@ -58,7 +58,7 @@ test("every character, summon and zombie has a placeholder art file", () => {
   assert.ok(ids.length > 80, String(ids.length));
   assert.deepEqual(ids.filter(id => !CHARACTER_ART.has(id)), []);
   const hash = createHash("sha256");
-  const originals = new Set(["tumbleweed", "oasisCamel", "glassScorpion", "antlion", "lampBug"]);
+  const originals = new Set(["tumbleweed", "oasisCamel", "glassScorpion", "antlion", "lampBug", "rakeph", "item_rakeph"]);
   for (const id of CHARACTER_ART) {
     const svg = read(`assets/media/characters/${id}.svg`);
     hash.update(svg);
