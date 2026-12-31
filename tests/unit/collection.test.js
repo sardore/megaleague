@@ -66,6 +66,17 @@ test('one battle pays once, short or watched battles pay nothing, deeper caves p
 const withItem = [...cards, { id: 'base', grade: '4☆', formGroup: 'base' }, { id: 'bloom', grade: '4.5☆', formGroup: 'base', formItem: '꽃봉오리' }];
 const units = () => unitsOf(withItem);
 const save = extra => ({ [KEY]: JSON.stringify({ owned: [], tickets: 0, shards: priceOf(4.5) + priceOf(4), misses: 0, claimed: [], items: [], ...extra }) });
+test('확정 영입은 등급별 가격을 정확히 차감하고 별조각이 모자라면 거절한다', () => {
+  assert.deepEqual(GRADES.map(grade => SHARDS[grade]), [1, 2, 4, 8, 20]);
+  for (const [id, price] of [['c2-0', 10], ['c3-0', 20], ['c3.5-0', 40], ['c4-0', 80], ['c4.5-0', 200], ['bloom', 200]]) {
+    const short = createCollection(units, memory(save({ shards: price - 1 })));
+    assert.equal(short.buy(id), false, id);
+    assert.equal(short.shards, price - 1);
+    const store = memory(save({ shards: price }));
+    assert.equal(createCollection(units, store).buy(id), true, id);
+    assert.equal(createCollection(units, store).shards, 0, id);
+  }
+});
 test('a form opened by an item is its own slot, and its family slot stays with the base', () => {
   assert.deepEqual(units().find(u => u.id === 'bloom'), { id: 'bloom', card: 'bloom', grade: 4.5, item: '꽃봉오리', base: 'base' });
   assert.deepEqual(units().find(u => u.id === 'base'), { id: 'base', card: 'base', grade: 4 });
