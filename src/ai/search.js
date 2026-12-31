@@ -4,7 +4,7 @@ import { raidActionReason } from "../features/boss-raid.js";
 export const state_ai_search = {
   AI_SKILL_PROFILE_SCORERS: undefined
 };
-import { actionHeuristic } from "./specialists.js";
+import { actionHeuristic, groundZeroThreat } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
 import { colorAmount } from "../features/character-rules.js";
 import { activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
@@ -241,6 +241,7 @@ export function evaluate(g, me) {
   for (const t of ["P", "A"]) {
     let sign = t === me ? 1 : -1,
       tm = g.teams[t];
+    for (const u of tm.field) if (u && !u.dead) score += sign * groundZeroThreat(g, t, u);
     score += sign * aliveUnits(tm).length * 700;
     score += sign * tm.field.filter(x => x && !x.dead).length * 80;
     for (const u of aliveUnits(tm)) {

@@ -26,6 +26,13 @@ export function initializeAiSpecialists() {
   /* 타임오러는 초기 덱 목록 렌더 이후 등록되므로 현재 선택창을 한 번 갱신한다. */
   if (document.querySelector('#setup')?.classList.contains('active')) renderSetup(false);
 }
+// 4인 순서에서는 탐색이 톡시어스의 다음 차례 전에 끝난다. 실제로 준비된 후속타만 평가한다.
+export function groundZeroThreat(g, t, u) {
+  const skill = firstSkillByEffect(u, "groundZero");
+  if (!skill || u.skillSeals?.[skill.id] || status(u, "skillSeal") || status(u, "freeze") || !canPayAction(g, t, u, skill.cost)) return 0;
+  const foes = g.teams[other(t)].field.filter(x => x && !x.dead);
+  return Math.min(u.hp, foes.length > 1 ? 140 : 100);
+}
 export function actionHeuristic(g, t, s, a) {
   const oldTimeGame = state_engine_actions.timeTraitGame;
   state_engine_actions.timeTraitGame = g;
@@ -49,8 +56,8 @@ export function actionHeuristic(g, t, s, a) {
     }
     if (actionSkillHasEffect(a, "toxiousUnseal")) {
       score += 92 - (u.shield || 0) * 0.45;
-      if (u.hp <= 35) score -= 180;
-      if (canPayAction(g, t, u, "RRR")) score -= 35;
+      const followUp = firstSkillByEffect(u, "groundZero");
+      if (u.hp <= 35 || !followUp || u.skillSeals?.[followUp.id] > 1 || canPayAction(g, t, u, followUp.cost)) score -= 180;
     }
     if (actionSkillHasEffect(a, "groundZero")) {
       score += 145;

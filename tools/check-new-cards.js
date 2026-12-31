@@ -425,5 +425,31 @@ try{
     u.statuses.traitSeal=1;give(t,'RRRW');act('shot','A');
     return [safe,hurt,t.hp];`),[100,70,70]);
  });
+ await check('Toxious AI prepares Ground Zero with Unseal only when useful',async page=>{
+  for(const [difficulty,quick] of [['normal',true],['normal',false],['hard',false]]){
+    const result=await page.evaluate(({difficulty,quick})=>{
+      const start=(overrides={})=>{
+        const g=Megaleague.newGame(['mole','turtle','hermit','mushroom'],['toxious','wayli','boar','hermit'],
+          {mode:'ai',variance:false,difficulty,firstTeam:'A',seed:'tx'});
+        Object.assign(g.teams.A.field[0],overrides);
+        Megaleague.prepareCurrentTurn(g);
+        return g;
+      };
+      const pick=g=>Megaleague.chooseAI(probe.maskedStateFor(g,'A'),'A',0,quick);
+      const g=start(),u=g.teams.A.field[0],first=pick(g);
+      for(let i=0;i<g.order.length;i++){
+        const [t,s]=g.order[g.turn];
+        const action=i===0?first:Megaleague.legalActions(g,t,s).find(a=>a.type==='gather');
+        if(!action||!Megaleague.execute(g,t,s,action))throw Error('Failed to play turn '+i);
+        probe.timeCommitPendingTurnAdvance(g);
+        Megaleague.prepareCurrentTurn(g);
+      }
+      const ready=pick(start({energy:[...'RRR'].map(c=>({c,a:1}))}));
+      const unsafe=[{hp:20},{shield:0},{skillSeals:{groundZero:2}}].map(x=>pick(start(x)).skill);
+      return [first.skill,u.energy.map(e=>e.c).join(''),pick(g).skill,ready.skill,unsafe.includes('unseal')];
+    },{difficulty,quick});
+    assert.deepEqual(result,['unseal','RRR','groundZero','groundZero',false],quick?'quick':difficulty);
+  }
+ });
  console.log(`${passed} new-card checks passed`);
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
