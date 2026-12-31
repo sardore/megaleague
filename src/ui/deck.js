@@ -20,7 +20,7 @@ export const state_ui_deck = {
   bgm: undefined,
   BGM_AUDIO_SRC: undefined,
 };
-import { state_catalog_cards } from "../catalog/cards.js";
+import { plusGrade, state_catalog_cards } from "../catalog/cards.js";
 import { card, resolvePlusStarChoice, invalidateCardRegistry, state_engine_entities } from "../engine/entities.js";
 import { ensureGameSfx, state_presentation_audio } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
@@ -169,11 +169,7 @@ export function initializeUiDeck() {
       const allowed = this.allowedGrades(mode, composition);
       return allowed.has(c.grade) || (state_catalog_cards.PLUS_STAR_ELIGIBLE.has(c.id) && allowed.has(this.plusGrade(c.grade)));
     },
-    /* 플러스스타를 켠 등급(+0.5☆). 구성 판정·편성 가능 여부가 모두 이 한 곳의 계산을 쓴다. */
-    plusGrade(grade) {
-      const n = Number.parseFloat(String(grade || ""));
-      return Number.isFinite(n) ? `${n + 0.5}☆` : grade;
-    },
+    plusGrade,
     /* 카드 한 장을 덱 끝에 넣을 수 있는지와, 그때 확정되는 플러스스타를 판정하는 유일한 경로.
        기본 등급으로 안 맞아도 플러스스타를 켠 등급으로 맞으면(예: 구성 A의 3.5☆+플러스 = 4☆) 플러스스타를 켠 채 들어간다. */
     admit(ids, id, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition, plusStarChoice = null, team = "P") {

@@ -2,7 +2,7 @@
 const KEY = "megaleague.road";
 /* duel 은 세 장으로 한 칸, mega 는 네 장으로 두 칸 싸움이다. 처음 네 판은 한 칸이라 볼 것이 적다. chest 는 상자에 든 뽑기권 수, ban 은 내 덱에 못 넣는 등급이다. */
 const pyramid = (n, foes, plus, rule, options = {}) => ({
-  id: `4-${n}`, league: "mega", difficulty: "hard", ban: ["4☆", "4.5☆"], foes, plus, rule, ...options
+  id: `4-${n}`, land: "pyramid", league: "mega", difficulty: "hard", ban: ["4☆", "4.5☆"], foes, plus, rule, ...options
 });
 export const STAGES = [
   { id: "1-1", league: "duel", foes: ["snail", "frog", "ember"] },
@@ -56,11 +56,12 @@ export const STAGES = [
   pyramid(19, ["toxious", "wayli", "antlion", "awakenedIruma"], "antlion", "storm"),
   pyramid(20, ["rakeph", "oasisCamel", "antlion", "glassScorpion"], "rakeph", "throne", { chest: 15, boss: true })
 ];
-/* 지역마다 열 판이다. key 는 배경 그림과 싸움터를 고른다 */
-export const PER = 10;
-export const REGIONS = [{ key: "forest", name: "깊은 숲" }, { key: "sea", name: "산호 바다" }, { key: "volcano", name: "잿불 화산" }, { key: "desert", name: "신기루 사막" }, { key: "pyramid", name: "황금 피라미드" }];
-/** i 번째 판이 있는 지역. 다 깬 뒤에는 마지막 지역이다 */
-export const regionAt = i => Math.min(REGIONS.length - 1, Math.floor(i / PER));
+/* 지도는 장 번호로 구분한다. 같은 장 안에서도 배경과 전투 장소는 달라질 수 있다. */
+export const REGIONS = [
+  { key: "forest", name: "깊은 숲" }, { key: "sea", name: "산호 바다" },
+  { key: "volcano", name: "잿불 화산" }, { key: "desert", name: "신기루 사막" }
+].map((region, i) => ({ ...region, first: STAGES.findIndex(s => s.id === `${i + 1}-1`) }));
+export const regionAt = i => REGIONS.findLastIndex(r => r.first <= Math.max(0, i));
 const side = (g, t) => [...g.teams[t].field, ...g.teams[t].bench].filter(Boolean), everyone = g => [...side(g, "P"), ...side(g, "A")];
 const charge = (g, units) => { for (const u of units) u.energy = [0, 1].map(() => ({ c: "RWB"[Math.floor(g.rng.next() * 3)], a: 1 })); };
 const scaleHp = (u, by) => { u.maxHp = Math.round(u.maxHp * by); u.hp = Math.min(u.maxHp, Math.round(u.hp * by)); };
@@ -108,7 +109,7 @@ export const teamKey = stage => [stage.league, ...(stage.ban || [])].join("/");
 export const banText = stage => stage?.ban?.length ? stage.ban.join("·") + " 불가" : "";
 export const stageOf = id => STAGES.find(s => s.id === id) || null;
 /** 그 판이 벌어지는 땅. 모험이 아니면 빈 글자 */
-export const landOf = id => { const i = STAGES.findIndex(s => s.id === id); return i < 0 ? "" : REGIONS[regionAt(i)].key; };
+export const landOf = id => { const i = STAGES.findIndex(s => s.id === id); return i < 0 ? "" : STAGES[i].land || REGIONS[regionAt(i)].key; };
 export function applyStage(g, stage) {
   g.stage = stage.id;
   RULES[stage.rule]?.apply?.(g);

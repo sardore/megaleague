@@ -8,7 +8,7 @@
 #road::-webkit-scrollbar{display:none}
 body[data-screen=road] .tabs{display:none}
 body[data-screen=road]:not(.online-lobby-open) .wallet{display:flex}
-.road-map{position:relative;width:min(100%,460px);aspect-ratio:360/1400;margin:auto;container-type:inline-size}
+.road-map{position:relative;width:min(100%,460px);margin:auto;container-type:inline-size}
 .road-ground{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* 배경은 화면에 붙어 있고 겹마다 다른 빠르기로 내려간다 */
 .road-scene{position:sticky;z-index:0;top:0;height:0}
@@ -58,11 +58,11 @@ html body .road-chest:disabled{opacity:1}
 .road-gate:not(.open) img{filter:saturate(.5) brightness(.72)}
 #road .forest i.top{top:0;bottom:auto;background-position:50% 0}
 #road[data-land=sea] .forest::after{background:radial-gradient(96% 88% at 50% 26%,#0000 34%,#04142bb3)}
-#road[data-land=desert] .road-soon{top:10%;background:#2c1a20c4;color:#f6dfc0}
+#road[data-land=desert] .road-soon{top:3%;background:#2c1a20c4;color:#f6dfc0}
 #road[data-land=volcano] .forest::after{background:radial-gradient(74% 62% at 50% 44%,#0000,#150c14a6)}
-#road[data-land=desert] .forest::after{background:radial-gradient(92% 78% at 50% 46%,#0000 22%,#2a1218b0)}
+#road .forest[data-land=desert]::after{background:radial-gradient(92% 78% at 50% 46%,#0000 22%,#2a1218b0)}
 /* 바람에 날리는 모래알 */
-:is(#road,#roadBanner)[data-land=desert] b[style*="--k"]{width:16px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffe3b400,#ffe3b4d9);box-shadow:none;animation:grit calc(var(--t)*.55) linear var(--d) infinite}
+:is(#road .forest,#roadBanner)[data-land=desert] b[style*="--k"]{width:16px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffe3b400,#ffe3b4d9);box-shadow:none;animation:grit calc(var(--t)*.55) linear var(--d) infinite}
 @keyframes grit{0%{opacity:0;translate:-60px -10px}20%{opacity:.8}80%{opacity:.7}100%{opacity:0;translate:120px 22px}}
 /* 불티 */
 :is(#road,#roadBanner)[data-land=volcano] b[style*="--k"]{width:4px;height:4px;background:#ffc98a;box-shadow:0 0 7px 2px #e27a4870}
@@ -113,9 +113,9 @@ body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
   .road-head div{font-size:13px;padding-inline:9px}
   body[data-screen=road] .wallet{right:5px}
 }
-:is(#road,#roadBanner)[data-land=pyramid]{--night:#13192c;--stone-top:#ffe193;--stone-rim:#fff6ca;--stone-inlay:#cc8f42;--stone-inner:#f6c361;--stone-l:#bd7536;--stone-r:#864531;--stone-ink:#4f2830;--stone-under-l:#633546;--stone-under-r:#311f34;--turf:#518288;--turf-l:#314b62;--turf-r:#1a304b;--pebble:#a37a51;--pebble-top:#e8b456;--pebble-l:#80533c;--pebble-r:#492d37}
+#road [data-land=pyramid],#roadBanner[data-land=pyramid]{--night:#13192c;--stone-top:#ffe193;--stone-rim:#fff6ca;--stone-inlay:#cc8f42;--stone-inner:#f6c361;--stone-l:#bd7536;--stone-r:#864531;--stone-ink:#4f2830;--stone-under-l:#633546;--stone-under-r:#311f34;--turf:#518288;--turf-l:#314b62;--turf-r:#1a304b;--pebble:#a37a51;--pebble-top:#e8b456;--pebble-l:#80533c;--pebble-r:#492d37}
 #roadBanner[data-land=pyramid]{background:url(./media/road/pyramid-columns.svg) 50% 80%/auto 450%,url(./media/road/pyramid-hall.svg) 50% 67%/auto 450%}
-#road[data-land=pyramid] .forest b{background:#ffd473;box-shadow:0 0 7px 2px #ffbb58}
-#road[data-land=pyramid] .road-soon{top:7%}
+#road .forest[data-land=pyramid] b{background:#ffd473;box-shadow:0 0 7px 2px #ffbb58}
+#road .forest[data-start]{opacity:0}
 .stage-prize{display:flex;align-items:center;justify-content:center;gap:6px;color:#ffdf82;background:#262742;border-radius:16px;font-weight:800;padding:4px}
 .stage-prize img{width:36px;height:36px}

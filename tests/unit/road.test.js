@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PER, REGIONS, RULES, STAGES, applyStage, createRoad, landOf, regionAt, stageOf } from '../../src/app/road.js';
+import { LAYOUT } from "../../src/ui/road-art.js";
+import { REGIONS, RULES, STAGES, applyStage, createRoad, landOf, regionAt, stageOf } from '../../src/app/road.js';
 const box = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 test('every stage has a full line-up of different cards and a known rule', () => {
   assert.equal(new Set(STAGES.map(s => s.id)).size, STAGES.length);
@@ -51,9 +52,22 @@ test('stage rules change the units they name', () => {
   const charged = game(); applyStage(charged, stageOf('1-3'));
   assert.deepEqual(charged.teams.P.bench[0].energy, [{ c: 'W', a: 1 }, { c: 'W', a: 1 }]);
 });
-test('every region is ten stages that end in a boss, and old saves open the sea', () => {
-  assert.equal(STAGES.length, REGIONS.length * PER);
-  STAGES.forEach((s, i) => { assert.equal(s.id, i >= 40 ? `4-${i-29}` : `${Math.floor(i / PER) + 1}-${i % PER + 1}`); assert.equal(!!s.boss, i % PER === PER - 1, s.id); });
+test('stage order, boss and chest locations match each continuous map', () => {
+  assert.deepEqual(REGIONS.map(r => r.first), [0, 10, 20, 30]);
+  for (const [i, region] of REGIONS.entries()) {
+    const stages = STAGES.slice(region.first, REGIONS[i + 1]?.first);
+    const map = LAYOUT[region.key];
+    assert.equal(map.spots.length, stages.length);
+    assert.equal(!!map.gate, i < REGIONS.length - 1);
+    stages.forEach((stage, n) => {
+      assert.equal(stage.id, `${i + 1}-${n + 1}`);
+      assert.equal(regionAt(region.first + n), i);
+      assert.equal(!!stage.boss, !!map.waits[n], stage.id);
+      assert.equal(!!stage.chest, !!map.chests[n], stage.id);
+    });
+  }
+});
+test('old saves open the sea', () => {
   assert.deepEqual([landOf('1-10'), landOf('2-1'), landOf(undefined), regionAt(9), regionAt(10), regionAt(STAGES.length)], ['forest', 'sea', '', 0, 1, REGIONS.length - 1]);
   const old = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 10).map(s => s.id), chests: ['1-3', '1-6', '1-10'], stood: 10 }) }));
   assert.deepEqual([old.at, old.stood, STAGES[old.at].id], [10, 10, '2-1']);
@@ -88,7 +102,7 @@ test('old sea saves continue to the volcano and its boss starts without bonus en
 
 test('old volcano saves continue to the desert, and its weather is planted before the first turn', () => {
   const progress = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 30).map(s => s.id), stood: 30 }) }));
-  assert.deepEqual([STAGES[progress.at].id, landOf('4-1'), landOf('4-10'), REGIONS.at(-1).key], ['4-1', 'desert', 'desert', 'pyramid']);
+  assert.deepEqual([STAGES[progress.at].id, landOf('4-1'), landOf('4-10'), REGIONS.at(-1).key], ['4-1', 'desert', 'desert', 'desert']);
   const unit = hp => ({ hp, maxHp: hp, energy: [] }), game = () => ({ rng: { next: () => .25 }, teams: { P: { field: [unit(100)], bench: [unit(80)] }, A: { field: [unit(200)], bench: [unit(90)] } } });
   for (const s of STAGES.slice(30)) {
     const g = game(); applyStage(g, s);
@@ -101,8 +115,10 @@ test('old volcano saves continue to the desert, and its weather is planted befor
 });
 
 test('4-10 클리어 기록은 피라미드로 이어지고 열 판 모두 고등급을 막는다', () => {
-  const store = box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0,40).map(s=>s.id), stood:40 }) });
+  const store = box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0,40).map(s=>s.id), stood:39 }) });
   const route = createRoad(store);
+  assert.equal(regionAt(route.stood), regionAt(route.at));
+  assert.equal(landOf(STAGES[route.stood].id), 'desert');
   for (let n = 11; n <= 20; n++) {
     const stage = STAGES[route.at];
     assert.equal(stage.id, `4-${n}`);

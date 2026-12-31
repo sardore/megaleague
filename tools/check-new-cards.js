@@ -394,20 +394,20 @@ try{
     u.barrierTurnEpoch++;probe.effects.decayHpProtectionBarriers(g,u);
     const start=armor();
     t.maxHp=t.hp=500;give(u,'WWW');act('goldRoll');
-    return [first,start,armor(),t.hp,u.shield];`),[80,80,160,390,0]);
+    return [first,start,armor(),t.hp,u.shield];`),[70,70,140,400,0]);
   assert.deepEqual(await run('rakeph',`
     t.hp=t.maxHp=other.hp=other.maxHp=500;u.hp=150;
     give(u,'WRBB');act('goldRush');act('gather','A');
     g.turn=0;g.turnSerial++;g.preparedKey=null;
     const a=Megaleague.legalActions(g,'P',0)[0];
     if(!Megaleague.execute(g,'P',0,a))throw Error('rush');
-    return [a.type,t.hp,other.hp,u.hp,u.scheduledAction];`),['scheduled',400,310,150,null]);
+    return [a.type,t.hp,other.hp,u.hp,u.scheduledAction];`),['scheduled',415,340,150,null]);
   assert.deepEqual(await run('rakeph',`
     t.maxHp=t.hp=500;give(u,'RRR');act('pharaohCurse');
     const seal=t.statuses.healSeal,cost=probe.energy.switchCost(t);
     for(let i=0;i<8;i++){give(t,'');act('gather','A')}
     const before=t.hp;give(t,'');act('gather','A');
-    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,410,160,0]);
+    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,420,170,0]);
   assert.deepEqual(await run('rakeph',`
     for(const x of [t,ally,other]) {
       x.timeRecallHistory=[76,65,50].map(hp=>({hp,statuses:{burn:2},skillSeals:{}}));
@@ -481,6 +481,13 @@ try{
       const u=g.teams.P.field[0];
       u.energy=[...colors].map(c=>({c,a:1}));
       const a=Megaleague.legalActions(g,'P',0).find(a=>a.skill===skill);
+      const view=probe.catalog.EffectiveCardPresentationOwner.resolve(probe.card(u),u);
+      const expected={tumbleweed:'3☆',oasisCamel:'3.5☆',glassScorpion:'3.5☆',antlion:'4☆',rakeph:'4.5☆'}[id];
+      if(view.rarity!==expected || deck.effectiveGrade(id,[id],id)!==expected)throw Error('Wrong plus grade '+id);
+      if(id==='tumbleweed'){
+        const team=[id,'turtle','mole','master'];
+        if(!deck.completeValid(team,'regular',null,id)||deck.completeValid(team,'regular',null,null))throw Error('Tumbleweed+ regular');
+      }
       upgrades.push([id,!!u.plusStar,!!a&&Megaleague.execute(g,'P',0,a),probe.energy.totalEnergy(u)]);
     }
     return {bans,upgrades};

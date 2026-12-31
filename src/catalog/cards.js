@@ -17,6 +17,9 @@ import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { figureHTML } from "../ui/character-figures.js";
 import { state_ui_deck } from "../ui/deck.js";
+const NEXT_GRADE = { "2☆": "3☆", "3☆": "3.5☆", "3.5☆": "4☆", "4☆": "4.5☆" };
+export const plusGrade = grade => NEXT_GRADE[grade] || grade;
+
 export function initializeCatalogCards() {
   state_catalog_cards.C = (id, name, hp, role, trait, skills, extra = {}) => {
     /* R41: firstSkillId/isDragon 같은 파생 별칭은 카드마다 저장하지 않는다.
@@ -820,14 +823,14 @@ export function initializeCatalogCards() {
     shield: 60,
     formGroup: "megaWing"
   }), state_catalog_cards.C("rakeph", "라케프", 240, "황금 풍뎅이", "환상: 사망하면 필드의 생존자 전원을 타임리콜로 각자 2턴 전의 HP와 상태이상으로 되돌린다. 필드에서 회복봉인이 끝난 대상은 즉시 최대 HP의 50% 피해를 받는다.", [
-    state_catalog_cards.S("goldRoll", "사금 굴리기", "***", "110D. 자신에게 HP 보호막 100. 자기 차례가 끝날 때마다 총 20 감소.", "enemy", [
-      { type: "damage", amount: 110 }, { type: "goldBarrier", target: "self", amount: 100 }
+    state_catalog_cards.S("goldRoll", "사금 굴리기", "***", "100D. 자신에게 HP 보호막 90. 자기 차례가 끝날 때마다 총 20 감소.", "enemy", [
+      { type: "damage", amount: 100 }, { type: "goldBarrier", target: "self", amount: 90 }
     ], ["damage", "guard"]),
-    state_catalog_cards.S("goldRush", "황금 쇄도", "****", "다음 내 차례에 적 전체에 각각 200D. 대기 중 에너지를 얻은 적은 피해 절반.", "self", [
-      { type: "goldRush", amount: 200 }
+    state_catalog_cards.S("goldRush", "황금 쇄도", "****", "다음 내 차례에 적 전체에 각각 170D. 대기 중 에너지를 얻은 적은 피해 절반.", "self", [
+      { type: "goldRush", amount: 170 }
     ], ["damage", "scheduled"]),
-    state_catalog_cards.S("pharaohCurse", "파라오의 저주", "***", "90D. 회복봉인 9턴.", "enemy", [
-      { type: "damage", amount: 90 }, { type: "status", status: "healSeal", duration: 9 }
+    state_catalog_cards.S("pharaohCurse", "파라오의 저주", "***", "80D. 회복봉인 9턴.", "enemy", [
+      { type: "damage", amount: 80 }, { type: "status", status: "healSeal", duration: 9 }
     ], ["damage", "status"])
   ], {
     grade: "4☆", formGroup: "megaWing", formItem: "황금 스카라베", rewardStage: "4-20",
@@ -1449,10 +1452,9 @@ export function initializeCatalogCards() {
       const def = unit?.card ? card(unit) : card(cardRef);
       const effectiveUnit = unit || this.syntheticUnit(def, context);
       const plusStar = state_catalog_cards.PlusStarModifierOwner.active(effectiveUnit);
-      const rawRarity = String(def.grade || "0☆"),
-        rarityNumber = Number.parseFloat(rawRarity);
+      const rawRarity = String(def.grade || "0☆");
       const displayName = `${String(def.name || effectiveUnit?.name || "").replace(/\++$/g, "")}${plusStar ? "+" : ""}`;
-      const rarity = plusStar && Number.isFinite(rarityNumber) ? `${rarityNumber + 0.5}☆` : rawRarity;
+      const rarity = plusStar ? plusGrade(rawRarity) : rawRarity;
       const skills = Object.freeze((def.skills || []).map(skill => Object.freeze({
         id: skill.id,
         name: skill.name,
