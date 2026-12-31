@@ -14,6 +14,7 @@ import { checkDeath, emitDamageAppliedEvent, teamOf } from "../engine/combat.js"
 import { aliveUnits } from "../engine/energy.js";
 import { state_engine_entities } from "../engine/entities.js";
 import { checkWinner, endTurn } from "../engine/execution.js";
+import { weatherRoundEnded } from "../engine/weather.js";
 import { state_runtime_config } from "./config.js";
 import { state_runtime_entities } from "./entities.js";
 import { state_runtime_input } from "./input.js";
@@ -397,7 +398,10 @@ export function initializeRuntimeTransactions() {
         g.turnSerial = Number(g.turnSerial || 0) + 1;
         g.preparedKey = null;
         g.dualActorController = null;
-        if (g.turn === 0) g.round = Math.max(1, Number(g.round || 1)) + 1;
+        if (g.turn === 0) {
+          g.round = Math.max(1, Number(g.round || 1)) + 1;
+          weatherRoundEnded(g);
+        }
         if (typeof checkWinner === "function") checkWinner(g);
         if (g.winner || g.ended) break;
       }

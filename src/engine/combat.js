@@ -13,6 +13,7 @@ import { other, state_engine_actions } from "./actions.js";
 import { allEnergy, energyStores, gainTraitEnergyNow, normalizeEnergy, notifyReactiveEnergyMutation, requestTraitEnergy, setEnergyBatch, status, totalEnergy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, firstSkillByTag, skillDefHasEffect, skillDefHasRuntimeKind, state_engine_entities } from "./entities.js";
 import { checkWinner } from "./execution.js";
+import { mirageTaken } from "./weather.js";
 import { negEnergyAttackPenalty } from "./neg-energy.js";
 import { elixianHealAmount, totalHpProtection, syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
@@ -870,9 +871,11 @@ function defeatsTarget(g, { unit, remainder }) {
     && !(cardHasCapability(unit, "graveUp") && !unit.graveUpConsumed && traitsActive(unit, g));
 }
 export function attackEvasionChance(target, g = state_engine_actions.timeTraitGame || state_ui_battle_state.game) {
+  if (target.mirage) return 1;
   return traitsActive(target, g) ? Math.max(0, Math.min(1, Number(card(target).attackEvasionChance || 0))) : 0;
 }
 export function attackEvaded(g, target, sim = false) {
+  if (mirageTaken(g, target, sim)) return true;
   const chance = attackEvasionChance(target, g);
   if (!(chance > 0) || sim) return false;
   if (g.rng.next() >= chance) return false;

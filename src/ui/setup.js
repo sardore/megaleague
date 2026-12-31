@@ -24,6 +24,7 @@ import { normalizeSetupFormsForLeague, poolForLeague, setSetupFormState, setupCa
 import { leagueDeckRules, renderDeckPicker } from "./deck-picker.js";
 import { currentSelectedInvader, isInvaderCardId, openInvaderPortal, sanitizeSelectedInvaders } from "./invaders.js";
 import { renderLog } from "./battle-log.js";
+import { afterStorm, syncWeather } from "../presentation/sandstorm.js";
 import { repaint } from "./repaint.js";
 export function initializeUiSetup() {
   state_ui_setup.DeckDraftApplication = (() => {
@@ -460,6 +461,7 @@ export function renderBattleBoard() {
     turns.push(`<span data-side="${t === localSide ? "ally" : "enemy"}" class="turntoken ${i ? "" : "now"}" aria-label="${i ? "다음" : "현재"} ${side}-${s + 1}: ${label}">${alive ? pictogramHTML("small", u.card) : ""}<b>${label}</b></span>`);
   }
   state_ui_battle_state.$("#turnStrip").innerHTML = turns.join("");
+  syncWeather(state_ui_battle_state.game);
   state_ui_battle_state.$$(".card").forEach(x => x.classList.remove("active-turn", "targetable"));
   let [ct, cs] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     cu = unitAt(state_ui_battle_state.game, ct, cs),
@@ -486,5 +488,6 @@ export function renderBattleBoard() {
   state_ui_action_panel.ActionPanelConvergenceOwner.request("interaction-cancel");
   playVisuals();
   refreshCardTooltip();
-  if (state_ui_battle_state.game.winner) showEnd();
+  const ended = state_ui_battle_state.game;
+  if (ended.winner) afterStorm(() => { if (state_ui_battle_state.game === ended) showEnd(); });
 }

@@ -85,3 +85,17 @@ test('old sea saves continue to the volcano and its boss starts without bonus en
     assert.equal(team.bench[0].shield,60);
   }
 });
+
+test('old volcano saves continue to the desert, and its weather is planted before the first turn', () => {
+  const progress = createRoad(box({ 'megaleague.road': JSON.stringify({ clear: STAGES.slice(0, 30).map(s => s.id), stood: 30 }) }));
+  assert.deepEqual([STAGES[progress.at].id, landOf('4-1'), landOf('4-10'), REGIONS.at(-1).key], ['4-1', 'desert', 'desert', 'desert']);
+  const unit = hp => ({ hp, maxHp: hp, energy: [] }), game = () => ({ teams: { P: { field: [unit(100)], bench: [unit(80)] }, A: { field: [unit(200)], bench: [unit(90)] } } });
+  for (const s of STAGES.slice(30)) {
+    const g = game(); applyStage(g, s);
+    assert.deepEqual(JSON.parse(JSON.stringify(g)), g, s.id);                       // 저장했다 이어도 그대로다
+    if (g.weather?.every) { assert.equal(g.weather.left, g.weather.every, s.id); assert.ok([RULES[s.rule].text].flat().some(t => t.includes(`전원 ${g.weather.every}번 행동마다 ${g.weather.name}`)), s.id); }
+    if (g.weather?.damage || g.weather?.idle) assert.ok([RULES[s.rule].text].flat().join().includes(`${g.weather.damage || g.weather.idle} 피해`), s.id);
+  }
+  const boss = game(); applyStage(boss, stageOf('4-10'));
+  assert.deepEqual([boss.teams.A.field[0].hp, boss.teams.A.bench[0].hp, boss.teams.P.field[0].hp], [300, 90, 100]);
+});

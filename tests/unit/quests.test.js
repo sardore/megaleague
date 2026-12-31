@@ -13,3 +13,7 @@ test('Korean midnight resets only daily progress and claims',()=>{
   const rows = objectives(log,{cleared:k=>k.startsWith('1-'),opened:()=>false},16);
   assert.deepEqual(rows.filter(q=>q.ready).map(q=>q.id),['life/1-10','life/cards16']);
 });
+test('사막을 다 건너면 퀘스트가 열린다',()=>{
+  const rows = cleared => objectives(questLog(null,'2026-12-31'),{cleared,opened:()=>false},0).find(q=>q.id==='life/4-10');
+  assert.deepEqual([rows(()=>false).ready,rows(k=>k==='4-10').ready,rows(()=>false).tickets],[false,true,10]);
+});

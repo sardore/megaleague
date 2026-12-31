@@ -1,4 +1,4 @@
-// 좀비굴의 다섯 지역과 모험의 바다·화산. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
+// 좀비굴의 다섯 지역과 모험의 바다·화산·사막. 경기장·숲과 같은 규칙으로 그린다: 벽이 바닥과 만나는 지평선이 있고,
 // 빛이 뒤에서 앞으로 오며, 빛을 보는 면은 밝고 등진 면은 어둡다. 가장 가까운 물건이 양옆을 감싼다.
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 
@@ -333,7 +333,68 @@ const volcano = {
   }
 };
 
-const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea, volcano };
+/* ── 신기루 사막: 모래에 묻힌 옛 신전 터 ── */
+/** 층층이 쌓인 사암 기둥. 단단한 층은 나오고 무른 층은 들어간다. 빛은 화면 한가운데에서 온다 */
+function sandstone(g, x, foot, a, tall, body, cx, seed) {
+  const r = random(seed), s = x < cx ? 1 : -1, q = (u, v) => [x + s * u * a, v]; let y = foot, hard = true;
+  while (y > foot - tall) {
+    const t = Math.min(a * (hard ? .62 + r() * .5 : .2 + r() * .14), y - foot + tall + 2), k = (hard ? 1 : .84) * (.74 + .26 * (foot - y < a ? 1 : .86 + r() * .16)), top = y - t, c = mix(body, P.deep, hard ? r() * .1 : .34), e = Math.min(t * .22, a * .1);
+    fill(g, mix(c, P.deep, .4), q(-k, y), q(-k * .98, top + e), q(-k * .9, top), q(-k * .3, top), q(-k * .34, y)); fill(g, mix(c, P.deep, .1), q(-k * .34, y), q(-k * .3, top), q(k * .52, top), q(k * .46, y));
+    fill(g, mix(c, P.lit, hard ? .42 : .2), q(k * .46, y), q(k * .52, top), q(k * .92, top), q(k, top + e), q(k * 1.02, y - e), q(k * .96, y));
+    if (hard) fill(g, mix(c, P.lit, .7), q(-k * .3, top), q(k * .92, top), q(k * .86, top + Math.max(1, a * .06)), q(-k * .26, top + Math.max(1, a * .05))); else { g.fillStyle = alpha(P.deep, .3); g.fillRect(Math.min(q(-k, 0)[0], q(k, 0)[0]), top, k * 2 * a, t * .5); }
+    y = top; hard = !hard;
+  }
+}
+/** 신전 기둥 하나. 부러진 윗면이 비스듬하다 */
+function column(g, x, foot, a, tall, body, cx, whole) {
+  const s = x < cx ? 1 : -1, top = foot - tall, q = (u, v) => [x + s * u * a, v], n = 5;
+  for (let i = 0; i < n; i++) { const u0 = -Math.cos(i / n * Math.PI), u1 = -Math.cos((i + 1) / n * Math.PI), t = (i + .5) / n, cut = u => whole ? 0 : a * (.5 - u * .7 + (i % 2) * .16); fill(g, mix(mix(body, P.deep, .42 * (1 - t)), P.lit, .5 * t ** 1.6), q(u0, foot), q(u0, top + cut(u0)), q(u1, top + cut(u1)), q(u1, foot)); }
+  for (const v of [.3, .62]) { g.fillStyle = alpha(P.deep, .22); g.fillRect(x - a, foot - tall * v, a * 2, Math.max(1, a * .09)); }
+  if (whole) { fill(g, mix(body, P.deep, .16), q(-1.3, top), q(-1.3, top - a * .5), q(.4, top - a * .5), q(.4, top)); fill(g, mix(body, P.lit, .5), q(.4, top), q(.4, top - a * .5), q(1.3, top - a * .5), q(1.3, top)); }
+}
+/** 사구. 능선이 굽이쳐 내려오며 볕 드는 면과 그늘진 면을 가른다 */
+function dune(g, x, y, foot, l, r, bend, lit, shade) {
+  const D = foot - y;
+  g.fillStyle = lit; g.beginPath(); g.moveTo(x - l, foot); g.bezierCurveTo(x - l * .5, foot - D * .3, x - l * .24, y + D * .1, x, y); g.bezierCurveTo(x + r * .24, y + D * .2, x + r * .6, foot - D * .2, x + r, foot); g.fill();
+  g.fillStyle = shade; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + r * .24, y + D * .2, x + r * .6, foot - D * .2, x + r, foot); g.lineTo(x + bend * .6, foot); g.bezierCurveTo(x - bend * .7, foot - D * .3, x + bend * 1.1, y + D * .4, x, y); g.fill();
+}
+/** 부푼 모래구름 둑: 크기가 다른 마루를 잇고, 해를 보는 윗가장자리를 밝힌다 */
+function billows(g, w, H, base, rise, gap, size, body, rim, seed) {
+  const cx = w / 2, r = random(seed), tops = []; for (let x = -size; x < w + size * 2; x += size * (.8 + r() * .6)) tops.push([x, H * base - rise * H * Math.min(1, Math.max(0, Math.abs(x - cx) - gap * H) / (H * 1.1)) ** .7, size * (.62 + r() * .3)]);
+  for (const [color, dy] of [[rim, 0], [body, size * .12]]) { g.fillStyle = color; g.beginPath(); for (const [x, y, R] of tops) { g.moveTo(x + R, y + dy); g.arc(x, y + dy, R, 0, TAU); g.rect(x - R, y + dy, R * 2, H * 1.1 - y); } g.fill(); }
+}
+const desert = {
+  colors: { sun: '#ffe9bd', haze: '#d3a072', rock: '#9f6a4d', lit: '#f3c590', wall: '#7d4d3f', deep: '#2f1a20', floor: ['#dba874', '#ab7450', '#5f3934'] },
+  lights: w => [.26, .5, .74].map(t => ({ x: w * t, a: w * .045 })), mist: ['#f0cf9c', .2], floor: {}, grass: false,
+  back(g, w, H) {
+    const cx = w / 2, up = footing(w, H);
+    rect(g, 0, 0, w, H * 1.1, ramp(g, 0, 0, 0, H, '#28484d', '#7d7463', '#d09c6c', '#c98f62')); glow(g, cx, H * .5, H * 1.05, P.sun, .62, .9);
+    oval(g, cx, H * .5, H * .27, H * .27, alpha(P.sun, .3)); oval(g, cx, H * .5, H * .2, H * .2, '#fbe6bd');
+    billows(g, w, H, .78, .62, .22, H * .2, '#99705a', '#b98a69', 5); billows(g, w, H, .86, .46, .12, H * .16, '#ad7f60', '#cf9f76', 17); billows(g, w, H, .93, .28, .06, H * .12, '#c08e69', '#dfb185', 31);
+    haze(g, w, H, .5, P.haze, .6);
+    dune(g, cx - H * .5, H * .74, H * 1.06, H * .9, H * .95, H * .1, '#cf9a69', '#a06a50'); dune(g, cx + H * .62, H * .7, H * 1.06, H * .95, H * .9, H * .1, '#c79162', '#96614a'); dune(g, cx + H * .06, H * .86, H * 1.07, H * .8, H * .9, H * .08, '#d8a673', '#aa7355');
+    // 신전의 남은 기둥: 가운데로 올수록 낮고 부러졌다
+    const body = mix(P.rock, P.haze, .3), a = H * .058;
+    for (const s of [-1, 1]) for (let i = 0; i < Math.ceil(w / H * 3); i++) { const x = cx + s * H * (.52 + i * .28), whole = i > 1 && i !== 3, tall = H * (.2 + Math.min(4, i) * .1); if (Math.abs(x - cx) > w * .56) break; if (whole && i !== 2) { const y = up(x) - tall - a * .5; fill(g, mix(body, P.deep, .12), [x - H * .2, y], [x + H * .2, y], [x + H * .2, y - a * .9], [x - H * .2, y - a * .9]); fill(g, mix(body, P.lit, .5), [x - H * .2, y - a * .9], [x + H * .2, y - a * .9], [x + H * .2, y - a * .7], [x - H * .2, y - a * .7]); } column(g, x, up(x) + 2, a, tall, body, cx, whole); }
+    // 양옆의 사암 절벽
+    for (const [far, u, tall, seed] of [[.26, .1, .84, 7], [.04, .13, 1.12, 11]]) for (const s of [-1, 1]) { const x = cx + s * (w * .5 - H * (.03 + (far > .1 ? .14 : 0))); sandstone(g, x, up(x) + 2, H * u, H * tall, mix(P.rock, P.haze, far), cx, seed + s); }
+  },
+  after(g, w, h, H) { // 돌판 위로 밀려온 모래와 바람 자국
+    const D = h - H, r = random(61), pt = (u, v) => [w / 2 + u * w * (.5 + v * .5), H + D * v ** 1.18];
+    for (const [u, v, a, b] of [[-.62, .2, .36, .05], [.66, .17, .34, .045], [-.7, .66, .3, .1], [.7, .74, .32, .11], [.1, .97, .5, .06], [-.3, .08, .26, .03]]) { const [x, y] = pt(u, v), A = w * a, B = D * b; g.fillStyle = alpha(P.deep, .16); g.beginPath(); g.ellipse(x + A * .03, y + B * .2, A, B, 0, 0, TAU); g.fill(); g.fillStyle = ramp(g, x - A, 0, x + A, 0, mix(P.floor[0], P.lit, .3), mix(P.floor[1], P.floor[0], .5)); g.beginPath(); g.ellipse(x, y, A, B, 0, 0, TAU); g.fill(); }
+    g.lineCap = 'round';
+    for (let i = 0; i < 46; i++) { const v = r() ** .8, side = r() < .5 ? -1 : 1, [x, y] = pt(side * (.44 + r() * .5), v), L = (10 + r() * 22) * (.5 + v); g.strokeStyle = i % 3 ? alpha(P.deep, .12 + r() * .1) : alpha(P.sun, .2 + r() * .16); g.lineWidth = .8 + v * 1.1; g.beginPath(); g.moveTo(x - L, y); g.quadraticCurveTo(x - L * .4, y - L * .16, x, y); g.quadraticCurveTo(x + L * .4, y + L * .14, x + L, y - L * .04); g.stroke(); }
+  },
+  props(g, w, h, H, u) {
+    const D = h - H, cx = w / 2;
+    shadow(g, w * .01, H + D * .24, u * 1.1); sandstone(g, w * .01, H + D * .26, u * .85, u * 2.6, P.rock, cx, 23); shadow(g, w * .99, H + D * .22, u); column(g, w * .985, H + D * .24, u * .5, u * 2.2, P.rock, cx, false);
+    shadow(g, w * -.005, H + D * .86, u * 1.6); sandstone(g, w * -.01, H + D * .9, u * 1.35, u * 3.6, P.rock, cx, 41); shadow(g, w * 1.0, H + D * .86, u * 1.6); sandstone(g, w * 1.015, H + D * .9, u * 1.3, u * 4.2, P.rock, cx, 47);
+    // 누운 기둥 토막과 묻힌 항아리
+    const x = w * .1, y = H + D * .955, s = u * .6; shadow(g, x, y, s); g.save(); g.translate(x, y); g.rotate(-1.05); g.fillStyle = ramp(g, 0, -s, 0, s, '#e8b485', '#a9684a', '#5f3b36'); g.beginPath(); g.moveTo(-s * 1.1, -s * .3); g.bezierCurveTo(-s * .6, -s * 1.05, s * .7, -s * .95, s * 1.1, -s * .36); g.lineTo(s * 1.5, -s * .5); g.lineTo(s * 1.5, s * .5); g.lineTo(s * 1.1, s * .36); g.bezierCurveTo(s * .7, s * .95, -s * .6, s * 1.05, -s * 1.1, s * .3); g.fill(); oval(g, s * 1.5, 0, s * .17, s * .52, '#3a2027'); g.restore();
+  }
+};
+
+const PLACES = { graveyard, sewer, hospital, slaughter, lab, sea, volcano, desert };
 export const hasPlace = name => name in PLACES;
 
 export function paintPlace(name, layer, w, h, H) {

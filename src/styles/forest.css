@@ -25,6 +25,7 @@ html body :is(.play-main,.play-road){grid-column:1/-1;border-radius:32px;aspect-
 #roadBanner{background:radial-gradient(80% 90% at 56% 40%,#0000,#041317a6),url(./media/road/mid.svg) 50% 86%/auto 560%,url(./media/road/far.svg) 50% 86%/auto 560%,url(./media/road/glow.svg) 50% 60%/auto 300%}
 #roadBanner[data-land=sea]{background:radial-gradient(80% 90% at 56% 40%,#0000,#04142ba6),url(./media/road/sea-mid.svg) 50% 62%/auto 520%,url(./media/road/sea-far.svg) 50% 74%/auto 480%,url(./media/road/sea-glow.svg) 50% 34%/auto 330%}
 #roadBanner[data-land=volcano]{background:radial-gradient(80% 90% at 56% 40%,#0000,#150c14a6),url(./media/road/volcano-mid.svg) 50% 80%/auto 470%,url(./media/road/volcano-far.svg) 50% 73%/auto 330%,url(./media/road/volcano-glow.svg) 50% 68%/auto 300%}
+#roadBanner[data-land=desert]{background:radial-gradient(80% 90% at 56% 40%,#0000,#24121ab0),url(./media/road/desert-mid.svg) 50% 86%/auto 470%,url(./media/road/desert-far.svg) 50% 80%/auto 400%,url(./media/road/desert-glow.svg) 50% 68%/auto 300%}
 #roadBanner > b{position:absolute;width:5px;height:5px;border-radius:50%;scale:var(--k);background:#f6f3b0;box-shadow:0 0 9px 3px #e4ee8a8c;animation:firefly var(--t) ease-in-out var(--d) infinite}
 #roadBanner > svg{position:absolute;inset:0;width:100%;height:100%}
 html body .play:focus-visible{outline:3px solid var(--go);outline-offset:2px}

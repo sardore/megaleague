@@ -1,5 +1,8 @@
 import { skillContactTime } from './skill-catalog.js';
 
+/** 모래벽 앞머리가 필드 한가운데를 덮기까지. 날씨 피해 숫자는 그때부터 뜬다 */
+export const STORM_HIT_MS = 430;
+
 // Each event has one renderer. Only the ground-zero variant needs a new event.
 const groups = new Map(Object.entries({
   raidStrikes: ['bossTimeStrikeFx'],
@@ -51,6 +54,10 @@ export function planVisuals(events) {
     if (startsSkill(event)) {
       target = event.targetUid || event.uid;
       contact = delay + contactTime(event);
+    } else if (event.type === 'weatherFx') {   // 때린 뒤에 불어오고, 뒤의 피해는 벽이 덮었을 때 뜬다
+      delay = Math.max(delay, contact + 260);
+      offset = delay + STORM_HIT_MS - (index + 1) * 130;
+      target = undefined;
     } else if (target && (event.recipientEntityId || event.uid) === target &&
         ['damage','directHp','heal'].includes(event.type) && delay < contact) {
       offset += contact - delay;

@@ -1,5 +1,5 @@
 import { rememberTeam } from "./home.js";
-import { RULES, applyStage } from "../app/road.js";
+import { RULES, applyStage, teamKey } from "../app/road.js";
 import { presentRaidReward, scheduleRaidTurn, commitRaidActionPresentation } from "../features/boss-raid.js";
 import { specIsHostMatch, specStartHostBroadcast } from '../features/spectators.js';
 import { aiReason, maskedStateFor } from "../ai/search.js";
@@ -635,7 +635,7 @@ export function startBattle(seedOverride, onlineConfig = null) {
     state_online_commands.OnlineActionAdmissionOwner.resetBattle();
     state_online_commands.OnlineActionAdmissionOwner.startProbe();
   }
-  rememberTeam(isOnline && state_ui_deck.onlineSide === "A" ? aDeck : pDeck, isOnline ? null : battleLeague);
+  rememberTeam(isOnline && state_ui_deck.onlineSide === "A" ? aDeck : pDeck, isOnline ? null : stage ? teamKey(stage) : battleLeague);
   state_ui_battle_state.lastBattleConfig = {
     pDeck: [...pDeck],
     aDeck: [...aDeck],

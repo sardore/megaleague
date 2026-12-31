@@ -59,8 +59,20 @@ body[data-zc-region] .stage-scene .rays {display:none}
 /* 깊이 내려갈수록 붉은 기운이 번진다 */
 body.zombie-cave-active .stage-scene::after {content:"";position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 40%,#0000 30%,#a81428);opacity:calc(var(--zc-depth)*.42)}
 body.forest-battle .stage-scene :is(.rays,[data-layer=cloth]) {display:none}
-:is(body.sea-battle,body.volcano-battle) .stage-scene .rays {display:none}
+:is(body.sea-battle,body.volcano-battle,body.desert-battle) .stage-scene .rays {display:none}
 body.sea-battle .dust i {width:7px;height:7px;border:1.4px solid #e6fdffd9;background:radial-gradient(circle at 32% 30%,#fff 0 13%,#d8fbff2e 16%)}
+/* 사막의 날씨 */
+.sandstorm {position:absolute;left:0;z-index:205;overflow:hidden;pointer-events:none}
+.sandstorm[hidden] {display:none}
+.sandstorm > * {position:absolute;left:0;top:0;will-change:transform,opacity}
+.sandstorm > i {inset:0;opacity:0;background:#b98058b8}
+#game #weatherChip {margin:0 auto;padding:3px 10px;border-radius:99px;background:#3b2025d9;color:#ffdfae !important;font-style:normal;white-space:nowrap;text-shadow:none}
+#game .storm-near #weatherChip {background:#ffcf86;color:#4a2519 !important}
+body.desert-battle .storm-near .dust i {width:46px;animation-duration:calc(var(--t,9s)*.2)}
+#game .side .slot .field-card.mirage:not(.dead) .figure {animation:mirage 2.6s ease-in-out infinite}
+@keyframes mirage {0%,100% {opacity:.72;translate:-4px 0;transform:skewX(3deg)} 50% {opacity:.4;translate:4px 0;transform:skewX(-4deg)}}
+body.desert-battle .dust i {width:14px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffe3b400,#ffe9c4cc);animation-name:moteBlow;animation-duration:calc(var(--t,9s)*.6)}
+@keyframes moteBlow {0% {opacity:0;transform:translate(-70px,-8px)} 20% {opacity:.9} 80% {opacity:.7} 100% {opacity:0;transform:translate(150px,26px)}}
 body.volcano-battle .dust i {background:#ffc98a;box-shadow:0 0 7px 2px #e27a4870}
 body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8c}
 #game .side,#game .side .slots {overflow:visible !important}
@@ -132,7 +144,7 @@ body.forest-battle .dust i {width:4px;height:4px;box-shadow:0 0 8px 3px #e4ee8a8
 /* 쓰러진 뒤에만 사라진다 */
 #game .battle-unit-card.field-card.death-fade {animation-name:unit-gone !important}
 @keyframes unit-gone {0%,55% {opacity:1} 100% {opacity:0}}
-@media (prefers-reduced-motion:reduce) {#game .side .slot .field-card :is(.char-emoji,.character-sprite),#game .side .slot::after {animation:none !important}}
+@media (prefers-reduced-motion:reduce) {#game .side .slot .field-card :is(.char-emoji,.character-sprite,.figure),#game .side .slot::after {animation:none !important}}
 
 /* HP·보호막 */
 #game .unit-bar {border-radius:0 !important;border:0 !important;background:color-mix(in srgb,var(--b0) 55%,transparent) !important;box-shadow:none !important}

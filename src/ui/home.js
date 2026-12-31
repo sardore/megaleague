@@ -65,6 +65,7 @@ export async function enterScreen(id) {
   for (const tab of byId("tabs").children) tab.setAttribute("aria-current", String(tab.dataset.nav === id));
   leave?.();
   leave = null;
+  if (id !== "setup") state_ui_deck.stageBan = [];
   if (id === "game") return;
   collection().reload();
   syncWallet();
@@ -78,6 +79,7 @@ export async function enterScreen(id) {
 export function setupFor(stage) {
   const setup = byId("setup");
   setup.dataset.stage = stage?.id || "";
+  state_ui_deck.stageBan = stage?.ban || [];
   byId("setupTitle").textContent = stage ? `${stage.id} 덱 편성` : "리그전";
   setup.querySelector(".page-back").dataset.nav = stage ? "road" : "home";
 }
@@ -90,8 +92,8 @@ function openLeague() {
   go("setup");
 }
 /** 리그마다 마지막 덱을 기억해, 규칙과 보유 상태에 아직 맞으면 채워 둔다. */
-export function fillSavedDeck() {
-  const mode = state_ui_deck.leagueSelection, deck = savedTeams()[mode], rules = state_ui_deck.LeagueFormatOwner;
+export function fillSavedDeck(key = state_ui_deck.leagueSelection) {
+  const mode = state_ui_deck.leagueSelection, deck = savedTeams()[key], rules = state_ui_deck.LeagueFormatOwner;
   if (!deck?.every(id => cardOf(id) && ownsCard(cardOf(id))) || !rules.completeValid(deck, mode, state_ui_deck.comprehensiveComposition, null, "P")) return;
   for (const c of deck.map(cardOf)) if (c.formGroup) state_ui_setup.DeckDraftApplication.changeForm(c.formGroup, c.id);
   state_ui_setup.DeckDraftApplication.commit(deck, null);

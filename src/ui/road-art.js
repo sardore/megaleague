@@ -1,4 +1,4 @@
-/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경은 tools/build-road-scene.mjs 와 build-sea-scene.mjs, 장식 섬은 build-isles.mjs 가 그린다.
+/* 스테이지 길의 앞 그림. 타일도 상자도 배경에서 떨어져 떠 있는 돌이다. 빛은 왼쪽 위에서 온다. 배경은 tools/build-road-scene.mjs 와 build-<지역>-scene.mjs, 장식 섬은 build-isles.mjs 가 그린다.
    땅마다 다른 색은 --stone-* 로 받는다(road.css). */
 import { firefliesHTML } from "./forest.js";
 
@@ -19,12 +19,18 @@ const sea = () => {
 function volcano() {
   const spots = [[162,1220],[247,1128],[170,1038],[72,951],[144,860],[248,762],[266,648],[183,557],[85,466],[180,336]];
   const wait = [282,390];
-  return { spots, wait, chests: { 2:[66,1058], 5:[136,750], 9:[54,340] },
+  return { spots, wait, gate: [254,166], chests: { 2:[66,1058], 5:[136,750], 9:[54,340] },
     isles: [["kiln",55,1200],["spires",302,1002],["forge",49,795],["crater",94,608],["flare",312,520],["basalt",...wait]] };
 }
-export const LAYOUT = { forest: forest(), sea: sea(), volcano: volcano() };
-const gateArt = land => land === "sea" ? "crater" : "spring";
-export const gateURL = land => "./assets/media/road/isle-" + gateArt(land) + ".svg";
+function desert() {
+  const spots = [[232,1222],[122,1148],[70,1048],[150,956],[254,892],[296,792],[212,704],[106,640],[88,536],[180,392]], wait = [284,448];
+  return { spots, wait, chests: { 2:[168,1060], 5:[196,802], 9:[58,396] },
+    isles: [["tent",58,1262],["arch",306,1046],["cactus",50,900],["jars",46,752],["ribs",310,618],["pit",...wait]] };
+}
+export const LAYOUT = { forest: forest(), sea: sea(), volcano: volcano(), desert: desert() };
+/* 다음 지역으로 가는 문은 그 지역의 풍경 하나다 */
+const GATES = { forest: "spring", sea: "crater", volcano: "oasis" };
+export const gateURL = land => "./assets/media/road/isle-" + GATES[land] + ".svg";
 /* 타일: 위가 마름모로 보이는 정사각형 돌. 모서리를 둥글리고 두께를 준다. */
 const rhomb = (w, h, k = .16, y = 0) => {
   const p = [[0, -h], [w, 0], [0, h], [-w, 0]], at = (a, b, t) => `${(a[0] + (b[0] - a[0]) * t).toFixed(1)} ${(a[1] + (b[1] - a[1]) * t + y).toFixed(1)}`;

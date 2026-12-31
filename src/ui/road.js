@@ -1,5 +1,5 @@
 import { STARTERS, collection, ownsCard } from "../app/collection.js";
-import { PER, REGIONS, RULES, STAGES, regionAt, road } from "../app/road.js";
+import { PER, REGIONS, RULES, STAGES, banText, regionAt, road, teamKey } from "../app/road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 import { state_ui_battle_state } from "./battle-state.js";
 import { pictogramHTML, showCardTooltip } from "./cards.js";
@@ -23,28 +23,28 @@ const strongest = () => {
 };
 /** 이 판에 데려갈 덱. 같은 크기로 마지막에 쓴 덱, 없으면 센 카드부터 채운다. */
 function teamFor(stage) {
-  const rules = state_ui_deck.LeagueFormatOwner, size = rules.deckSize(stage.league), teams = savedTeams(), fits = d => d?.every(owned) && rules.completeValid(d, stage.league, null, null, "P");
-  if (fits(teams[stage.league])) return teams[stage.league];
+  const rules = state_ui_deck.LeagueFormatOwner, size = rules.deckSize(stage.league), teams = savedTeams(), ban = stage.ban || [], fits = d => d?.every(owned) && rules.completeValid(d, stage.league, null, null, "P") && !rules.banned(d, null, "P", ban);
+  if (fits(teams[teamKey(stage)])) return teams[teamKey(stage)];
   const team = [];
   for (const id of [...(teams.last || []), ...strongest()])
-    if (team.length < size && owned(id) && !team.some(t => t === id || cardOf(t).formGroup && cardOf(t).formGroup === cardOf(id).formGroup)) team.push(id);
+    if (team.length < size && owned(id) && !ban.includes(cardOf(id).grade) && !team.some(t => t === id || cardOf(t).formGroup && cardOf(t).formGroup === cardOf(id).formGroup)) team.push(id);
   return team;
 }
 const faces = (ids, foe) => ids.map(id => { const c = cardOf(id); return `<div class="${characterTileClass(c).replace(foe ? "unowned" : "\0", "")}" data-card-id="${id}" role="button" tabindex="0" aria-label="${c.name} 정보">${characterTileInner(c, null)}</div>`; }).join("");
 function openStage(stage) {
   const team = teamFor(stage), modal = document.getElementById("modal"), box = document.getElementById("modalContent");
-  box.innerHTML = `<div class="stage-sheet"><h2>${stage.id}</h2>${stage.rule ? `<p class="stage-rule">${RULES[stage.rule].text}</p>` : ""}
+  box.innerHTML = `<div class="stage-sheet"><h2>${stage.id}</h2>${[RULES[stage.rule]?.text, banText(stage)].flat().filter(Boolean).map(text => `<p class="stage-rule">${text.split(/(?<=: )/).map(part => `<span>${part}</span>`).join("")}</p>`).join("")}
 <div class="stage-side foe"><h3>상대</h3><div>${faces(stage.foes, true)}</div></div><div class="stage-side"><h3>내 덱</h3><div>${faces(team)}</div></div>
 <div class="stage-go"><button type="button" data-do="edit">덱 바꾸기</button><button type="button" class="primary" data-do="start">시작</button></div></div>`;
   for (const tile of box.querySelectorAll(".char-tile")) tile.onclick = () => showCardTooltip(tile, true);
   box.querySelector("[data-do=start]").onclick = () => { modal.classList.remove("open"); startStage(stage, team); };
   box.querySelector("[data-do=edit]").onclick = () => {
     modal.classList.remove("open");
+    setupFor(stage);
     setLeague(stage.league);
-    fillSavedDeck();
+    fillSavedDeck(teamKey(stage));
     if (!state_ui_battle_state.selected.length) state_ui_battle_state.selected = [...team];
     setLeague(stage.league, false);
-    setupFor(stage);
     go("setup");
   };
   modal.classList.add("open");
@@ -131,7 +131,7 @@ async function dive(v) {
   const change = () => { show(v); settle(road().at); }, down = v > view;
   if (calm()) change();
   else {
-    const water = Object.assign(document.createElement("div"), { className: v === 2 || view === 2 ? "road-dive molten" : "road-dive" }), [a, b] = down ? ["118%", "-118%"] : ["-118%", "118%"], move = (p, q, easing) => water.animate([{ transform: `translateY(${p})` }, { transform: `translateY(${q})` }], { duration: 520, easing, fill: "both" }).finished;
+    const water = Object.assign(document.createElement("div"), { className: `road-dive ${["", "", "molten", "sandy"][Math.max(v, view)]}`.trim() }), [a, b] = down ? ["118%", "-118%"] : ["-118%", "118%"], move = (p, q, easing) => water.animate([{ transform: `translateY(${p})` }, { transform: `translateY(${q})` }], { duration: 520, easing, fill: "both" }).finished;
     root.append(water);
     await move(a, "0%", "cubic-bezier(.3,.1,.3,1)");
     change();

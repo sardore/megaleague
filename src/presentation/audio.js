@@ -245,6 +245,14 @@ export function playGameSfx(kind) {
         endFreq: 760
       });
       break;
+    case "storm":
+      [[0, 420], [0.28, 760], [0.62, 520]].forEach(([when, frequency]) => sfxNoise(0.85, {
+        volume: 0.09,
+        frequency,
+        filterType: "bandpass",
+        delay: when
+      }));
+      break;
     case "switch":
       sfxNoise(0.18, {
         volume: 0.07,

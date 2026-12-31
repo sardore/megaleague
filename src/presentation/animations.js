@@ -5,6 +5,7 @@ import { playWellerVisual, wellerVisualHold } from './weller.js';
 import { planVisuals, splitVisuals } from "./visual-plan.js";
 import { playSkill } from "./skill-fx.js";
 import { playSignature } from "./signature-fx.js";
+import { playStorm, stormComing } from "./sandstorm.js";
 import { actionSkillHasEffect } from "../engine/entities.js";
 import { playFoxStrikeVisual } from "../features/foxious.js";
 import { playGenociderVisual } from "../features/genocider.js";
@@ -20,6 +21,7 @@ const VISUAL_HOLD_MS = {
   mutualEnergyTrade: 2300,
   eruptionFx: 2200,
   huveEarthquake: 2100,
+  weatherFx: 2600,
   mysticBurst: 1900
 };
 export function playVisualsCoreBase() {
@@ -43,12 +45,15 @@ export function playVisualsCoreBase() {
   }
   const events = state_ui_battle_state.visualEvents.splice(0);
   state_ui_battle_state.visualHoldMs = events.reduce((hold, v) => Math.max(hold, VISUAL_HOLD_MS[v.type] || 0), 0);
-  planVisuals(events).forEach(({event:v, delay, associated}) => TimerManager.setTimeout(() => {
+  const plan = planVisuals(events), gust = plan.find(({event}) => event.type === "weatherFx");
+  if (gust) stormComing(gust.delay);
+  plan.forEach(({event:v, delay, associated}) => TimerManager.setTimeout(() => {
     let arena = document.querySelector(".arena");
     if (v.type === "combatNotice") {
       showCombatNotice(v);
       return;
     }
+    if (v.type === "weatherFx") return playStorm(arena);
     if (playSignature(arena, v, associated)) return;
     if (v.type === "skillFx" || v.type === "marineSkillFx") {
       playSkill(arena, v);

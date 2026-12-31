@@ -20,7 +20,7 @@ export function objectives(log, road, size) {
   }
   for (const [key, ...row] of daily) add(log.day, key, ...row, log[key]);
   add(log.day, "draws", "새 얼굴", "카드 1장 뽑기", 1, 1, log.draws);
-  for (const [id, title, tickets] of [["1-3","첫 갈림길",2],["1-10","숲의 수호자",4],["2-10","심해 돌파",5],["3-10","화산의 정상",8]]) {
+  for (const [id, title, tickets] of [["1-3","첫 갈림길",2],["1-10","숲의 수호자",4],["2-10","심해 돌파",5],["3-10","화산의 정상",8],["4-10","사막 횡단",10]]) {
     add("life",id,title,id+" 클리어",1,tickets,Number(road.cleared(id)));
   }
   const opened = STAGES.filter(s => s.chest && road.opened(s.id)).length;

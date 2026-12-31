@@ -12,6 +12,7 @@ import { aliveUnits, bestEnergyReplacementPlan, canPayAction, canPayReq, canSwit
 import { actionFaultHit, card, cardCapability, cardHasCapability, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillsOf, state_engine_entities } from "./entities.js";
 import { triggerDeepMind } from "../features/character-rules.js";
 import { isZombieCave, zombieCaveCheckWinner, zombieCaveOwnTurnEnded } from "../features/zombie-cave.js";
+import { weatherRoundEnded, weatherTurnEnded } from "./weather.js";
 import { syncAromaCombatFlags } from "../features/elixian.js";
 import { reactiveEnergyRule, syncReactiveEnergyMaxHp } from "../features/genocider.js";
 import { processJunglesSummons, targetRef, validVortexSwaps } from "../features/summons.js";
@@ -439,6 +440,7 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
         }
       }
       if (status(u, "burn") && statusTicksThisTurn(g, u, "burn") && !usedSkill) nonAttackDamage(g, u, 30, "화상");
+      weatherTurnEnded(g, t, u, usedSkill);
       for (const st of Object.keys(u.statuses)) {
         if (u.statuses[st] > 0 && statusTicksThisTurn(g, u, st)) {
           u.statuses[st]--;
@@ -495,7 +497,8 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
     g.turnSerial++;
     g.preparedKey = null;
     g.dualActorController = null;
-    if (g.turn === 0) g.round++;
+    const roundOver = g.turn === 0;
+    if (roundOver) g.round++;
     checkWinner(g);
     if (summonOwner && u && !u.dead && unitAt(g, t, s) === u) processJunglesSummons(g, t, u);
     if (g.circuitChain?.uid === u?.uid) {
@@ -506,6 +509,7 @@ export function endTurn(g, t, s, usedSkill, actor = unitAt(g, t, s)) {
         log(g, `${u.name}: 전류가속 추가 차례 시작 (${g.circuitChain.remaining}회 더 남음).`, "turn");
       } else g.circuitChain = null;
     }
+    if (roundOver && g.turn === 0) weatherRoundEnded(g);   // 전류가속으로 차례가 이어지는 동안은 라운드가 끝난 것이 아니다
     if (u && reactiveEnergyRule(u) && hadSeal !== !!status(u, "traitSeal")) syncReactiveEnergyMaxHp(g, u, "특성봉인 종료", true);
   }
   if (!__managed) return __result;

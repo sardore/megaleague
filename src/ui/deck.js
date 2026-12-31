@@ -1,3 +1,4 @@
+import { banText } from "../app/road.js";
 import { ownsCard } from "../app/collection.js";
 import { leagueCrest } from "./league-crests.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
@@ -10,6 +11,7 @@ export const state_ui_deck = {
   bkenoForm: undefined,
   horizonForm: undefined,
   plusStarSelection: undefined,
+  stageBan: [],   // 편성 중인 모험 판에서 못 쓰는 등급. 편성 화면을 떠나면 비운다
   onlineSide: undefined,
   p2p: undefined,
   shownPvpResults: undefined,
@@ -196,7 +198,11 @@ export function initializeUiDeck() {
     },
     cardAllowed(cardRef, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition) {
       const c = typeof cardRef === "string" ? state_catalog_cards.CARDS.find(x => x.id === cardRef) : cardRef;
-      return !!c && (this.open(mode) || this.gradeAllowed(c, mode, composition));
+      return !!c && !state_ui_deck.stageBan.includes(c.grade) && (this.open(mode) || this.gradeAllowed(c, mode, composition));
+    },
+    /* 편성 중인 모험 판이 막은 등급이 들었는지. 상대 덱에는 걸리지 않는다. */
+    banned(ids, plusStarChoice = null, team = "P", ban = state_ui_deck.stageBan) {
+      return team === "P" && ban.length > 0 && ids.some(id => ban.includes(state_catalog_cards.CARDS.find(c => c.id === id)?.grade) || ban.includes(this.effectiveGrade(id, ids, plusStarChoice, team)));
     },
     identityValid(ids) {
       if (!Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
@@ -229,13 +235,13 @@ export function initializeUiDeck() {
     },
     /* 편성 중 허용 여부. 종합리그는 중복·장수만 보고 등급 구성은 보지 않는다. */
     partialValid(ids, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition, plusStarChoice = null, team = "P") {
-      if (!this.identityValid(ids) || ids.length > this.deckSize(mode)) return false;
+      if (!this.identityValid(ids) || ids.length > this.deckSize(mode) || this.banned(ids, plusStarChoice, team)) return false;
       if (this.open(mode)) return true;
       return this.fitsPattern(ids, mode, composition, plusStarChoice, team);
     },
     /* 등급 구성(플러스스타 반영)이 리그 규칙 안에 들어가는지. AI·무작위 덱 생성과 최종 검증이 쓴다. */
     fitsPattern(ids, mode = state_ui_deck.leagueSelection, composition = state_ui_deck.comprehensiveComposition, plusStarChoice = null, team = "P") {
-      if (!this.identityValid(ids) || ids.length > this.deckSize(mode)) return false;
+      if (!this.identityValid(ids) || ids.length > this.deckSize(mode) || this.banned(ids, plusStarChoice, team)) return false;
       mode = this.normalizeLeague(mode);
       if (this.free(mode)) return true;
       const req = this.requirements(mode, composition),
@@ -570,7 +576,10 @@ export function syncLeagueSelectionSurface() {
   }
   const deckTitle = state_ui_battle_state.$("#deckTitle"), deckHelp = state_ui_battle_state.$("#deckHelp");
   if (deckTitle) deckTitle.childNodes[0].textContent = `${def.label} 덱 편성 `;
-  if (deckHelp) deckHelp.textContent = `${state_ui_deck.LeagueFormatOwner.rulesText(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition)}`;
+  if (deckHelp) {
+    deckHelp.classList.toggle("stage-rule", state_ui_deck.stageBan.length > 0);
+    deckHelp.textContent = banText({ ban: state_ui_deck.stageBan }) || state_ui_deck.LeagueFormatOwner.rulesText(state_ui_deck.leagueSelection, state_ui_deck.comprehensiveComposition);
+  }
 }
 export function setComprehensiveComposition(value, reset = true) {
   state_ui_deck.comprehensiveComposition = state_ui_deck.LeagueFormatOwner.normalizeComposition(value);

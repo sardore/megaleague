@@ -3,6 +3,7 @@
 #road,#roadBanner{--stone-top:#b9c4bb;--stone-rim:#d3dcd2;--stone-inlay:#94a39c;--stone-inner:#a3b1a9;--stone-l:#71857f;--stone-r:#546a67;--stone-ink:#5f746f;--stone-under-l:#16302f;--stone-under-r:#0d2223;--turf:#89b57b;--turf-l:#7c7a66;--turf-r:#575b50;--pebble:#a3b5a4;--pebble-top:#c3d0bc;--pebble-l:#5d746c;--pebble-r:#3d534f}
 :is(#road,#roadBanner)[data-land=sea]{--night:#071f3a;--stone-top:#b3c7d2;--stone-rim:#d3e3ea;--stone-inlay:#8ba5b5;--stone-inner:#9cb5c4;--stone-l:#638197;--stone-r:#47647d;--stone-ink:#54718a;--stone-under-l:#123250;--stone-under-r:#0a2140;--turf:#f0d7a4;--turf-l:#8d8a84;--turf-r:#5f6675;--pebble:#a8bfca;--pebble-top:#d2e3e8;--pebble-l:#587a92;--pebble-r:#395772}
 :is(#road,#roadBanner)[data-land=volcano]{--night:#1f1424;--stone-top:#c3bab6;--stone-rim:#ded5d0;--stone-inlay:#a09591;--stone-inner:#b0a5a1;--stone-l:#7f7171;--stone-r:#615557;--stone-ink:#6d6060;--stone-under-l:#38262f;--stone-under-r:#251821;--turf:#957a75;--turf-l:#6d5256;--turf-r:#513c45;--pebble:#b0a19c;--pebble-top:#cbbdb7;--pebble-l:#6e5c5f;--pebble-r:#4d3d45}
+:is(#road,#roadBanner)[data-land=desert]{--night:#2c1a20;--stone-top:#d3c4b4;--stone-rim:#ebdfd0;--stone-inlay:#b19c8a;--stone-inner:#c1ad9b;--stone-l:#8d7467;--stone-r:#6b554e;--stone-ink:#765f55;--stone-under-l:#52332f;--stone-under-r:#372126;--turf:#dfb277;--turf-l:#b67f52;--turf-r:#8f5f45;--pebble:#c8ae93;--pebble-top:#e3cdb2;--pebble-l:#8b6a58;--pebble-r:#634841}
 #road.active{display:block;position:fixed;inset:0;z-index:5;overflow:hidden auto;overscroll-behavior:contain;background:var(--night);scrollbar-width:none}
 #road::-webkit-scrollbar{display:none}
 body[data-screen=road] .tabs{display:none}
@@ -57,8 +58,12 @@ html body .road-chest:disabled{opacity:1}
 .road-gate:not(.open) img{filter:saturate(.5) brightness(.72)}
 #road .forest i.top{top:0;bottom:auto;background-position:50% 0}
 #road[data-land=sea] .forest::after{background:radial-gradient(96% 88% at 50% 26%,#0000 34%,#04142bb3)}
-#road[data-land=volcano] .road-soon{top:10%}
+#road[data-land=desert] .road-soon{top:10%;background:#2c1a20c4;color:#f6dfc0}
 #road[data-land=volcano] .forest::after{background:radial-gradient(74% 62% at 50% 44%,#0000,#150c14a6)}
+#road[data-land=desert] .forest::after{background:radial-gradient(92% 78% at 50% 46%,#0000 22%,#2a1218b0)}
+/* 바람에 날리는 모래알 */
+:is(#road,#roadBanner)[data-land=desert] b[style*="--k"]{width:16px;height:2px;border-radius:2px;background:linear-gradient(90deg,#ffe3b400,#ffe3b4d9);box-shadow:none;animation:grit calc(var(--t)*.55) linear var(--d) infinite}
+@keyframes grit{0%{opacity:0;translate:-60px -10px}20%{opacity:.8}80%{opacity:.7}100%{opacity:0;translate:120px 22px}}
 /* 불티 */
 :is(#road,#roadBanner)[data-land=volcano] b[style*="--k"]{width:4px;height:4px;background:#ffc98a;box-shadow:0 0 7px 2px #e27a4870}
 /* 물방울과 물고기 떼 */
@@ -78,7 +83,10 @@ html body .road-chest:disabled{opacity:1}
 /* 판을 누르면 뜨는 창 */
 .stage-sheet{display:grid;gap:14px;width:100%}
 html body .stage-sheet h2{margin:0;font-size:26px;font-weight:900;letter-spacing:-.04em}
-html body .stage-sheet .stage-rule{justify-self:start;margin:-4px 0 0;padding:7px 13px;border-radius:99px;background:#fff0cf;color:#935c12 !important;font-size:14px;font-weight:800}
+html body .stage-rule{justify-self:start;width:fit-content;margin:-4px 0 0;padding:7px 13px;border-radius:17px;line-height:1.35;word-break:keep-all;text-wrap:balance;background:#fff0cf;color:#935c12 !important;font-size:14px;font-weight:800}
+html body .stage-sheet .stage-rule + .stage-rule{margin-top:-8px}
+.stage-rule span{display:inline-block;white-space:pre-wrap}
+html body #deckHelp.stage-rule{margin:4px 0 0;padding:5px 11px;font-size:13px}
 html body .stage-side h3{margin:0 0 7px;font-size:13px;color:var(--ink2) !important}
 .stage-side > div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .stage-go{display:grid;grid-template-columns:1fr 1.7fr;gap:8px;margin-top:4px}
@@ -95,6 +103,9 @@ html body #setup:not([data-stage=""])[data-stage] .settings{background:none !imp
 #road .road-soon[hidden]{display:none}
 .road-dive.molten{background:linear-gradient(#a24a35,#4d2c41)}
 .road-dive.molten::before,.road-dive.molten::after{display:none}
+.road-dive.sandy{background:linear-gradient(#d9a673,#8a5743)}
+.road-dive.sandy::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath fill='%23f3d3a0' d='M0 46V26Q50 24 90 8Q112 26 150 24T240 26V46z'/%3E%3Cpath fill='%23d9a673' d='M0 46V34Q56 34 92 18Q114 36 152 33T240 34V46z'/%3E%3C/svg%3E")}
+.road-dive.sandy::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 46'%3E%3Cpath fill='%23a56e4c' d='M0 0V24Q40 40 88 28T170 34T240 24V0z'/%3E%3Cpath fill='%238a5743' d='M0 0V14Q40 30 88 17T170 23T240 14V0z'/%3E%3C/svg%3E")}
 body[data-screen=road] .wallet .shard{display:none}
 body[data-screen=road] .wallet{top:calc(14px + env(safe-area-inset-top))}
 @media(max-width:365px){
