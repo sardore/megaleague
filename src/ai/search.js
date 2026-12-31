@@ -360,14 +360,6 @@ export function chooseAIBase(g, t, s, quick = false) {
   best.a.reason = aiReason(g, t, s, best.a);
   return best.a;
 }
-export function applyLifeRainAiSplit(g, t, action) {
-  if (!actionSkillHasEffect(action, "lifeRain")) return action;
-  const allies = g.teams[t].field.filter(x => x && !x.dead);
-  const values = allies.map(x => Math.max(1, (x.maxHp - x.hp) * 2 + x.lastAttackDamage + (x.hp < 80 ? 80 : 0)));
-  const sum = values.reduce((n, x) => n + x, 0);
-  action.split = allies.length < 2 ? 30 : Math.round(30 * values[0] / sum);
-  return action;
-}
 export function imminentBloom(g, t) {
   return g.teams[other(t)].field.find(x => x && !x.dead && !!firstSkillByEffect(x, "bloomingLife") && !x.scheduledAction && !status(x, "freeze") && !status(x, "skillSeal") && canPay(x, "W*")) || null;
 }
@@ -517,7 +509,6 @@ export function chooseAICore(g, t, s, quick = false) {
     const paid = legalActions(g, t, s).filter(x => actionPaysEnergy(u, x)).sort((x, y) => actionHeuristic(g, t, s, y) - actionHeuristic(g, t, s, x));
     if (paid.length && actionHeuristic(g, t, s, paid[0]) > actionHeuristic(g, t, s, a)) a = paid[0];
   }
-  applyLifeRainAiSplit(g, t, a);
   const bloom = pendingBloom(g, t);
   if (bloom) {
     const acts = legalActions(g, t, s),

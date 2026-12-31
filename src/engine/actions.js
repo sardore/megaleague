@@ -275,7 +275,6 @@ export function listStandardActions(g, t, s) {
             slot: s,
             uid: u.uid
           },
-          split: 15,
           label: sk.name
         });
         continue;

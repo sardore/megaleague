@@ -522,9 +522,7 @@ export function lightCandelabra(g, actor, target, paid, ctx, skill) {
   return 0;
 }
 export function lifeRainHealPool(g, actor, t) {
-  // 최신 임시 조정: 분배 가능한 라이프레인 회복 자원은
-  // 기술 처리 직전 이루마 현재 HP의 1/3만 사용한다.
-  return Math.max(0, Math.round((actor?.hp || 0) / 3));
+  return Math.max(0, Math.round((actor?.hp || 0) * 2 / 5));
 }
 export function distributeLifeRainPool(g, allies, pool, leftAmount = null, source = null, meta = {}) {
   allies = allies.filter(u => u && !u.dead);
@@ -566,8 +564,9 @@ export function distributeLifeRainPool(g, allies, pool, leftAmount = null, sourc
   };
 }
 export function lifeRain(g, actor, t, split = null, sim = false) {
-  let enemy = other(t),
-    sk = firstSkillByEffect(actor, "lifeRain");
+  const enemy = other(t),
+    sk = firstSkillByEffect(actor, "lifeRain"),
+    pool = lifeRainHealPool(g, actor, t);
   for (const u of [...g.teams[enemy].field]) if (u && !u.dead) {
     dealDamage(g, actor, u, {
       amount: 0
@@ -575,8 +574,7 @@ export function lifeRain(g, actor, t, split = null, sim = false) {
     setDefense(g, u, -10);
     applyStatus(g, u, "slow", 2, actor);
   }
-  const allies = g.teams[t].field.filter(u => u && !u.dead),
-    pool = lifeRainHealPool(g, actor, t);
+  const allies = g.teams[t].field.filter(u => u && !u.dead);
   const result = distributeLifeRainPool(g, allies, pool, split, actor, {
     reason: "life-rain",
     effectId: sk?.id || "liferain",

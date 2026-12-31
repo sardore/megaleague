@@ -295,17 +295,16 @@ export function initializeCatalogCards() {
         }
       }
     }
-  }), state_catalog_cards.C("iruma", "이루마", 150, "피해 이전 지원", "피해경감: 맞을 때마다 피해 -40. 즉시 치료: 아군이 걸린 상태이상을 제거하고 1개당 HP 20 회복. 회복 확산: 아군을 회복시키면 그 대상이 직전 잃은 HP의 1/3만큼 아군 전체 회복.", [state_catalog_cards.S("shift", "시프트", "**", "아군이 잃은 HP를 최대 150까지 되돌리고, 그만큼 자신이 피해를 받는다.", "allyOtherAny", [{
+  }), state_catalog_cards.C("iruma", "이루마", 150, "피해 이전 지원", "피해경감: 맞을 때마다 피해 -40. 즉시 치료: 아군이 걸린 상태이상을 제거하고 1개당 HP 20 회복.", [state_catalog_cards.S("shift", "시프트", "**", "아군이 잃은 HP를 최대 150까지 되돌리고, 그만큼 자신이 피해를 받는다.", "allyOtherAny", [{
     type: "shift",
     amount: 150
-  }], ["support"]), state_catalog_cards.S("liferain", "라이프레인", "W*", "적 전체 0D·방어 -10·감속2. 쓰기 전 내 HP의 1/3을 아군에게 원하는 비율로 나눠 회복.", "field", [{
+  }], ["support"]), state_catalog_cards.S("liferain", "라이프레인", "W*", "적 전체 0D·방어 -10·감속2. 쓰기 전 내 HP의 2/5를 아군에게 원하는 비율로 나눠 회복.", "field", [{
     type: "lifeRain"
   }], ["damage", "heal", "status"])], {
     grade: "4☆",
     formGroup: "iruma",
     damageReduction: 40,
-    irumaCleanse: true,
-    healingSplashMissingRatio: 1 / 3
+    irumaCleanse: true
   }), state_catalog_cards.C("iceknight", "빙마기수", 230, "복합 제어 딜러", "이중 행동: 빙마와 기수가 에너지를 따로 모으고 매 차례 한 번씩 행동한다. 파쇄창은 기수, 나머지 기술과 교체는 빙마가 쓴다. 냉동 흡수: 냉동에 걸리는 대신 HP 20을 얻는다. 최대 HP를 넘을 수 있다.", [state_catalog_cards.S("iceRoar", "빙천포효", "WB", "다른 필드 전원에게 냉동2. 자신은 냉동 흡수 발동.", "field", [{
     type: "iceRoar"
   }], ["status"]), state_catalog_cards.S("rampage", "날뛰기", "*", "(낸 에너지+빙마·기수가 더 버린 에너지)×10D.", "enemy", [{

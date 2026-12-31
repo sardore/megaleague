@@ -37,7 +37,7 @@ const T=[
  ['holylight','sunflower','holyLight','R W W B',{pass:1},[G(0),G(1),GO],s=>s.dealt===100],
  ['whirlpool','aquamarine','whirlpool','B B W R',{pass:1},[G(0),G(1),GO],s=>s.dealt>0&&s.hp-s.hp0===60],
  ['rampage','iceknight','rampage','',{dual:1,pass:1},[G(0),G(2),GO],s=>s.dealt===30],
- ['liferain','iruma','liferain','W W B',{pass:1},[p=>p.locator('.pick-split input').fill('5'),GO],s=>s.log.includes('이루마 HP 5 회복')&&s.log.includes('철갑거북 HP 22 회복')],
+ ['liferain','iruma','liferain','W W B',{pass:1},[p=>p.locator('.pick-split input').fill('5'),GO],s=>s.hp-s.hp0===5&&s.allyHp===27],
  ['candle','angel','lightCandelabra','W W W R',{pass:1,all:1},[ROW(1),GO],s=>s.seals.includes('groundZero')],
  ['holyflame','flameflower','holyFlame','R W B',{pass:1},[ROW(1)],s=>s.dealt>0],
  ['hurricane','flappis','hurricaneDive','W W W W',{pass:1},[G(0),G(1),GO],s=>s.scheduled],

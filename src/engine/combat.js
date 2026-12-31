@@ -1057,7 +1057,7 @@ export function healingPlan(g, u, n, maxHp = u.maxHp) {
   const missingBefore = Math.max(0, maxHp - old);
   const inverted = healingBecomesDamage(u) && !status(u, "healSeal");
   const got = inverted ? 0 : Math.min(adjusted, missingBefore);
-  return { base, adjusted, missingBefore, got, inverted };
+  return { base, adjusted, got, inverted };
 }
 export function heal(g, u, n, source = null, meta = {}) {
   actionFaultHit("healing-before");
@@ -1068,7 +1068,7 @@ export function heal(g, u, n, source = null, meta = {}) {
     return 0;
   }
   const old = u.hp;
-  const { base, adjusted, missingBefore, got, inverted } = healingPlan(g, u, n);
+  const { base, adjusted, got, inverted } = healingPlan(g, u, n);
   if (inverted) {
     nonAttackDamage(g, u, adjusted, '언데드 · 회복 반전');
     actionFaultHit('healing-after');
@@ -1090,30 +1090,6 @@ export function heal(g, u, n, source = null, meta = {}) {
     transactionId: meta?.transactionId || null,
     sim: !!meta?.sim
   });
-  const sourceUnit = typeof source === "string" ? state_engine_entities.GenericBattleStatisticsOwner.resolveSource(g, source) : source;
-  const splashRatio = !meta?.suppressHealingSplash && sourceUnit && traitsActive(sourceUnit) ? Number(card(sourceUnit).healingSplashMissingRatio || 0) : 0;
-  if (got > 0 && splashRatio > 0) {
-    const team = teamOf(g, sourceUnit),
-      splash = Math.max(0, Math.floor(missingBefore * splashRatio));
-    if (team && splash > 0) {
-      const allies = g.teams[team].field.filter(ally => ally && !ally.dead);
-      log(g, `${sourceUnit.name} 특성 · 회복 확산: ${u.name}의 회복 직전 잃은 HP ${missingBefore} → 필드 아군 전체 ${splash} 회복.`, "heal");
-      for (const ally of allies) heal(g, ally, splash, sourceUnit, {
-        ...meta,
-        suppressHealingSplash: true,
-        reason: "iruma-healing-splash",
-        effectId: meta?.effectId || "iruma-healing-splash"
-      });
-      queueVisual(g, {
-        type: "marineSkillFx",
-        uid: sourceUnit.uid,
-        targetUids: allies.map(ally => ally.uid),
-        theme: "irumaHealingSplash",
-        phase: "impact",
-        skillName: "회복 확산"
-      });
-    }
-  }
   actionFaultHit("healing-after");
   return got;
 }
