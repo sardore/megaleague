@@ -189,7 +189,7 @@ try {
       });
       return {slots, rows};
     });
-    assert.deepEqual(result, {slots: [], rows: [['turtle',10,15,5,false],['dragonfish',-20,-15,5,false],['snakeArmor',10,15,5,false]]});
+    assert.deepEqual(result, {slots: [], rows: [['turtle',10,15,5,false],['dragonfish',-20,-15,5,false],['snakeArmor',10,15,5,false],['anchorCrab',10,15,5,false]]});
   });
   await check('크리티컬 확률도 특성이다: 별장어의 33%는 특성이 멈추면 0이 된다', async page => {
     const result = await page.evaluate(() => {

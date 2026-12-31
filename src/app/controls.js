@@ -74,9 +74,13 @@ export function eternaLocksTeam(g, t) {
 export function downPressureSource(g, t) {
   return activeAbigate(g, other(t));
 }
+export function isSoloPlayerTurnChoice(g, t) {
+  return !!g && g === state_ui_battle_state.game && t === "P" &&
+    (g.mode === "human" || g.mode === "bossSolo" && g.bossRaid?.kind === "zombie");
+}
 export function isLocallyControlledTeam(g, t) {
   if (typeof state_ui_battle_state.game === "undefined" || g !== state_ui_battle_state.game) return false;
-  if (g.mode === "human") return t === "P";
+  if (isSoloPlayerTurnChoice(g, t)) return true;
   if (g.mode === "online") return t === state_ui_deck.onlineSide;
   return false;
 }

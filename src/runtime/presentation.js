@@ -202,7 +202,7 @@ export function initializeRuntimePresentation() {
       popup
     });
   })();
-  state_ui_action_panel.ActionRenderEngine.registerDecorator("core-r48", 1000, () => {
+  state_ui_action_panel.ActionRenderEngine.registerDecorator("core-r48", 1000, ({ viewModel }) => {
     state_runtime_input.InputLockManager.reconcileLegacyClock("render-actions");
     const g = state_runtime_config.currentGame(),
       box = document.getElementById("actionButtons");
@@ -216,7 +216,9 @@ export function initializeRuntimePresentation() {
       box.append(cancel);
     }
     const terminal = !!(g?.winner || g?.ended);
-    const locked = !terminal && !state_runtime_input.InputLockManager.canHumanInput(g);
+    // 소환수 차례에는 이미 다음 일반 슬롯으로 넘어갔으므로 소환수의 입력 판정을 쓴다.
+    const canAct = viewModel.surfaceKind === "manual-summon" ? viewModel.projection.canAct : state_runtime_input.InputLockManager.canHumanInput(g);
+    const locked = !terminal && !canAct;
     for (const button of document.querySelectorAll("#actionButtons button")) {
       if (button.dataset.actionPanelMeta === "terminal") {
         button.disabled = false;

@@ -179,6 +179,75 @@ try{
   });
   assert.equal(r.cave,true);assert.equal(r.kind,'zombie');assert.equal(r.turns,11);assert.deepEqual(r.slot,{remaining:2,rounds:2});
  });
+ await check('solo cave keeps normal player trait choices and dragon memory, simulations stay automatic',async page=>{
+  const result=await page.evaluate(()=>{
+    const run=(active)=>{
+      const g=zombieFixture('choices',['yggdrasil','flappis','silvrae','mole']);
+      if(active)probe.battle.game=g;
+      const [tree,bird]=g.teams.P.field;
+      tree.energy=[{a:1,c:'W'}];
+      probe.energy.triggerEnergyGainResult(g,tree);
+      probe.energy.requestTraitEnergy(g,bird,'R',1,'test');
+      return g.pendingTraitChoices.map(q=>q.kind||q.col);
+    };
+    const choices=run(true),simulation=run(false),g=probe.battle.game;
+    const solo=probe.dmLocalTurn(g,'P');
+    g.bossRaid.online=true;g.mode='bossOnline';g.teams.P.field[0].bossOwner='guest';
+    probe.deck.p2p.role='host';const host=probe.dmLocalTurn(g,'P');
+    probe.deck.p2p.role='guest';const guest=probe.dmLocalTurn(g,'P');
+    return {choices,simulation,solo,host,guest};
+  });
+  assert.deepEqual(result,{choices:['yggLight','R'],simulation:[],solo:true,host:false,guest:true});
+ });
+ await check('all three Jungles skills summon and queue one action in both ordinary and cave battles',async page=>{
+  const result=await page.evaluate(()=>{
+    const deck=['jungles','boar','mole','mantis'],rows=[];
+    for(const cave of [false,true])for(const [skill,cost] of [['summonToucan','WW'],['summonAnaconda','WWW'],['summonJaguar','RWWW']]){
+      const g=cave?zombieFixture(skill,deck):Megaleague.newGame(deck,deck,{mode:'human',seed:skill});
+      probe.battle.game=g;
+      const owner=g.teams.P.field[0];
+      owner.energy=[...cost].map((c,i)=>({c,a:1,energyId:'e'+i}));
+      const action=Megaleague.legalActions(g,'P',0).find(a=>a.skill===skill);
+      const ok=!!action&&Megaleague.execute(g,'P',0,action),[pet]=g.teams.P.summons;
+      rows.push([ok,pet?.card===skill,pet?.ownerUid===owner.uid,g.pendingSummonTurns.length,g.pendingSummonTurns[0]?.summonUid===pet?.uid]);
+    }
+    return rows;
+  });
+  assert.deepEqual(result,Array.from({length:6},()=>[true,true,true,1,true]));
+ });
+ await check('automatic enemy skills never authorize automatic player or PvP gathers',async page=>{
+  const result=await page.evaluate(()=>{
+    const deck=['mole','boar','hermit','mantis'];
+    probe.deck.p2p.role='host';
+    return [zombieFixture(),Megaleague.newGame(deck,deck,{mode:'online'})].map(g=>{
+      if(g.bossRaid){g.bossRaid.online=true;g.mode='bossOnline';}
+      probe.battle.game=g;
+      const [team,slot]=g.order[g.turn],serial=g.turnSerial;
+      const ok=probe.commands.OnlineActionAdmissionOwner.execute(g,team,slot,{type:'gather'},{admissionSource:'host-automatic'});
+      return [ok,g.turnSerial===serial];
+    });
+  });
+  assert.deepEqual(result,[[false,true],[false,true]]);
+ });
+ await check('an enemy summon acts before the next party member, without consuming their turn',async page=>{
+  const result=await page.evaluate(async()=>{
+    const g=zombieFixture('summoned');probe.battle.game=g;g.matchId='summoned';
+    document.querySelector('.screen.active')?.classList.remove('active');document.querySelector('#game').classList.add('active');
+    const owner=g.teams.A.field[0];owner.card='jungles';
+    const bird=probe.summons.summonUnit(g,'A',owner,'summonToucan');
+    probe.summons.processJunglesSummons(g,'A',owner);
+    const serial=g.turnSerial;
+    probe.battle.busy=false;probe.scheduleRaidTurn();
+    for(let i=0;i<30&&g.pendingSummonTurns.length;i++)await new Promise(r=>setTimeout(r,100));
+    const firstGain=bird.energy.length;
+    bird.energy=Array.from({length:4},()=>({c:'R',a:1}));
+    probe.summons.processJunglesSummons(g,'A',owner);
+    probe.scheduleRaidTurn();
+    for(let i=0;i<30&&g.pendingSummonTurns.length;i++)await new Promise(r=>setTimeout(r,100));
+    return {queued:g.pendingSummonTurns.length,energy:firstGain,full:bird.energy.length,same:g.turnSerial===serial,busy:probe.battle.busy};
+  });
+  assert.deepEqual(result,{queued:0,energy:1,full:4,same:true,busy:false});
+ });
  await check('a player-side reserved action (Sweetna sequence) runs automatically in the cave instead of freezing the turn',async page=>{
   const r=await page.evaluate(async()=>{
     const g=zombieFixture('sw',['sweetna','mole','boar','mantis']);probe.battle.game=g;g.matchId='sw';

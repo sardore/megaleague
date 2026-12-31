@@ -163,13 +163,19 @@ export function initializeOnlineCommands() {
       const live = !opt?.sim && g && (g === state_ui_battle_state.game || opt?.r48Live === true);
       if (!live) return state_runtime_execute.CanonicalActionTransactionOwner.execute(g, t, s, action, opt);
       const online = g === state_ui_battle_state.game && (g?.mode === "online" || g?.bossRaid?.online);
+      if (online && g.bossRaid?.online && (g.pendingTraitChoices?.length || normalizePendingSummonTurns(g))) return false;
       if (online && state_ui_deck.p2p?.role === "guest") return guestOwns(g, t, s) ? requestAction(g, t, s, action) : false;
       if (online && state_ui_deck.p2p?.role !== "host") return false;
       if (online) {
         const current = g.order?.[g.turn] || [],
           source = String(opt?.admissionSource || "local-input");
         if (current[0] !== t || Number(current[1]) !== Number(s)) return false;
-        if (source === "host-automatic" && !['scheduled', 'sequence', 'speedDelay', 'noLegalPass', 'bossPassEmpty'].includes(action?.type)) return false;
+        if (source === "host-automatic") {
+          // 협동전의 적은 호스트가 조종하는 AI다. PVP와 아군의 자동 행동은 기존 강제 행동만 허용한다.
+          const raidAI = g.bossRaid?.online && t === "A";
+          const forced = ["scheduled", "sequence", "speedDelay", "noLegalPass", "bossPassEmpty"].includes(action?.type);
+          if (!forced && !(raidAI && ["gather", "skill", "dualPass", "deploy"].includes(action?.type))) return false;
+        }
         if (source === "local-input") {
           if (g?.bossRaid?.online) {
             const unit = unitAt(g, t, s);
@@ -187,12 +193,15 @@ export function initializeOnlineCommands() {
         transactionId: q.transactionId,
         sourceInstanceId: u.uid
       };
-      if (g.mode === "online" && state_ui_deck.p2p?.role === "guest") {
-        if (q.team !== state_ui_deck.onlineSide || hasPending()) return false;
+      const coop = !!g.bossRaid?.online;
+      if (g.mode === "spectator" || g.bossRaid && (q.team !== "P" || g.pendingTraitChoices?.length)) return false;
+      if (coop && owner.bossOwner !== state_ui_deck.p2p?.role) return false;
+      if ((coop || g.mode === "online") && state_ui_deck.p2p?.role === "guest") {
+        if ((!coop && q.team !== state_ui_deck.onlineSide) || hasPending()) return false;
         return queue({
           type: "actionRequest",
           protocol: state_online_commands.ONLINE_TURN_SYNC_VERSION,
-          mode: "PVP",
+          mode: coop ? "BOSS_COOP" : "PVP",
           commandKind: "summon",
           matchId: onlineCurrentMatchId(),
           actionId: q.actionId,
@@ -205,7 +214,7 @@ export function initializeOnlineCommands() {
           action: canonicalAction
         });
       }
-      if (g.mode === "online" && state_ui_deck.p2p?.role !== "host") return false;
+      if ((coop || g.mode === "online") && state_ui_deck.p2p?.role !== "host") return false;
       if (g.mode === "online" && q.team !== state_ui_deck.onlineSide) return false;
       const ownerSlot = Math.max(0, Number(g.teams?.[q.team]?.field?.findIndex(unit => unit?.uid === owner.uid) ?? 0));
       const accepted = systems.CanonicalActionTransactionOwner.execute(g, q.team, ownerSlot, canonicalAction, {
@@ -260,13 +269,14 @@ export function initializeOnlineCommands() {
       const current = state_ui_battle_state.game.order?.[state_ui_battle_state.game.turn] || [];
       let valid = Number(msg.expectedTurnSerial) === Number(state_ui_battle_state.game.turnSerial) && Number(msg.expectedTurn) === Number(state_ui_battle_state.game.turn);
       let summon = null;
-      if (bossMode) {
+      if (msg.commandKind === "summon") {
+        summon = normalizePendingSummonTurns(state_ui_battle_state.game);
+        const owned = bossMode ? summon?.q.team === "P" && summon.owner.bossOwner === "guest" && !state_ui_battle_state.game.pendingTraitChoices?.length : summon?.q.team === "A";
+        valid = valid && owned && msg.team === summon.q.team && summon.u.uid === msg.summonUid && summon.owner.uid === msg.ownerUid && actionId === summon.q.actionId && msg.transactionId === summon.q.transactionId;
+      } else if (bossMode) {
         const currentUnit = unitAt(state_ui_battle_state.game, current[0], current[1]);
         const guestOwnsSlot = currentUnit?.bossOwner === "guest" || !currentUnit && state_ui_battle_state.game.bossRaid?.slotOwners?.[current[1]] === "guest";
         valid = valid && current[0] === "P" && msg.team === "P" && Number(current[1]) === Number(msg.slot) && guestOwnsSlot;
-      } else if (msg.commandKind === "summon") {
-        summon = normalizePendingSummonTurns(state_ui_battle_state.game);
-        valid = valid && msg.team === "A" && !!summon && summon.q.team === "A" && summon.u.uid === msg.summonUid && summon.owner.uid === msg.ownerUid && actionId === summon.q.actionId && msg.transactionId === summon.q.transactionId;
       } else valid = valid && msg.team === "A" && current[0] === "A" && Number(current[1]) === Number(msg.slot);
       if (!valid) {
         cacheResult(actionId, false, "stale-turn");

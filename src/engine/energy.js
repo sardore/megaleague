@@ -3,7 +3,7 @@ export const state_engine_energy = {
   dualActorController: undefined
 };
 import { state_runtime_entities } from "../runtime/entities.js";
-import { downPressureSource, eternaLocksTeam } from "../app/controls.js";
+import { downPressureSource, eternaLocksTeam, isSoloPlayerTurnChoice } from "../app/controls.js";
 import { other } from "./actions.js";
 import { heal, hpBarrierStanceActive, nonAttackDamage, teamOf, traitsActive } from "./combat.js";
 import { state_engine_effects } from "./effects.js";
@@ -13,7 +13,6 @@ import { reactiveEnergyRule, reconcileReactiveEnergy, state_features_genocider }
 import { addNegEnergy, canOweEnergy, settleNegEnergy } from "./neg-energy.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
-import { state_ui_battle_state } from "../ui/battle-state.js";
 export function energyStore(u, actor = null) {
   let __result;
   __energyStoreCore: {
@@ -535,7 +534,7 @@ export function triggerEnergyGainResult(g, u, actor = null) {
   let t = teamOf(g, u),
     allies = g.teams[t].field.filter(x => x && !x.dead && x.hp < x.maxHp).sort((a, b) => b.maxHp - b.hp - (a.maxHp - a.hp)),
     enemies = g.teams[other(t)].field.filter(x => x && !x.dead).sort((a, b) => a.hp - b.hp),
-    human = typeof state_ui_battle_state.game !== "undefined" && g === state_ui_battle_state.game && t === "P" && g.mode === "human";
+    human = isSoloPlayerTurnChoice(g, t);
   log(g, `${u.name} 특성 · 치유의 빛: 에너지 ${n}개 도달.`);
   if (human) {
     let targets = allies.length ? allies : enemies;
@@ -571,7 +570,7 @@ export function gainTraitEnergyNow(g, u, col, amount, reason) {
 export function requestTraitEnergy(g, u, col, amount, reason) {
   if (!u || u.dead || !cardHasCapability(u, "selectiveEnergyTrait") || !traitsActive(u)) return;
   let t = teamOf(g, u),
-    human = typeof state_ui_battle_state.game !== "undefined" && g === state_ui_battle_state.game && t === "P" && g.mode === "human";
+    human = isSoloPlayerTurnChoice(g, t);
   if (human) g.pendingTraitChoices.push({
     uid: u.uid,
     col,

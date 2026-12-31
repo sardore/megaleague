@@ -497,7 +497,11 @@ export const DeathPresentationOwner = (() => {
       if (!firstDead.has(u.uid)) {
         firstDead.set(u.uid, seenAlive.has(u.uid) ? now : -Infinity);
         /* 연출이 끝나면 한 번 더 그려서 빈 칸(입장 카운트다운·문)이 제때 나타나게 한다. */
-        if (seenAlive.has(u.uid)) setTimeout(() => { if (state_ui_battle_state.game === g) render(); }, DEATH_FADE_MS + 40);
+        if (seenAlive.has(u.uid)) setTimeout(() => {
+          // 스냅샷을 받은 게스트는 같은 전투 중에도 게임 객체가 교체된다.
+          const live = state_ui_battle_state.game;
+          if (live && (live === g || (live.battleId || live.matchId) === key) && firstDead.get(u.uid) === now) render();
+        }, DEATH_FADE_MS + 40);
       }
       const t = firstDead.get(u.uid);
       return t === -Infinity || now - t >= DEATH_FADE_MS ? null : now - t;

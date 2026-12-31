@@ -16,7 +16,7 @@ import { timeAccelerationIsActive, timeMarkTimeline, timeOpenGatherOverflow, tim
 import { state_online_commands } from "../online/commands.js";
 import { broadcastOnlineState, cloneOnlineVisualEvents } from "../online/connection.js";
 import { sendAuthoritativeOnlineState } from "../online/snapshots.js";
-import { applyManualSummonAction, chooseSummonAIAction, normalizePendingSummonTurns, summonTeamLocallyControlled } from "../online/emotes.js";
+import { executeSummonAIAction, normalizePendingSummonTurns, summonTeamLocallyControlled } from "../online/emotes.js";
 import { randomId, stableOnlinePlayerId } from "../online/transport.js";
 import { log } from "../presentation/audio.js";
 import { systems } from "../runtime/systems.js";
@@ -418,10 +418,7 @@ export function scheduleAI() {
         render();
         return;
       }
-      const action = chooseSummonAIAction(state_ui_battle_state.game, live.q.team, live.u);
-      if (!applyManualSummonAction(state_ui_battle_state.game, live.q.team, live.u.uid, action)) applyManualSummonAction(state_ui_battle_state.game, live.q.team, live.u.uid, {
-        type: "summonGather"
-      });
+      executeSummonAIAction(state_ui_battle_state.game, live);
       state_ui_battle_state.busy = false;
       afterAction();
     });

@@ -1,3 +1,4 @@
+import { isSoloPlayerTurnChoice } from "../app/controls.js";
 import { applyClockEffect } from "../features/timeora.js";
 import { applyReactiveEnergyEffect } from "../features/genocider.js";
 import { applyResonanceEffect, syncAromaCombatFlags, elixianHpProtection, totalHpProtection } from "../features/elixian.js";
@@ -20,7 +21,7 @@ import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, first
 import { checkWinner, switchBySkill } from "./execution.js";
 import { dmAppendMemoryCost, dmIsDragonCard, dmMemoryBaseCosts } from "../features/dragon-memory.js";
 import { log, queueCombatNotice } from "../presentation/audio.js";
-import { combatInt, energyAmountText, state_ui_battle_state } from "../ui/battle-state.js";
+import { combatInt, energyAmountText } from "../ui/battle-state.js";
 export class EnergyGainContext {
   constructor({
     game: g,
@@ -685,7 +686,7 @@ export function executeBloom(g, t, u, sim = false) {
     injured = allies.filter(x => x.hp < x.maxHp),
     missing = injured.reduce((n, x) => n + x.maxHp - x.hp, 0);
   log(g, `피어나는생명 실질 피해 ${total}, 10단위 회복 자원 ${pool}.`, "heal");
-  if (pool >= missing || injured.length < 2 || sim || typeof state_ui_battle_state.game === "undefined" || g !== state_ui_battle_state.game || t !== "P" || g.mode !== "human") applyBloomAllocation(g, injured, pool, null, u, {
+  if (pool >= missing || injured.length < 2 || sim || !isSoloPlayerTurnChoice(g, t)) applyBloomAllocation(g, injured, pool, null, u, {
     reason: "blooming-life",
     effectId: sk?.id || "bloomingLife",
     sim
@@ -1061,6 +1062,9 @@ export function effectApply(g, actor, target, e, skill, ctx) {
       return applyDeepSeaEffect(g, actor, target, e, skill, ctx);
     case "abyssVortex":
     case "junglesVineWhip":
+    case "summonToucan":
+    case "summonAnaconda":
+    case "summonJaguar":
     case "circuitRoundKick":
     case "circuitArmsBlade":
     case "circuitVoltageBurst":

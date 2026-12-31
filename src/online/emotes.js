@@ -545,6 +545,12 @@ export function renderManualSummonActions(viewModel) {
     actionButton(box, a.label, () => a.type === 'summonGather' ? openSummonGatherChoice(a) : chooseSummonSkillPayment(a));
   }
 }
+// 일반전과 협동전 모두 저장 공간이 꽉 찬 AI 소환수도 행동을 마쳐야 한다.
+export function executeSummonAIAction(g, { q, u }) {
+  const action = chooseSummonAIAction(g, q.team, u);
+  if (action.type === "summonSkill" && applyManualSummonAction(g, q.team, u.uid, action)) return true;
+  return applyManualSummonAction(g, q.team, u.uid, { type: "summonGather", discardNew: true });
+}
 export function chooseSummonAIAction(g, t, u) {
   const opts = summonActionOptions(g, t, u).filter(a => a.type === 'summonSkill');
   let pick = null;

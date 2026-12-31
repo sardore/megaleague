@@ -118,6 +118,7 @@ export function dmCostLabel(g, t, actor, cost) {
   return transformedSkillReq(g, t, actor, cost).tokens.join(" ") || "없음";
 }
 export function dmLocalTurn(g, t) {
+  if (g.bossRaid && g.mode !== "spectator") return t === "P" && !!systems.__redTimeoraBossRaid?.localControlsCurrent(g);
   if (g.mode === "human") return t === "P";
   if (g.mode === "online") return t === state_ui_deck.onlineSide;
   return false;

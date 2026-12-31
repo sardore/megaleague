@@ -18,7 +18,7 @@ import { timeClockMiniHTML, timeNormDeg, timePaidAmountFromAction, timeRecallVal
 import { onlineCurrentMatchId, onlineSafeSend, state_online_commands } from "../online/commands.js";
 import { cloneOnlineVisualEvents, mvpResultHTML, p2pSend, registerOnlineConnectionRoute, serializeOnlineBattleProjection, showEnd, state_online_connection } from "../online/connection.js";
 import { peerNotice } from "../online/lobby.js";
-import { renderManualSummonActions } from "../online/emotes.js";
+import { executeSummonAIAction, normalizePendingSummonTurns, renderManualSummonActions } from "../online/emotes.js";
 import { sendAuthoritativeOnlineState } from "../online/snapshots.js";
 import { onlineStartPacketDigest, scheduleOnlineStartPublicationRetry, traceOnlineStart } from "../online/start.js";
 import { log } from "../presentation/audio.js";
@@ -1263,7 +1263,8 @@ function bossFinishReward(q, index, pickerRole = null) {
     if (modal) modal.style.pointerEvents = "";
     state_ui_battle_state.busy = false;
     render();
-    bossSendState(true, rewardVisuals);
+    // 보상과 문 선택은 턴 번호가 같아도 새 상태다. 같은 revision의 재전송은 게스트가 무시한다.
+    bossSendState(false, rewardVisuals);
     if (!processPendingTraitChoice()) scheduleAI();
     return true;
   } catch (error) {
@@ -1324,7 +1325,9 @@ function bossOpenReward(q) {
   return bossBindRewardButtons(q);
 }
 function bossLocalControlsCurrent(g = state_ui_battle_state.game) {
-  if (!g?.bossRaid || g.winner) return false;
+  if (!g?.bossRaid || g.winner || g.mode === "spectator") return false;
+  const summon = normalizePendingSummonTurns(g);
+  if (summon) return summon.q.team === "P" && (!g.bossRaid.online || summon.owner.bossOwner === state_ui_deck.p2p.role);
   const [t, s] = g.order[g.turn],
     u = unitAt(g, t, s);
   if (t !== "P") return false;
@@ -1333,7 +1336,7 @@ function bossLocalControlsCurrent(g = state_ui_battle_state.game) {
 }
 function renderBossActions(ctx = null) {
   const viewModel = ctx?.viewModel || state_ui_action_panel.ActionPanelViewModelOwner.build(state_ui_battle_state.game),
-    local = !!viewModel?.boss?.localControl;
+    local = viewModel.surfaceKind === "manual-summon" ? bossLocalControlsCurrent() : !!viewModel?.boss?.localControl;
   const r = viewModel.surfaceKind === "manual-summon" ? renderManualSummonActions(viewModel) : renderBaseActions(viewModel);
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
     current = unitAt(state_ui_battle_state.game, t, s);
@@ -1373,7 +1376,7 @@ function bossSendState(force = false, visuals = []) {
   const packetVisuals = cloneOnlineVisualEvents(Array.isArray(visuals) ? visuals : []);
   const canHostSpectators = !state_ui_battle_state.game.bossRaid.online || state_ui_deck.p2p.role === "host" && state_ui_deck.p2p.connected;
   let sent = false;
-  if (state_ui_battle_state.game.bossRaid.online && state_ui_deck.p2p.role === "host" && state_ui_deck.p2p.connected) {
+  if (state_ui_battle_state.game.bossRaid.online && state_ui_deck.p2p.role === "host") {
     const ack = state_ui_deck.p2p?.__pendingAuthoritativeAck || null;
     if (state_ui_deck.p2p) state_ui_deck.p2p.__pendingAuthoritativeAck = null;
     sent = sendAuthoritativeOnlineState(packetVisuals, ack, force);
@@ -1409,11 +1412,9 @@ function bossHandlePacket(msg) {
   }
   if (msg.type === "bossRewardOffer" && state_ui_deck.p2p.role === "guest") {
     if (state_ui_deck.p2p?.sessionMode !== "bossRaid" || !state_ui_battle_state.game?.bossRaid?.online || msg.mode !== "BOSS_COOP" || String(msg.matchId || "") !== String(state_ui_deck.p2p.matchId || state_ui_battle_state.game.matchId || "")) return false;
-    if (state_ui_battle_state.game.pendingTraitChoices?.[0]?.serial !== msg.reward?.serial) {
-      state_ui_battle_state.game.pendingTraitChoices ||= [];
-      state_ui_battle_state.game.pendingTraitChoices.unshift(msg.reward);
-    }
-    processPendingTraitChoice();
+    // 선택 목록은 권위 스냅샷에만 둔다. 늦게 도착한 알림이 이미 고른 보상을 되살리면 안 된다.
+    const current = state_ui_battle_state.game.pendingTraitChoices?.[0];
+    if (current?.kind === "bossReward" && current.serial === msg.reward?.serial) processPendingTraitChoice();
     return true;
   }
   if (msg.type === "bossRewardPick" && state_ui_deck.p2p.role === "host") {
@@ -1860,13 +1861,6 @@ function bossResumeOnlineSession(reason = "resume", requestTransport = true) {
     }
     if (state_ui_deck.p2p.role === "host") {
       bossSendState(true);
-      const [team] = state_ui_battle_state.game.order?.[state_ui_battle_state.game.turn] || [];
-      if (team === "A" && !state_ui_battle_state.game.winner && !state_ui_battle_state.game.pendingTraitChoices?.length) {
-        if (bossOnlineAiTimer) systems.OnlineRuntime?.sessionScope?.cancel?.(bossOnlineAiTimer);
-        bossOnlineAiTimer = 0;
-        state_ui_battle_state.busy = false;
-        scheduleAI();
-      }
     } else {
       onlineSafeSend({
         type: "stateRequest",
@@ -1878,6 +1872,13 @@ function bossResumeOnlineSession(reason = "resume", requestTransport = true) {
         knownRevision: state_ui_deck.p2p.lastAuthoritativeRevision || 0,
         resumeReason: reason
       });
+    }
+    // 백그라운드 전환은 아군 턴에도 busy를 설정하고 자동 처리 타이머를 취소한다.
+    if (!state_ui_battle_state.game.winner && !state_ui_battle_state.game.pendingTraitChoices?.length && !state_ui_battle_state.game.pendingClockTurnAdvance && !state_online_commands.OnlineActionAdmissionOwner.hasPending()) {
+      if (bossOnlineAiTimer) systems.OnlineRuntime?.sessionScope?.cancel?.(bossOnlineAiTimer);
+      bossOnlineAiTimer = 0;
+      state_ui_battle_state.busy = false;
+      scheduleAI();
     }
     return true;
   }
@@ -2113,10 +2114,10 @@ export function presentRaidReward(q) {
 }
 export function scheduleRaidTurn() {
   if (state_ui_battle_state.game.winner || state_ui_battle_state.busy || state_ui_battle_state.game.pendingTraitChoices?.length) return;
-  prepareCurrentTurn(state_ui_battle_state.game);
+  const summon = normalizePendingSummonTurns(state_ui_battle_state.game);
+  if (!summon) prepareCurrentTurn(state_ui_battle_state.game);
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],
-    u = unitAt(state_ui_battle_state.game, t, s),
-    actions = legalActions(state_ui_battle_state.game, t, s),
+    actions = summon ? [] : legalActions(state_ui_battle_state.game, t, s),
     noLegalActions = actions.length === 0,
     forcedAction = forcedRuleAction(actions);
   if (state_ui_battle_state.game.bossRaid.online && state_ui_deck.p2p.role === "guest") {
@@ -2127,7 +2128,7 @@ export function scheduleRaidTurn() {
     });
     return;
   }
-  if (t === "P" && !noLegalActions && !forcedAction) {
+  if (summon ? summon.q.team === "P" : t === "P" && !noLegalActions && !forcedAction) {
     systems.OnlineRuntime?.projection?.request?.("boss-player-turn", {
       phase: "IN_BATTLE",
       canonicalRevision: Number(state_ui_battle_state.game.networkRevision || 0)
@@ -2148,6 +2149,13 @@ export function scheduleRaidTurn() {
     bossOnlineAiTimer = 0;
     if (!state_ui_battle_state.game || state_ui_battle_state.game.token !== token || state_ui_battle_state.game.turnSerial !== serial) {
       state_ui_battle_state.busy = false;
+      return;
+    }
+    if (summon) {
+      const game = state_ui_battle_state.game, live = normalizePendingSummonTurns(game);
+      state_ui_battle_state.busy = false;
+      if (live?.q.actionId !== summon.q.actionId || game.pendingTraitChoices?.length) return;
+      if (executeSummonAIAction(game, live)) afterAction();
       return;
     }
     if (noLegalActions) {
