@@ -7,10 +7,10 @@ export const state_ai_search = {
 import { actionHeuristic, groundZeroThreat } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
 import { colorAmount } from "../features/character-rules.js";
-import { activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
+import { illusionDamage, traitsActive, activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
-import { aliveUnits, allEnergy, canPay, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
+import { aliveUnits, allEnergy, canPay, canPayAction, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
 import { RNG, actionSkillHasEffect, actionSkillHasRuntimeKind, actionSkillHasTag, card, cardHasCapability, clone, firstSkillByEffect, makeUnit, skillDefHasEffect, skillDefHasRuntimeKind, skillDefHasTag, skillOf } from "../engine/entities.js";
 import { endTurn, execute, gatherPotential } from "../engine/execution.js";
 import { reactiveEnergyRule } from "../features/genocider.js";
@@ -56,6 +56,11 @@ export function scoreSkillAiProfile(g, u, tar, action, skill) {
     profile
   }) || 0) : 0;
 }
+// 탐색 범위 밖의 황금 쇄도까지 고려한다. 이미 걸린 회복봉인을 연장하면 폭발만 늦어진다.
+function rushTargets(g, t, u) {
+  if (!u.plusStar || !card(u).plusStar?.skills?.goldRush?.endHealSeal || !traitsActive(u, g)) return [];
+  return g.teams[other(t)].field.filter(x => x && !x.dead && status(x, "healSeal") && !attackNullified(x, g));
+}
 export function actionHeuristicBase(g, t, s, a) {
   let u = unitAt(g, t, s),
     stall = g.stats.turns > 240;
@@ -76,6 +81,10 @@ export function actionHeuristicBase(g, t, s, a) {
   }
   if (a.type === "gather") {
     let sc = gatherPotential(u);
+    const sealed = rushTargets(g, t, u);
+    if (sealed.length && !canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost)) {
+      sc += Math.max(...sealed.map(x => Math.min(x.hp, illusionDamage(x))));
+    }
     if (g.teams[other(t)].field.some(x => x?.scheduledAction?.kind === "goldRush" && !x.scheduledAction.guarded[u.uid])) sc += 115;
     if (status(u, "burn")) sc -= 35;
     return sc;
@@ -151,6 +160,11 @@ export function actionHeuristicBase(g, t, s, a) {
       sc += useful * (tar.shield > 45 ? 0.15 : 0.8) - (useful === 0 ? 50 : 0);
     }
     if (e.type === "status" && tar) {
+      if (e.status === "healSeal" && cardHasCapability(u, "illusion")) {
+        if (status(tar, "healSeal") || isStatusImmune(tar, "healSeal") || tar.scheduledAction?.kind === "bloom") return -100;
+        if (rushTargets(g, t, u).length) return -50;
+        sc += Math.min(tar.hp, illusionDamage(tar)) * .4;
+      }
       let irumaChance = g.knowledge?.unknownCandidates?.includes("iruma") ? 1 / Math.max(1, g.knowledge.unknownCandidates.length) : 0;
       sc += (e.status === "poison" ? 35 + allEnergy(tar) * 7 : e.status === "slow" ? 24 : 18) * (1 - irumaChance);
     }
@@ -252,10 +266,16 @@ export function evaluate(g, me) {
       score += sign * (u.hp * 2 + u.shield * 1.25 + extra * 1.1 + ownDefense(u, g) * 3 + allEnergy(u) * 14);
       score -= sign * negEnergy(u) * 30;   // 음에너지: 에너지 하나 이상의 손해 + 공격 -10
       score -= sign * (status(u, "burn") * 18 + status(u, "paralyze") * 9 + status(u, "poison") * 16 + status(u, "slow") * 8 + status(u, "freeze") * 35);
+      const sealed = rushTargets(g, t, u);
+      if (sealed.length && tm.field.includes(u) && !u.scheduledAction) {
+        const threat = Math.max(...sealed.map(x => Math.min(x.hp, illusionDamage(x))));
+        const ready = canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost);
+        score += sign * threat * (ready ? 2 : .5);
+      }
       if (u.scheduledAction?.kind === "goldRush") {
         const rush = u.scheduledAction;
         for (const foe of g.teams[other(t)].field) if (foe && !foe.dead) {
-          const amount = rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount;
+          const amount = (rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount) + (sealed.includes(foe) ? illusionDamage(foe) : 0);
           score += sign * (Math.min(foe.hp + foe.shield, amount) + (amount >= foe.hp + foe.shield ? 85 : 0));
         }
       } else if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);

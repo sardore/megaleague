@@ -12,13 +12,16 @@ for c in json.load(open(sys.argv[1])):
         T[i+'.t']=' '.join(c['rules']); T[i+'.u']=c['rules'][0]
     elif c['trait'] and c['trait']!='없음.': T[i+'.t']=c['trait']
     for n,(k,d) in enumerate(c['skills']): T[f'{i}.{n}']=d
-    for n,(k,d) in enumerate(c.get('plus') or []):
-        if d: T[i+'.p'+{'master':'1','ruby':'1'}.get(i,'0')]=d
+    if c.get('plusTrait'): T[i+'.pt']=c['plusTrait']
+    for k,d in c.get('plus') or []:
+        if d:
+            n=next(n for n,(key,_) in enumerate(c['skills']) if key==k)
+            T[f'{i}.p{n}']=d
     name[i]=c['name']
 N={};k=None
 for l in open('tools/skill-notes.txt',encoding='utf8').read().split('\n'):
     if l.startswith('#') or not l.strip(): continue
-    if re.fullmatch(r'\w+\.(t|u|p?\d+)',l): k=l; assert k not in N,k; N[k]=[]
+    if re.fullmatch(r'\w+\.(p?t|u|p?\d+)',l): k=l; assert k not in N,k; N[k]=[]
     else: N[k].append(l)
 print('메모 없음',[k for k in T if k not in N],'원문 없음',[k for k in N if k not in T])
 num=lambda s:set(re.findall(r'\d+',s))

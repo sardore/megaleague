@@ -15,7 +15,7 @@ export const state_engine_effects = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { other, unitAt } from "./actions.js";
-import { queueSkillVisual, activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
+import { onHealSealEnd, queueSkillVisual, activeIruma, attackNullified, combatStats, defenseModCap, ownDefense, activeNoBlack, activeNoRed, afterBodyHpChange, applyCriticalAttack, applyShieldFirstFixedDamage, applyStatus, changeEnergyColor, checkDeath, clearAllEnergy, clearFieldEnergy, clearStatuses, createShield, damageRange, dealDamage, dealDamageSequence, dealProportionalDamage, findUnit, heal, isStatusImmune, nonAttackDamage, queueBloomVisual, queueVisual, removeEnergy, shiftDamage, teamOf, traitsActive, triggerForcedCleansePenalty, state_engine_combat, simRoll } from "./combat.js";
 import { allEnergy, energyStore, energyStores, gainEnergy, notifyReactiveEnergyMutation, spendReq, status, totalEnergy } from "./energy.js";
 import { RNG, actionFaultHit, card, cardHasCapability, firstSkillByEffect, firstSkillByTag, firstSkillOf, skillDefHasEffect, skillDefHasTag, skillIdByEffectGlobal, state_engine_entities } from "./entities.js";
 import { checkWinner, switchBySkill } from "./execution.js";
@@ -758,12 +758,22 @@ export function executeScheduled(g, t, s, u, sim = false) {
     if (sch.kind === "goldRush") {
       u.scheduledAction = null;
       const skill = firstSkillByEffect(u, "goldRush");
+      const endSeal = state_catalog_cards.PlusStarModifierOwner.skillModifier(u, skill)?.endHealSeal;
       for (const enemy of [...g.teams[other(t)].field]) {
         if (!enemy || enemy.dead) continue;
         const guarded = sch.guarded[enemy.uid];
         if (guarded) log(g, `${enemy.name}: 에너지 획득으로 황금 쇄도 피해 절반.`);
         queueSkillVisual(g, u, enemy, skill, skill.effects);
-        dealDamage(g, u, enemy, { amount: guarded ? sch.amount / 2 : sch.amount }, skill, sim);
+        const outcome = {}, blocked = attackNullified(enemy, g);
+        dealDamage(g, u, enemy, { amount: guarded ? sch.amount / 2 : sch.amount, outcome }, skill, sim);
+        if (endSeal && !blocked && !outcome.evaded && !enemy.dead && status(enemy, "healSeal")) {
+          delete enemy.statuses.healSeal;
+          if (enemy.statusAppliedTurnSerial) delete enemy.statusAppliedTurnSerial.healSeal;
+          queueCombatNotice(g, enemy, "회복봉인 종료", "cure");
+          triggerForcedCleansePenalty(g, enemy, other(t), u);
+          onHealSealEnd(g, enemy);
+        }
+        if (u.dead) break;
       }
     } else if (sch.kind === "bloom") executeBloom(g, t, u, sim);else if (sch.kind === "zigzag") executeZigzag(g, t, u, sim);else {
       let targetTeam = sch.targetTeam || other(t),

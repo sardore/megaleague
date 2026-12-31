@@ -457,20 +457,21 @@ export function freshOnceUseState(c) {
   if (c.timeControl && recall) state.usedOnce[recall.id] = false;
   return state;
 }
-export function makeUnit(id, uid) {
+export function makeUnit(id, uid, plusStar = false) {
   let __result;
   __makeUnitCore: {
     const c = card(id);
+    const maxHp = plusStar && c.plusStar?.maxHp || c.maxHp;
     const u = {
       uid,
       entityId: uid,
       card: id,
       name: c.name,
       deckSlotId: null,
-      plusStar: false,
-      hp: c.maxHp,
-      turnEndHp: c.maxHp,
-      maxHp: c.maxHp,
+      plusStar,
+      hp: maxHp,
+      turnEndHp: maxHp,
+      maxHp,
       shield: c.shield || 0,
       defenseMod: 0,
       attackMod: 0,
@@ -820,11 +821,10 @@ export function newGame(pDeck, aDeck, opt = {}) {
         A: resolvePlusStarChoices(plusChoice?.A, aDeck, "A")
       },
       unit = (id, team, index) => {
-        const value = makeUnit(id, `u${n++}`),
-          slotId = `${team}:${index}`;
+        const slotId = `${team}:${index}`;
+        const plus = resolvedPlus[team].some(choice => choice.slotId === slotId && choice.cardId === id);
+        const value = makeUnit(id, `u${n++}`, plus);
         value.deckSlotId = slotId;
-        const choices = resolvedPlus[team];
-        value.plusStar = state_catalog_cards.PLUS_STAR_ELIGIBLE.has(id) && choices.some(choice => choice.slotId === slotId && choice.cardId === id);
         value.name = state_catalog_cards.EffectiveCardPresentationOwner.resolve(value, value, {
           surface: "battle-initialization",
           sourceRevision: 0

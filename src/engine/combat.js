@@ -1211,12 +1211,13 @@ export function clearAllEnergy(u) {
   if (typeof state_runtime_entities.EnergyEngine !== "undefined") state_runtime_entities.EnergyEngine.ensureStore(u);
   return __result;
 }
+export const illusionDamage = target => Math.round(target.maxHp * 70 / 100);
 // 봉인 해제 시점에 필드에 살아 있는 라케프가 있어야 한다. 중첩 발동하지 않는다.
 export function onHealSealEnd(g, target) {
   const field = [...g.teams.P.field, ...g.teams.A.field];
   if (target.dead || !field.includes(target)) return;
   if (field.some(x => x && !x.dead && cardHasCapability(x, "illusion") && traitsActive(x, g))) {
-    nonAttackDamage(g, target, target.maxHp / 2, "환상 · 회복봉인 종료");
+    nonAttackDamage(g, target, illusionDamage(target), "환상 · 회복봉인 종료");
   }
 }
 export function clearStatuses(g, target, source = null) {

@@ -304,7 +304,11 @@ export function executeCoreBase(g, t, s, a, {
       uid: unit.uid
     })));
     a.effectiveActionSpec = effectiveActionSpec;
-    queueSkillVisual(g, u, target, baseSk, a.copySkill ? sk.effects : baseSk.effects);
+    // 단일 대상이 광역으로 바뀌는 강화만 대상별로 처리한다. 원래 광역기는 자체 처리한다.
+    const expanded = effectiveActionSpec.effectiveTargetShape === "enemyField" && baseSk.target !== "enemyField";
+    for (const victim of expanded ? effectiveActionTargets : [target]) {
+      queueSkillVisual(g, u, victim, baseSk, a.copySkill ? sk.effects : baseSk.effects);
+    }
     if (skillDefHasEffect(baseSk, "startSequence")) {
       const actionIdentity = effectiveActionSpec.actionId;
       queueVisual(g, {
@@ -347,7 +351,7 @@ export function executeCoreBase(g, t, s, a, {
           action: a,
           effectiveActionSpec
         };
-        if (skillDefHasEffect(baseSk, "startSequence") && effectiveActionSpec.effectiveTargetShape === "enemyField") {
+        if (expanded) {
           if (e.type === "startSequence") {
             effectApply(g, u, effectiveActionTargets[0] || target || u, e, sk, context);
             continue;

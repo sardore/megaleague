@@ -60,10 +60,16 @@ export function canSwitch(g, t, u) {
 export function initializeDeployment(g, u) {
   if (!u) return;
   const speed = Number(card(u).speed || 0);
-  const entryDamage = card(u).entryDamage;
+  const upgrade = u.plusStar && card(u).plusStar;
+  const entryDamage = upgrade?.entryDamage ?? card(u).entryDamage;
   if (entryDamage && traitsActive(u, g)) {
     const enemies = g.teams[other(teamOf(g, u))].field.filter(x => x && !x.dead);
-    if (enemies.length) nonAttackDamage(g, g.rng.pick(enemies), entryDamage, "떠돌이");
+    if (enemies.length) {
+      const dealt = nonAttackDamage(g, g.rng.pick(enemies), entryDamage, "떠돌이");
+      if (upgrade?.absorbEntryDamage && dealt > 0 && !u.dead) {
+        heal(g, u, dealt, u, { reason: "absorb-strike", effectId: "entryDamage" });
+      }
+    }
   }
   u.turnEndHp = u.hp;
   u.speedDelayTurns = Math.max(0, -speed);

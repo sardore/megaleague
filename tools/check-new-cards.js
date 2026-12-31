@@ -386,7 +386,7 @@ try{
     probe.combat.clearStatuses(g,t,u);
     u.statuses.traitSeal=2;t.statuses.healSeal=1;
     probe.combat.clearStatuses(g,t,u);
-    return [cost,t.hp];`),[1,250]);
+    return [cost,t.hp];`),[1,150]);
   assert.deepEqual(await run('rakeph',`
     give(u,'BWR');act('goldRoll');
     const armor=()=>u.hpProtectionBarriers.reduce((s,x)=>s+x.amount,0);
@@ -403,11 +403,11 @@ try{
     if(!Megaleague.execute(g,'P',0,a))throw Error('rush');
     return [a.type,t.hp,other.hp,u.hp,u.scheduledAction];`),['scheduled',415,340,150,null]);
   assert.deepEqual(await run('rakeph',`
-    t.maxHp=t.hp=500;give(u,'RRR');act('pharaohCurse');
+    t.maxHp=t.hp=500;give(u,'RW');act('pharaohCurse');
     const seal=t.statuses.healSeal,cost=probe.energy.switchCost(t);
     for(let i=0;i<8;i++){give(t,'');act('gather','A')}
     const before=t.hp;give(t,'');act('gather','A');
-    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,420,170,0]);
+    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,500,150,0]);
   assert.deepEqual(await run('rakeph',`
     for(const x of [t,ally,other]) {
       x.timeRecallHistory=[76,65,50].map(hp=>({hp,statuses:{burn:2},skillSeals:{}}));
@@ -452,7 +452,7 @@ try{
     return [hp-t.hp,g.teams.P.field[0]===u];`),[60,true]);
   assert.deepEqual(await run('antlion',`
     t.hp=75;give(u,'WWBB');give(t,'R');act('shot','A');const first=t.hp;
-    give(u,'');give(t,'R');act('shot','A');return [first,t.hp];`),[45,36]);
+    give(u,'');give(t,'R');act('shot','A');return [first,t.hp];`),[49,42]);
   assert.deepEqual(await run('antlion',`
     give(u,'BW');act('sandFlick');
     return [t.maxHp-t.hp,g.teams.A.bench.includes(t),t.statuses.burn||0,g.teams.A.switchUses||0];`),[50,true,0,0]);
@@ -465,7 +465,7 @@ try{
     give(u,'RB');t.hp=100;act('gather','A');const safe=t.hp;
     give(t,'RRRW');act('shot','A');const hurt=t.hp;
     u.statuses.traitSeal=1;give(t,'RRRW');act('shot','A');
-    return [safe,hurt,t.hp];`),[100,70,70]);
+    return [safe,hurt,t.hp];`),[100,75,75]);
  });
  await check('Pyramid stage deck bans and desert plus upgrades', async page => {
   const result=await page.evaluate(()=>{
@@ -474,26 +474,101 @@ try{
     const bans=[deck.banned(legal,'antlion','P',ban),deck.banned(legal,'glassScorpion','P',ban),
       deck.banned(['rakeph'],null,'P',ban),deck.banned(['huve'],null,'P',ban),deck.banned(['rakeph'],'rakeph','A',ban)];
     const upgrades=[];
-    for(const [id,skill,colors] of [['tumbleweed','rollAway','W'],['oasisCamel','waterCannon','R'],
-      ['glassScorpion','glassBurst','RR'],['antlion','antlionQuake','BB'],['antlion','sandFlick','RR'],['rakeph','goldRush','WWW']]){
+    for(const [id,grade] of Object.entries({tumbleweed:'3☆',oasisCamel:'3☆',glassScorpion:'3.5☆',antlion:'4☆',rakeph:'4.5☆'})){
       const g=Megaleague.newGame([id,'turtle','mole','hermit'],['mole','turtle','hermit','mushroom'],
         {mode:'ai',league:'mega',firstTeam:'P',seed:'plus',plusStar:{P:id}});
-      const u=g.teams.P.field[0];
-      u.energy=[...colors].map(c=>({c,a:1}));
-      const a=Megaleague.legalActions(g,'P',0).find(a=>a.skill===skill);
-      const view=probe.catalog.EffectiveCardPresentationOwner.resolve(probe.card(u),u);
-      const expected={tumbleweed:'3☆',oasisCamel:'3.5☆',glassScorpion:'3.5☆',antlion:'4☆',rakeph:'4.5☆'}[id];
-      if(view.rarity!==expected || deck.effectiveGrade(id,[id],id)!==expected)throw Error('Wrong plus grade '+id);
+      const u=g.teams.P.field[0],base=probe.card(u);
+      const view=probe.catalog.EffectiveCardPresentationOwner.resolve(base,u);
+      if(view.rarity!==grade || deck.effectiveGrade(id,[id],id)!==grade)throw Error('Wrong plus grade '+id);
       if(id==='tumbleweed'){
         const team=[id,'turtle','mole','master'];
         if(!deck.completeValid(team,'regular',null,id)||deck.completeValid(team,'regular',null,null))throw Error('Tumbleweed+ regular');
       }
-      upgrades.push([id,!!u.plusStar,!!a&&Megaleague.execute(g,'P',0,a),probe.energy.totalEnergy(u)]);
+      upgrades.push([id,u.plusStar,view.skills.map(sk=>sk.cost),u.hp,u.maxHp,view.maxHP]);
     }
     return {bans,upgrades};
   });
   assert.deepEqual(result.bans,[true,false,true,true,false]);
-  for(const [id,active,played,energy] of result.upgrades) assert.deepEqual([active,played,energy],[true,true,0],id);
+  assert.deepEqual(result.upgrades,[
+    ['tumbleweed',true,['**'],110,110,110],
+    ['oasisCamel',false,['W*','B'],180,180,180],
+    ['glassScorpion',true,['**','WB*'],120,120,120],
+    ['antlion',true,['B*','RW'],240,240,240],
+    ['rakeph',true,['***','****','**'],240,240,240]
+  ]);
+ });
+ await check('Tumbleweed+ absorbs actual deployment damage and Glass Scorpion+ breaks both shields',async page=>{
+  const result=await page.evaluate(()=>{
+    const start=id=>Megaleague.newGame([id,'turtle','mole','hermit'],['mole','turtle','hermit','mushroom'],
+      {mode:'ai',league:'mega',variance:false,firstTeam:'P',seed:'desert',plusStar:{P:id}});
+    const g=start('tumbleweed'),u=g.teams.P.field[0],foes=g.teams.A.field;
+    const entry=foes.reduce((sum,t)=>sum+t.maxHp-t.hp,0);
+    u.hp=10;
+    for(const t of foes)t.shield=15;
+    probe.execution.switchCharacter(g,'P',0,0);
+    probe.execution.switchCharacter(g,'P',0,0);
+    const recovered=u.hp-10;
+    u.statuses.healSeal=2;
+    probe.energy.initializeDeployment(g,u);
+    const blocked=u.hp;
+    const battle=start('glassScorpion'),scorpion=battle.teams.P.field[0];
+    for(const t of battle.teams.A.field){t.hp=t.maxHp=200;t.shield=100}
+    scorpion.energy=['B','R'].map(c=>({c,a:1}));
+    const action=Megaleague.legalActions(battle,'P',0).find(a=>a.skill==='glassSting');
+    if(!Megaleague.execute(battle,'P',0,action)) throw Error('glassSting');
+    return [entry,recovered,blocked,action.targetShape,...battle.teams.A.field.map(t=>[t.shield,t.hp])];
+  });
+  assert.deepEqual(result,[40,15,25,'enemyField',[0,150],[0,160]]);
+ });
+ await check('Rakeph+ breaks only healing seals on hit, including a guarded target',async page=>{
+  const result=await page.evaluate(()=>{
+    const run=(plus,immune=false)=>{
+      const g=Megaleague.newGame(['rakeph','turtle','mole','hermit'],['mole','turtle','hermit','mushroom'],
+        {mode:'ai',league:'mega',variance:false,firstTeam:'P',seed:'seal',plusStar:{P:plus?'rakeph':null}});
+      const [u]=g.teams.P.field,[t,b]=g.teams.A.field;
+      for(const x of [t,b])x.hp=x.maxHp=1000;
+      const act=(skill,colors)=>{
+        g.turn=0;g.turnSerial++;g.preparedKey=null;
+        if(colors)u.energy=[...colors].map(c=>({c,a:1}));
+        const a=Megaleague.legalActions(g,'P',0).find(a=>skill?a.skill===skill&&(!a.target||a.target.slot===0):a.type==='scheduled');
+        if(!a||!Megaleague.execute(g,'P',0,a))throw Error('Missing '+skill);
+        probe.timeCommitPendingTurnAdvance(g);
+      };
+      act('pharaohCurse','BR');
+      const curse=[t.hp,t.statuses.healSeal,probe.energy.totalEnergy(u)];
+      b.statuses.healSeal=3;t.statuses.slow=2;t.skillSeals.shot=2;
+      act('goldRush','WWBR');
+      probe.energy.gainEnergy(g,t,'W',1);
+      if(immune)b.fireWingUntil=12345;
+      act(null);
+      return [curse,t.hp,t.statuses.healSeal||0,t.statuses.slow,t.skillSeals.shot,b.hp,b.statuses.healSeal||0];
+    };
+    return [run(false),run(true),run(true,true)];
+  });
+  assert.deepEqual(result,[
+    [[1000,9,0],915,9,2,2,840,3],
+    [[1000,9,0],215,0,2,2,140,0],
+    [[1000,9,0],215,0,2,2,1000,3]
+  ]);
+ });
+ await check('Pyramid boss saves up for Gold Rush instead of renewing an active curse',async page=>{
+  const choices=await page.evaluate(()=>{
+    const picks=[];
+    for(const [energy,sealed] of [[2,false],[2,true],[3,true],[4,true]]){
+      const g=Megaleague.newGame(['mole','turtle','hermit','mushroom'],['rakeph','oasisCamel','antlion','glassScorpion'],
+        {mode:'ai',league:'mega',variance:false,difficulty:'hard',firstTeam:'A',seed:'rp',plusStar:{A:'rakeph'}});
+      const u=g.teams.A.field[0];
+      u.energy=Array.from({length:energy},()=>({c:'R',a:1}));
+      u.hp=u.maxHp=360;
+      for(const target of g.teams.P.field)target.hp=target.maxHp=240;
+      if(sealed)g.teams.P.field[0].statuses.healSeal=7;
+      Megaleague.prepareCurrentTurn(g);
+      const a=Megaleague.chooseAI(probe.maskedStateFor(g,'A'),'A',0,true);
+      picks.push(a.skill||a.type);
+    }
+    return picks;
+  });
+  assert.deepEqual(choices,['pharaohCurse','gather','gather','goldRush']);
  });
  await check('Toxious AI prepares Ground Zero with Unseal only when useful',async page=>{
   for(const [difficulty,quick] of [['normal',true],['normal',false],['hard',false]]){

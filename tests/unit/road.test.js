@@ -130,4 +130,7 @@ test('4-10 클리어 기록은 피라미드로 이어지고 열 판 모두 고�
   }
   assert.equal(route.at, 50);
   assert.equal(stageOf('4-20').plus, 'rakeph');
+  assert.equal(stageOf('4-14').plus, 'antlion');
+  assert.equal(stageOf('4-16').plus, 'tumbleweed');
+  assert.ok(STAGES.every(s => s.plus !== 'oasisCamel'));
 });
