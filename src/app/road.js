@@ -45,16 +45,16 @@ export const STAGES = [
   { id: "4-8", league: "mega", foes: ["silvrae", "antlion", "glassScorpion", "toxious"], rule: "tempest" },
   { id: "4-9", league: "mega", foes: ["awakenedIruma", "huve", "timeora", "circuit"], ban: ["4.5☆"], rule: "mirage" },
   { id: "4-10", league: "mega", foes: ["antlion", "huve", "timeora", "awakenedIruma"], rule: "pit", chest: 13, boss: true },
-  pyramid(11, ["antlion", "huve", "oasisCamel", "timeora"], "antlion", "pit"),
-  pyramid(12, ["tumbleweed", "toxious", "wayli", "glassScorpion"], "tumbleweed", "pursuit"),
-  pyramid(13, ["glassScorpion", "silvrae", "antlion", "huve"], "glassScorpion", "armory", { chest: 8 }),
-  pyramid(14, ["oasisCamel", "genocider", "timeora", "antlion"], "antlion", "heat"),
-  pyramid(15, ["antlion", "awakenedIruma", "foxious", "huve"], "antlion", "tempest"),
-  pyramid(16, ["oasisCamel", "circuit", "tumbleweed", "toxious"], "tumbleweed", "mirage", { chest: 12 }),
-  pyramid(17, ["glassScorpion", "silvrae", "foxious", "timeora"], "glassScorpion", "vault"),
-  pyramid(18, ["rakeph", "antlion", "oasisCamel", "huve"], "antlion", "dust"),
-  pyramid(19, ["toxious", "wayli", "antlion", "awakenedIruma"], "antlion", "storm"),
-  pyramid(20, ["rakeph", "oasisCamel", "antlion", "glassScorpion"], "rakeph", "throne", { chest: 15, boss: true })
+  pyramid(11, ["antlion", "tumbleweed", "mantis", "sandcastle"], "tumbleweed", "pit"),
+  pyramid(12, ["tumbleweed", "toxious", "glassScorpion", "snakeArmor"], "tumbleweed", "pursuit"),
+  pyramid(13, ["glassScorpion", "antlion", "silvrae", "turtle"], "glassScorpion", "armory", { chest: 8 }),
+  pyramid(14, ["antlion", "ember", "glassScorpion", "phantomMuner"], "antlion", "heat"),
+  pyramid(15, ["antlion", "twinRam", "oasisCamel", "sandcastle"], "antlion", "tempest"),
+  pyramid(16, ["tumbleweed", "antlion", "circuit", "phantomMuner"], "tumbleweed", "mirage", { chest: 12 }),
+  pyramid(17, ["glassScorpion", "silvrae", "foxious", "snakeArmor"], "glassScorpion", "vault"),
+  pyramid(18, ["rakeph", "antlion", "oasisCamel", "sandcastle"], "antlion", "dust"),
+  pyramid(19, ["antlion", "glassScorpion", "toxious", "tumbleweed"], "antlion", "gale"),
+  pyramid(20, ["rakeph", "oasisCamel", "tumbleweed", "sandcastle"], "rakeph", "throne", { chest: 15, boss: true })
 ];
 /* 지도는 장 번호로 구분한다. 같은 장 안에서도 배경과 전투 장소는 달라질 수 있다. */
 export const REGIONS = [

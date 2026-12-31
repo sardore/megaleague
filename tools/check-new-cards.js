@@ -3,6 +3,7 @@ import { chromium } from '@playwright/test';
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import assert from 'node:assert/strict';
+import { STAGES } from '../src/app/road.js';
 const bundle=await build({entryPoints:['tests/helpers/weller-probe.js'],bundle:true,write:false,outdir:'probe',loader:{'.css':'empty'},format:'iife'});
 const html=(await fs.readFile('index.html','utf8')).replace(/<script[^>]+src="[^"]+"[^>]*><\/script>/,'<script src="/probe.js"></script>');
 const server=http.createServer(async(req,res)=>{
@@ -496,6 +497,15 @@ try{
     ['antlion',true,['B*','RW'],240,240,240],
     ['rakeph',true,['***','****','**'],240,240,240]
   ]);
+ });
+ await check('Pyramid enemies mix lower grades with their aces',async page=>{
+  const teams=STAGES.filter(s=>s.land==='pyramid').map(s=>[s.id,s.foes]);
+  const grades=await page.evaluate(teams=>teams.map(([id,foes])=>[id,foes.map(f=>parseFloat(probe.catalog.CARDS.find(c=>c.id===f).grade))]),teams);
+  assert.equal(grades.length,10);
+  for(const [id,g] of grades){
+    assert.ok(g.some(n=>n<=3),id+' has no low-grade enemy '+g);
+    assert.ok(g.filter(n=>n>=4).length<=2,id+' has too many high-grade enemies '+g);
+  }
  });
  await check('Tumbleweed+ absorbs actual deployment damage and Glass Scorpion+ breaks both shields',async page=>{
   const result=await page.evaluate(()=>{
