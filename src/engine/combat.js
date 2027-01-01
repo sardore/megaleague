@@ -13,6 +13,7 @@ import { state_runtime_entities } from "../runtime/entities.js";
 import { other, state_engine_actions } from "./actions.js";
 import { allEnergy, energyStores, gainTraitEnergyNow, normalizeEnergy, notifyReactiveEnergyMutation, requestTraitEnergy, setEnergyBatch, status, totalEnergy } from "./energy.js";
 import { actionFaultHit, card, cardCapability, cardHasCapability, firstSkillByTag, skillDefHasEffect, skillDefHasRuntimeKind, state_engine_entities } from "./entities.js";
+import { setAttack, setDefense } from "./effects.js";
 import { checkWinner } from "./execution.js";
 import { mirageTaken } from "./weather.js";
 import { negEnergyAttackPenalty } from "./neg-energy.js";
@@ -1214,13 +1215,18 @@ export function clearAllEnergy(u) {
   if (typeof state_runtime_entities.EnergyEngine !== "undefined") state_runtime_entities.EnergyEngine.ensureStore(u);
   return __result;
 }
-export const illusionDamage = target => Math.round(target.maxHp * 70 / 100);
-// 봉인 해제 시점에 필드에 살아 있는 라케프가 있어야 한다. 중첩 발동하지 않는다.
+export const ILLUSION = { defense: -40, attack: -30 };
+// 필드의 누구든 봉인이 끝나면 진영별로 한 번씩 상대 필드 전체에 적용한다.
 export function onHealSealEnd(g, target) {
-  const field = [...g.teams.P.field, ...g.teams.A.field];
-  if (target.dead || !field.includes(target)) return;
-  if (field.some(x => x && !x.dead && cardHasCapability(x, "illusion") && traitsActive(x, g))) {
-    nonAttackDamage(g, target, illusionDamage(target), "환상 · 회복봉인 종료");
+  if (target.dead || !["P", "A"].some(t => g.teams[t].field.includes(target))) return;
+  for (const t of ["P", "A"]) {
+    if (!g.teams[t].field.some(x => x && !x.dead && cardHasCapability(x, "illusion") && traitsActive(x, g))) continue;
+    log(g, `환상 · ${target.name}의 회복봉인 종료. 적 전체 방어 ${ILLUSION.defense}, 공격 ${ILLUSION.attack}.`);
+    for (const enemy of g.teams[other(t)].field) {
+      if (!enemy || enemy.dead) continue;
+      setDefense(g, enemy, ILLUSION.defense);
+      setAttack(g, enemy, ILLUSION.attack);
+    }
   }
 }
 export function clearStatuses(g, target, source = null) {

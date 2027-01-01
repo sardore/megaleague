@@ -241,7 +241,7 @@ export function setAttack(g, u, delta) {
   return u.attackMod - old;
 }
 export function setDefense(g, u, delta) {
-  if (delta < 0 && traitsActive(u) && card(u).statDecreaseImmune) {
+  if (delta < 0 && traitsActive(u, g) && card(u).statDecreaseImmune) {
     log(g, `${u.name} 특성 · 능력치 감소 무효.`);
     queueCombatNotice(g, u, "방어 감소 무효", "immune");
     return 0;
@@ -758,6 +758,7 @@ export function executeScheduled(g, t, s, u, sim = false) {
     if (sch.kind === "goldRush") {
       u.scheduledAction = null;
       const skill = firstSkillByEffect(u, "goldRush");
+      const sealedHits = [];
       const endSeal = state_catalog_cards.PlusStarModifierOwner.skillModifier(u, skill)?.endHealSeal;
       for (const enemy of [...g.teams[other(t)].field]) {
         if (!enemy || enemy.dead) continue;
@@ -766,14 +767,17 @@ export function executeScheduled(g, t, s, u, sim = false) {
         queueSkillVisual(g, u, enemy, skill, skill.effects);
         const outcome = {}, blocked = attackNullified(enemy, g);
         dealDamage(g, u, enemy, { amount: guarded ? sch.amount / 2 : sch.amount, outcome }, skill, sim);
-        if (endSeal && !blocked && !outcome.evaded && !enemy.dead && status(enemy, "healSeal")) {
-          delete enemy.statuses.healSeal;
-          if (enemy.statusAppliedTurnSerial) delete enemy.statusAppliedTurnSerial.healSeal;
-          queueCombatNotice(g, enemy, "회복봉인 종료", "cure");
-          triggerForcedCleansePenalty(g, enemy, other(t), u);
-          onHealSealEnd(g, enemy);
-        }
+        if (endSeal && !blocked && !outcome.evaded && !enemy.dead && status(enemy, "healSeal")) sealedHits.push(enemy);
         if (u.dead) break;
+      }
+      // 앞 칸의 봉인 해제가 같은 광역기의 뒷 칸 피해를 늘리지 않도록 타격 후 처리한다.
+      for (const enemy of sealedHits) {
+        if (enemy.dead || !status(enemy, "healSeal")) continue;
+        delete enemy.statuses.healSeal;
+        if (enemy.statusAppliedTurnSerial) delete enemy.statusAppliedTurnSerial.healSeal;
+        queueCombatNotice(g, enemy, "회복봉인 종료", "cure");
+        triggerForcedCleansePenalty(g, enemy, other(t), u);
+        onHealSealEnd(g, enemy);
       }
     } else if (sch.kind === "bloom") executeBloom(g, t, u, sim);else if (sch.kind === "zigzag") executeZigzag(g, t, u, sim);else {
       let targetTeam = sch.targetTeam || other(t),

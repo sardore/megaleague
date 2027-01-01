@@ -822,7 +822,7 @@ export function initializeCatalogCards() {
     speed: 3,
     shield: 60,
     formGroup: "megaWing"
-  }), state_catalog_cards.C("rakeph", "라케프", 240, "황금 풍뎅이", "환상: 사망하면 필드의 생존자 전원을 타임리콜로 각자 2턴 전의 HP와 상태이상으로 되돌린다. 필드에서 회복봉인이 끝난 대상은 즉시 최대 HP의 70% 피해를 받는다.", [
+  }), state_catalog_cards.C("rakeph", "라케프", 240, "황금 풍뎅이", "환상: 사망하면 필드의 생존자 전원을 타임리콜로 각자 2턴 전의 HP와 상태이상으로 되돌린다. 필드에서 회복봉인이 끝날 때마다 적 전체의 방어력을 40, 공격력을 30 낮춘다.", [
     state_catalog_cards.S("goldRoll", "사금 굴리기", "***", "100D. 자신에게 HP 보호막 90. 자기 차례가 끝날 때마다 총 20 감소.", "enemy", [
       { type: "damage", amount: 100 }, { type: "goldBarrier", target: "self", amount: 90 }
     ], ["damage", "guard"]),

@@ -7,7 +7,7 @@ export const state_ai_search = {
 import { actionHeuristic, groundZeroThreat } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
 import { colorAmount } from "../features/character-rules.js";
-import { illusionDamage, traitsActive, activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
+import { ILLUSION, traitsActive, activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
 import { aliveUnits, allEnergy, canPay, canPayAction, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
@@ -56,7 +56,13 @@ export function scoreSkillAiProfile(g, u, tar, action, skill) {
     profile
   }) || 0) : 0;
 }
-// 탐색 범위 밖의 황금 쇄도까지 고려한다. 이미 걸린 회복봉인을 연장하면 폭발만 늦어진다.
+// 환상은 적 전체의 능력치를 낮춘다. 황금 쇄도의 처치 가능 피해에는 더하지 않는다.
+function illusionValue(g, t) {
+  const affected = g.teams[other(t)].field.filter(x => x && !x.dead &&
+    !(traitsActive(x, g) && (card(x).statDecreaseImmune || card(x).ignoreStatChanges)));
+  // evaluate와 같은 방어 대 HP 가중치(3:2)를 쓴다.
+  return affected.length * -(ILLUSION.defense * 1.5 + ILLUSION.attack);
+}
 function rushTargets(g, t, u) {
   if (!u.plusStar || !card(u).plusStar?.skills?.goldRush?.endHealSeal || !traitsActive(u, g)) return [];
   return g.teams[other(t)].field.filter(x => x && !x.dead && status(x, "healSeal") && !attackNullified(x, g));
@@ -83,7 +89,7 @@ export function actionHeuristicBase(g, t, s, a) {
     let sc = gatherPotential(u);
     const sealed = rushTargets(g, t, u);
     if (sealed.length && !canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost)) {
-      sc += Math.max(...sealed.map(x => Math.min(x.hp, illusionDamage(x))));
+      sc += sealed.length * illusionValue(g, t);
     }
     if (g.teams[other(t)].field.some(x => x?.scheduledAction?.kind === "goldRush" && !x.scheduledAction.guarded[u.uid])) sc += 115;
     if (status(u, "burn")) sc -= 35;
@@ -163,7 +169,7 @@ export function actionHeuristicBase(g, t, s, a) {
       if (e.status === "healSeal" && cardHasCapability(u, "illusion")) {
         if (status(tar, "healSeal") || isStatusImmune(tar, "healSeal") || tar.scheduledAction?.kind === "bloom") return -100;
         if (rushTargets(g, t, u).length) return -50;
-        sc += Math.min(tar.hp, illusionDamage(tar)) * .4;
+        if (traitsActive(u, g)) sc += illusionValue(g, t) * .4;
       }
       let irumaChance = g.knowledge?.unknownCandidates?.includes("iruma") ? 1 / Math.max(1, g.knowledge.unknownCandidates.length) : 0;
       sc += (e.status === "poison" ? 35 + allEnergy(tar) * 7 : e.status === "slow" ? 24 : 18) * (1 - irumaChance);
@@ -268,14 +274,15 @@ export function evaluate(g, me) {
       score -= sign * (status(u, "burn") * 18 + status(u, "paralyze") * 9 + status(u, "poison") * 16 + status(u, "slow") * 8 + status(u, "freeze") * 35);
       const sealed = rushTargets(g, t, u);
       if (sealed.length && tm.field.includes(u) && !u.scheduledAction) {
-        const threat = Math.max(...sealed.map(x => Math.min(x.hp, illusionDamage(x))));
+        const threat = sealed.length * illusionValue(g, t);
         const ready = canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost);
         score += sign * threat * (ready ? 2 : .5);
       }
       if (u.scheduledAction?.kind === "goldRush") {
         const rush = u.scheduledAction;
         for (const foe of g.teams[other(t)].field) if (foe && !foe.dead) {
-          const amount = (rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount) + (sealed.includes(foe) ? illusionDamage(foe) : 0);
+          const amount = rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount;
+          if (sealed.includes(foe) && amount < foe.hp + foe.shield) score += sign * illusionValue(g, t);
           score += sign * (Math.min(foe.hp + foe.shield, amount) + (amount >= foe.hp + foe.shield ? 85 : 0));
         }
       } else if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);

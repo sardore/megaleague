@@ -387,7 +387,13 @@ try{
     probe.combat.clearStatuses(g,t,u);
     u.statuses.traitSeal=2;t.statuses.healSeal=1;
     probe.combat.clearStatuses(g,t,u);
-    return [cost,t.hp];`),[1,150]);
+    return [cost,t.hp,...[t,other,u,ally,g.teams.A.bench[0]].map(x=>[x.defenseMod,x.attackMod])];`),
+    [1,500,[-40,-30],[-40,-30],[0,0],[0,0],[0,0]]);
+  assert.deepEqual(await run('rakeph',`
+    ally.statuses.healSeal=1;
+    probe.combat.clearStatuses(g,ally,u);
+    return [t,other,u,ally].map(x=>[x.defenseMod,x.attackMod]);`,'shuvi'),
+    [[0,0],[-40,-30],[0,0],[0,0]]);
   assert.deepEqual(await run('rakeph',`
     give(u,'BWR');act('goldRoll');
     const armor=()=>u.hpProtectionBarriers.reduce((s,x)=>s+x.amount,0);
@@ -408,7 +414,8 @@ try{
     const seal=t.statuses.healSeal,cost=probe.energy.switchCost(t);
     for(let i=0;i<8;i++){give(t,'');act('gather','A')}
     const before=t.hp;give(t,'');act('gather','A');
-    return [seal,cost,before,t.hp,t.statuses.healSeal||0];`),[9,1,500,150,0]);
+    return [seal,cost,before,t.hp,t.statuses.healSeal||0,t.defenseMod,t.attackMod,other.defenseMod,other.attackMod];`),
+    [9,1,500,500,0,-40,-30,-40,-30]);
   assert.deepEqual(await run('rakeph',`
     for(const x of [t,ally,other]) {
       x.timeRecallHistory=[76,65,50].map(hp=>({hp,statuses:{burn:2},skillSeals:{}}));
@@ -551,14 +558,14 @@ try{
       probe.energy.gainEnergy(g,t,'W',1);
       if(immune)b.fireWingUntil=12345;
       act(null);
-      return [curse,t.hp,t.statuses.healSeal||0,t.statuses.slow,t.skillSeals.shot,b.hp,b.statuses.healSeal||0];
+      return [curse,t.hp,t.statuses.healSeal||0,t.statuses.slow,t.skillSeals.shot,b.hp,b.statuses.healSeal||0,[t.defenseMod,t.attackMod],[b.defenseMod,b.attackMod]];
     };
     return [run(false),run(true),run(true,true)];
   });
   assert.deepEqual(result,[
-    [[1000,9,0],915,9,2,2,840,3],
-    [[1000,9,0],215,0,2,2,140,0],
-    [[1000,9,0],215,0,2,2,1000,3]
+    [[1000,9,0],915,9,2,2,840,3,[0,0],[0,0]],
+    [[1000,9,0],915,0,2,2,840,0,[-80,-60],[-80,-60]],
+    [[1000,9,0],915,0,2,2,1000,3,[-40,-30],[-40,-30]]
   ]);
  });
  await check('Pyramid boss saves up for Gold Rush instead of renewing an active curse',async page=>{
