@@ -92,23 +92,27 @@ function paint(now) {
 }
 /** 앞 지역을 다 깨야 다음 지역이 열린다 */
 const reachable = v => v >= 0 && v < REGIONS.length && REGIONS[v].first <= road().at;
+let backgrounds = [];
 function drift() {
-  const top = root.scrollTop, left = root.scrollHeight - root.clientHeight - top;
+  const h = root.clientHeight;
+  if (!h) return;
+  const top = root.scrollTop, left = root.scrollHeight - h - top;
   const scale = root.querySelector(".road-map").offsetWidth / SIZE.w;
-  // 화면 중앙의 발판을 따라 사막에서 피라미드로 서서히 바뀐다.
-  const focus = (top + root.clientHeight * .56) / scale;
-  for (const scene of root.querySelectorAll(".road-scene .forest")) {
-    const key = scene.dataset.land;
-    if (scene.dataset.start) {
-      const n = +scene.dataset.start, list = layout().spots;
-      const mid = (list[n - 1][1] + list[n][1]) / 2;
-      scene.style.opacity = Math.max(0, Math.min(1, .5 + (mid - focus) / 160));
+  const focus = (top + h * .56) / scale;
+  // 전환 구간에서만 두 배경이 필요하다. 위에서부터 계산해 가려진 배경을 멈춘다.
+  let covered = false;
+  for (const { scene, mid, offset, layers } of backgrounds) {
+    const opacity = covered ? 0 : Math.max(0, Math.min(1, .5 + (mid - focus) / 160));
+    if (scene.style.opacity !== String(opacity)) {
+      scene.style.opacity = opacity;
+      scene.classList.toggle("resting", opacity === 0);
     }
-    const distance = Math.max(0, left - (scene.dataset.start ? (height() - SIZE.h) * scale : 0));
-    scene.querySelectorAll("i").forEach((el, i) => {
-      const by = LAYERS[key][i][1];
+    if (!opacity) continue;
+    covered = opacity === 1;
+    const distance = Math.max(0, left - offset * scale);
+    for (const [el, by] of layers) {
       el.style.transform = `translate3d(0,${((by < 0 ? top : distance) * by).toFixed(1)}px,0)`;
-    });
+    }
   }
 }
 /** 길에 선 이의 자리. 우두머리 차례면 그 앞에서 기다리고, 다 깼으면 다음 지역의 문이나 마지막 판에 선다 */
@@ -137,7 +141,7 @@ function show(v) {
   const scenes = list.map((_, n) => {
     const key = theme(n);
     if (n && key === theme(n - 1)) return "";
-    return `<div class="forest" data-land="${key}" ${n ? `data-start="${n}"` : ""}>${LAYERS[key].map(([name, by]) => `<i class="${by < 0 ? "top" : ""}" style="background-image:url(./assets/media/road/${name}.svg)"></i>`).join("")}${key === "sea" ? schoolsHTML() : ""}${firefliesHTML()}</div>`;
+    return `<div class="forest" data-land="${key}" ${n ? `data-start="${n}"` : ""}>${LAYERS[key].map(([name, by]) => `<i class="${by < 0 ? "top" : ""}" style="background-image:url(./assets/media/road/${name}.svg)"></i>`).join("")}${key === "sea" ? schoolsHTML() : ""}${firefliesHTML(land() === "desert" ? 8 : undefined)}</div>`;
   }).join("");
   const bosses = Object.keys(waits).map(n => {
     const i = first() + +n, boss = STAGES[i];
@@ -148,6 +152,13 @@ function show(v) {
 ${gate ? `<button type="button" class="road-gate" aria-label="${next.name}" style="${at(gate)}"><img src="${gateURL(land())}" alt="" draggable="false"></button>` : `<p class="road-soon">다음 지역 준비 중</p>`}
 ${list.map((p, n) => `<button type="button" class="road-tile" data-land="${theme(n)}" data-i="${first() + n}" style="${at(p)};--i:${n}"></button>`).reverse().join("")}
 ${bosses}${Object.entries(chests).map(([n, p]) => `<button type="button" class="road-chest" data-land="${theme(+n)}" data-i="${first() + +n}" aria-label="뽑기권 상자" style="${at(p)}"></button>`).join("")}<div class="road-hero"></div></div>`;
+  backgrounds = [...root.querySelectorAll(".road-scene .forest")].reverse().map(scene => {
+    const n = +scene.dataset.start;
+    const mid = n ? (list[n - 1][1] + list[n][1]) / 2 : Infinity;
+    const offset = n ? height() - SIZE.h : 0;
+    const layers = [...scene.querySelectorAll("i")].map((el, i) => [el, LAYERS[scene.dataset.land][i][1]]);
+    return { scene, mid, offset, layers };
+  });
 }
 /** 지금 지역을 그리고, 길에 선 이를 i 번째 판에 세운다 */
 function settle(i) {
@@ -195,7 +206,7 @@ export function open(section) {
   if (!root.firstChild) {
     root.innerHTML = HEAD;
     new ResizeObserver(drift).observe(root);
-    root.addEventListener("scroll", () => requestAnimationFrame(drift), { passive: true });
+    root.addEventListener("scroll", drift, { passive: true });
     root.querySelector(".page-back").onclick = () => go("home");
     for (const el of root.querySelectorAll(".road-turn")) el.onclick = () => dive(view + +el.dataset.turn);
     root.querySelector(".road-region").onclick = tap;

@@ -14,9 +14,13 @@ body[data-screen=road]:not(.online-lobby-open) .wallet{display:flex}
 .road-scene{position:sticky;z-index:0;top:0;height:0}
 .road-scene > .forest{inset:0 0 auto;height:100dvh}
 .road-scene i{will-change:transform}
+.road-scene .forest.resting b{animation-play-state:paused!important}
 .road-map{z-index:1}
 .road-isle{position:absolute;width:33.333cqw;aspect-ratio:120/170;margin:-27.778cqw 0 0 -16.667cqw;pointer-events:none}
-.road-isle,.road-tile svg{animation:bob 4.6s ease-in-out calc(var(--i,0)*-.9s) infinite}
+/* SVG를 직접 움직이면 프레임마다 내부 도형의 배치를 다시 계산한다. */
+.road-isle,.road-tile{animation:road-float 4.6s ease-in-out calc(var(--i,0)*-.9s) infinite}
+#road[data-land=desert] :is(.road-tile:not(.now),.road-isle:nth-of-type(odd)){animation:none}
+@keyframes road-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes bob{50%{translate:0 -4px}}
 
 @keyframes sail{to{rotate:360deg}}
@@ -39,8 +43,8 @@ html body .road-tile{width:42.222cqw;aspect-ratio:152/132;translate:-50% -39.4%;
 .road-tile text{font-family:inherit;letter-spacing:-.04em}
 html body .road-chest{width:18.889cqw;aspect-ratio:68/62;translate:-50% -55%}
 html body .road-chest:disabled{opacity:1}
-.road-chest.ready svg{animation:nudge 1.9s ease-in-out infinite;transform-origin:50% 90%}
-@keyframes nudge{0%,62%,100%{rotate:0deg;translate:0 0}68%{rotate:-7deg;translate:0 -3px}76%{rotate:6deg;translate:0 -4px}84%{rotate:-4deg;translate:0 -1px}}
+.road-chest.ready{animation:nudge 1.9s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes nudge{0%,62%,100%{transform:none}68%{transform:translateY(-3px) rotate(-7deg)}76%{transform:translateY(-4px) rotate(6deg)}84%{transform:translateY(-1px) rotate(-4deg)}}
 .road-hero,.road-boss{position:absolute;width:0;height:0;cursor:pointer;z-index:2;font-size:17.5cqw;transform-origin:0 0}
 .road-gate.open ~ .road-hero,.road-gate.open ~ .road-hero *{pointer-events:none}
 .road-boss{font-size:25cqw;z-index:1}
@@ -97,7 +101,7 @@ html body #setup:not([data-stage=""])[data-stage] .settings{background:none !imp
 
 /* ── 홈: 모험이 큰 단추 ── */
 
-@media (prefers-reduced-motion:reduce){.road-isle,.road-tile svg,.road-scene b,.road-scene em,.road-gate img,.road-chest.ready svg,.road-hero > div{animation:none}}
+@media (prefers-reduced-motion:reduce){.road-flag,.road-isle,.road-tile,.road-scene b,.road-scene em,.road-gate img,.road-chest.ready,.road-hero > div{animation:none}}
 .modalbox:has(.stage-sheet) #closeModal{position:absolute;z-index:3;right:14px;top:16px;float:none;margin:0}
 
 #road .road-soon[hidden]{display:none}
