@@ -54,7 +54,7 @@ export const STAGES = [
   pyramid(17, ["glassScorpion", "silvrae", "foxious", "snakeArmor"], "glassScorpion", "vault"),
   pyramid(18, ["rakeph", "antlion", "oasisCamel", "sandcastle"], "antlion", "dust"),
   pyramid(19, ["antlion", "glassScorpion", "toxious", "tumbleweed"], "antlion", "gale"),
-  pyramid(20, ["rakeph", "oasisCamel", "tumbleweed", "sandcastle"], "rakeph", "throne", { chest: 15, boss: true })
+  pyramid(20, ["rakeph", "oasisCamel", "elixian", "sandcastle"], "rakeph", "throne", { chest: 15, boss: true })
 ];
 /* 지도는 장 번호로 구분한다. 같은 장 안에서도 배경과 전투 장소는 달라질 수 있다. */
 export const REGIONS = [
