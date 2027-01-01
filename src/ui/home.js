@@ -100,8 +100,8 @@ export function fillSavedDeck(key = state_ui_deck.leagueSelection) {
   state_ui_setup.DeckDraftApplication.commit(deck, null);
 }
 /** 전투 결과에 붙는 뽑기권. 같은 판은 한 번만 준다. */
-export function rewardHTML(game, won) {
-  const n = collection().reward(game, won);
+export function rewardHTML(game, won, side = "P") {
+  const n = collection().reward(game, won, side);
   return n ? `<div class="reward" aria-label="뽑기권 ${n}장 획득"><span class="ticket"><i></i><b>+${n}</b></span></div>` : "";
 }
 export function showTicketReward(el, tickets) {

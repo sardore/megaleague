@@ -9,7 +9,7 @@
 <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <title>메가리그</title>
 
-<link rel="stylesheet" href="./assets/app.css?v=f9fdded2cf21">
+<link rel="stylesheet" href="./assets/app.css?v=e45ab5058890">
 </head>
 <body>
 <div id="title" role="button" tabindex="0" aria-label="메가리그 시작">
@@ -35,6 +35,9 @@
 <section class="screen" id="quests" aria-label="퀘스트">
 <header><h2>퀘스트</h2></header>
 <div class="quest-filters"><button data-group="day">일일</button><button data-group="life">업적</button></div>
+<div class="quest-categories" aria-label="업적 분류" hidden>
+<button type="button" data-category="all">전체</button><button type="button" data-category="battle">전투</button><button type="button" data-category="cave">좀비굴</button><button type="button" data-category="adventure">모험</button><button type="button" data-category="growth">수집</button>
+</div>
 <div class="quest-list"></div>
 <footer><small>매일 0시 갱신 (KST)</small><button type="button" data-claim="all">모두 받기</button></footer>
 </section>
@@ -139,6 +142,6 @@
 
 <!-- InvaderPortalView R21: shared markup/state, original design preserved -->
 
-<script type="module" src="./assets/app.js?v=ba1ed4de04e6"></script>
+<script type="module" src="./assets/app.js?v=ea67b65ed929"></script>
 </body>
 </html>

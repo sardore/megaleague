@@ -1,4 +1,5 @@
 import { objectives, questLog } from "./quests.js";
+import { resultAchievementProgress } from "./achievements.js";
 import { createRoad, road } from "./road.js";
 import { state_catalog_cards } from "../catalog/cards.js";
 
@@ -85,6 +86,11 @@ export function createCollection(list, storage, random = Math.random) {
     missions() {
       state = read();
       road().reload();
+      // Older saves already keep the cave record in its own storage key.
+      try {
+        const best = Number(storage.getItem("megaleague.zombieCave.bestDepth")) || 0;
+        state.quests.progress.zombieDepth = Math.max(state.quests.progress.zombieDepth, Math.min(10, Math.max(0, best)));
+      } catch {}
       return objectives(state.quests, road(), this.size);
     },
     claimQuest(id) {
@@ -137,10 +143,11 @@ export function createCollection(list, storage, random = Math.random) {
     /** 길 위의 상자처럼 판 밖에서 얻는 뽑기권 */
     gain(n) { state = read(); state.tickets += count(n); save(); },
     /** 한 판에 한 번만. 받은 장수를 돌려준다 */
-    reward(game, won) {
+    reward(game, won, side = "P") {
       const id = String(game?.matchId || game?.battleId || "");
       state = read();
       if (!id || game.mode === "aivai" || game.mode === "spectator" || (game.stats?.turns || 0) < MIN_TURNS || state.claimed.includes(id)) return 0;
+      state.quests.progress = resultAchievementProgress(state.quests.progress, game, side, won);
       state.quests.battles++;
       if (won) state.quests.wins++;
       if (game.stage) state.quests.adventure++;
