@@ -538,7 +538,7 @@ export function lightCandelabra(g, actor, target, paid, ctx, skill) {
   return 0;
 }
 export function lifeRainHealPool(g, actor, t) {
-  return Math.max(0, Math.round((actor?.hp || 0) * 2 / 5));
+  return Math.max(0, Math.round((actor?.hp || 0) / 2));
 }
 export function distributeLifeRainPool(g, allies, pool, leftAmount = null, source = null, meta = {}) {
   allies = allies.filter(u => u && !u.dead);

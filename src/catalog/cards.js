@@ -301,7 +301,7 @@ export function initializeCatalogCards() {
   }), state_catalog_cards.C("iruma", "이루마", 150, "피해 이전 지원", "피해경감: 맞을 때마다 피해 -40. 즉시 치료: 아군이 걸린 상태이상을 제거하고 1개당 HP 20 회복.", [state_catalog_cards.S("shift", "시프트", "**", "아군이 잃은 HP를 최대 150까지 되돌리고, 그만큼 자신이 피해를 받는다.", "allyOtherAny", [{
     type: "shift",
     amount: 150
-  }], ["support"]), state_catalog_cards.S("liferain", "라이프레인", "W*", "적 전체 0D·방어 -10·감속2. 쓰기 전 내 HP의 2/5를 아군에게 원하는 비율로 나눠 회복.", "field", [{
+  }], ["support"]), state_catalog_cards.S("liferain", "라이프레인", "W*", "적 전체 0D·방어 -10·감속2. 쓰기 전 내 HP의 1/2를 아군에게 원하는 비율로 나눠 회복.", "field", [{
     type: "lifeRain"
   }], ["damage", "heal", "status"])], {
     grade: "4☆",
