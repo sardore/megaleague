@@ -1215,17 +1215,24 @@ export function clearAllEnergy(u) {
   if (typeof state_runtime_entities.EnergyEngine !== "undefined") state_runtime_entities.EnergyEngine.ensureStore(u);
   return __result;
 }
-export const ILLUSION = { defense: -40, attack: -30 };
+export const ILLUSION_MOD = -30;
 // 필드의 누구든 봉인이 끝나면 진영별로 한 번씩 상대 필드 전체에 적용한다.
 export function onHealSealEnd(g, target) {
   if (target.dead || !["P", "A"].some(t => g.teams[t].field.includes(target))) return;
   for (const t of ["P", "A"]) {
     if (!g.teams[t].field.some(x => x && !x.dead && cardHasCapability(x, "illusion") && traitsActive(x, g))) continue;
-    log(g, `환상 · ${target.name}의 회복봉인 종료. 적 전체 방어 ${ILLUSION.defense}, 공격 ${ILLUSION.attack}.`);
+    log(g, `환상 · ${target.name}의 회복봉인 종료. 적 전체의 공격·방어 증감치를 각각 ${ILLUSION_MOD}으로 설정.`);
     for (const enemy of g.teams[other(t)].field) {
       if (!enemy || enemy.dead) continue;
-      setDefense(g, enemy, ILLUSION.defense);
-      setAttack(g, enemy, ILLUSION.attack);
+      // 지속 효과는 그대로 두고 저장된 증감치만 바꾼다. 감소 면역은 기존 판정을 따른다.
+      const defense = ILLUSION_MOD - enemy.defenseMod;
+      const attack = ILLUSION_MOD - enemy.attackMod;
+      if (defense) setDefense(g, enemy, defense);
+      if (attack && setAttack(g, enemy, attack)) {
+        queueCombatNotice(g, enemy, `공격 ${attack > 0 ? "+" : ""}${attack}`, "effect", { stackAmount: attack });
+      }
+      // 웰러의 억누른저주도 덮어쓰기 전의 감소량을 다시 계산하지 않는다.
+      if (enemy.attackMod === ILLUSION_MOD) enemy.attackDecrease = -ILLUSION_MOD;
     }
   }
 }

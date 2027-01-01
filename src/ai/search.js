@@ -7,7 +7,7 @@ export const state_ai_search = {
 import { actionHeuristic, groundZeroThreat } from "./specialists.js";
 import { legalActions, other, unitAt } from "../engine/actions.js";
 import { colorAmount } from "../features/character-rules.js";
-import { ILLUSION, traitsActive, activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
+import { ILLUSION_MOD, traitsActive, activeIruma, attackNullified, canBreakShield, damageRange, eclipseBlocks, findUnit, isStatusImmune, ownDefense, teamOf } from "../engine/combat.js";
 import { negEnergy } from "../engine/neg-energy.js";
 import { hasNullifyTrait, hpRatioBlastAmount } from "../engine/effects.js";
 import { aliveUnits, allEnergy, canPay, canPayAction, canPayFrom, costGap, costTokens, spendFrom, status, switchCost, totalEnergy } from "../engine/energy.js";
@@ -56,12 +56,14 @@ export function scoreSkillAiProfile(g, u, tar, action, skill) {
     profile
   }) || 0) : 0;
 }
-// 환상은 적 전체의 능력치를 낮춘다. 황금 쇄도의 처치 가능 피해에는 더하지 않는다.
+// 여러 봉인이 한 번에 끝나도 현재 증감치와 목표값의 차이만 한 번 평가한다.
 function illusionValue(g, t) {
-  const affected = g.teams[other(t)].field.filter(x => x && !x.dead &&
-    !(traitsActive(x, g) && (card(x).statDecreaseImmune || card(x).ignoreStatChanges)));
-  // evaluate와 같은 방어 대 HP 가중치(3:2)를 쓴다.
-  return affected.length * -(ILLUSION.defense * 1.5 + ILLUSION.attack);
+  let value = 0;
+  for (const x of g.teams[other(t)].field) {
+    if (!x || x.dead || (traitsActive(x, g) && (card(x).statDecreaseImmune || card(x).ignoreStatChanges))) continue;
+    value += (x.defenseMod - ILLUSION_MOD) + (x.attackMod - ILLUSION_MOD);
+  }
+  return value * 1.5;
 }
 function rushTargets(g, t, u) {
   if (!u.plusStar || !card(u).plusStar?.skills?.goldRush?.endHealSeal || !traitsActive(u, g)) return [];
@@ -89,7 +91,7 @@ export function actionHeuristicBase(g, t, s, a) {
     let sc = gatherPotential(u);
     const sealed = rushTargets(g, t, u);
     if (sealed.length && !canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost)) {
-      sc += sealed.length * illusionValue(g, t);
+      sc += illusionValue(g, t);
     }
     if (g.teams[other(t)].field.some(x => x?.scheduledAction?.kind === "goldRush" && !x.scheduledAction.guarded[u.uid])) sc += 115;
     if (status(u, "burn")) sc -= 35;
@@ -274,15 +276,16 @@ export function evaluate(g, me) {
       score -= sign * (status(u, "burn") * 18 + status(u, "paralyze") * 9 + status(u, "poison") * 16 + status(u, "slow") * 8 + status(u, "freeze") * 35);
       const sealed = rushTargets(g, t, u);
       if (sealed.length && tm.field.includes(u) && !u.scheduledAction) {
-        const threat = sealed.length * illusionValue(g, t);
+        const threat = illusionValue(g, t);
         const ready = canPayAction(g, t, u, firstSkillByEffect(u, "goldRush").cost);
         score += sign * threat * (ready ? 2 : .5);
       }
       if (u.scheduledAction?.kind === "goldRush") {
         const rush = u.scheduledAction;
+        const damage = foe => rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount;
+        if (sealed.some(foe => damage(foe) < foe.hp + foe.shield)) score += sign * illusionValue(g, t);
         for (const foe of g.teams[other(t)].field) if (foe && !foe.dead) {
-          const amount = rush.guarded[foe.uid] ? rush.amount / 2 : rush.amount;
-          if (sealed.includes(foe) && amount < foe.hp + foe.shield) score += sign * illusionValue(g, t);
+          const amount = damage(foe);
           score += sign * (Math.min(foe.hp + foe.shield, amount) + (amount >= foe.hp + foe.shield ? 85 : 0));
         }
       } else if (u.scheduledAction) score += sign * (u.scheduledAction.kind === "bloom" ? 190 : u.scheduledAction.kind === "rubyFollow" ? 105 : u.scheduledAction.kind === "zigzag" ? 180 : u.scheduledAction.kind === "hurricane" ? Math.max(45, u.scheduledAction.damage - u.scheduledAction.remaining * 25) : 75);

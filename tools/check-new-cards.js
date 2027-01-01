@@ -388,12 +388,12 @@ try{
     u.statuses.traitSeal=2;t.statuses.healSeal=1;
     probe.combat.clearStatuses(g,t,u);
     return [cost,t.hp,...[t,other,u,ally,g.teams.A.bench[0]].map(x=>[x.defenseMod,x.attackMod])];`),
-    [1,500,[-40,-30],[-40,-30],[0,0],[0,0],[0,0]]);
+    [1,500,[-30,-30],[-30,-30],[0,0],[0,0],[0,0]]);
   assert.deepEqual(await run('rakeph',`
     ally.statuses.healSeal=1;
     probe.combat.clearStatuses(g,ally,u);
     return [t,other,u,ally].map(x=>[x.defenseMod,x.attackMod]);`,'shuvi'),
-    [[0,0],[-40,-30],[0,0],[0,0]]);
+    [[0,0],[-30,-30],[0,0],[0,0]]);
   assert.deepEqual(await run('rakeph',`
     give(u,'BWR');act('goldRoll');
     const armor=()=>u.hpProtectionBarriers.reduce((s,x)=>s+x.amount,0);
@@ -415,7 +415,7 @@ try{
     for(let i=0;i<8;i++){give(t,'');act('gather','A')}
     const before=t.hp;give(t,'');act('gather','A');
     return [seal,cost,before,t.hp,t.statuses.healSeal||0,t.defenseMod,t.attackMod,other.defenseMod,other.attackMod];`),
-    [9,1,500,500,0,-40,-30,-40,-30]);
+    [9,1,500,500,0,-30,-30,-30,-30]);
   assert.deepEqual(await run('rakeph',`
     for(const x of [t,ally,other]) {
       x.timeRecallHistory=[76,65,50].map(hp=>({hp,statuses:{burn:2},skillSeals:{}}));
@@ -537,6 +537,27 @@ try{
   });
   assert.deepEqual(result,[40,15,25,'enemyField',[0,150],[0,160]]);
  });
+ await check('Illusion replaces modifiers and Weller history without removing Time Protect',async page=>{
+  const result=await page.evaluate(()=>{
+    const g=Megaleague.newGame(['rakeph','paperCrane','mole','hermit'],['huve','timeora','turtle','mushroom'],
+      {mode:'ai',league:'mega',variance:false,firstTeam:'P',seed:'illusion'});
+    const [target,clock]=g.teams.A.field;
+    const {combat,effects}=probe;
+    const read=()=>[target.attackMod,target.defenseMod,effects.totalAttackDecrease(target),combat.combatStats(g,target).defense];
+    effects.setAttack(g,target,-60);
+    effects.setDefense(g,target,50);
+    const fire=()=>{target.statuses.healSeal=1;combat.clearStatuses(g,target);return read()};
+    const first=fire(),again=fire();
+    clock.statuses.traitSeal=1;
+    const noAura=read();
+    effects.clearAttackDecreases(g,target);
+    const reset=read();
+    effects.setAttack(g,target,50);
+    effects.setDefense(g,target,-30);
+    return [first,again,noAura,reset,fire()];
+  });
+  assert.deepEqual(result,[[-30,-30,30,-10],[-30,-30,30,-10],[-30,-30,30,-30],[0,-30,0,-30],[-30,-30,30,-30]]);
+ });
  await check('Rakeph+ breaks only healing seals on hit, including a guarded target',async page=>{
   const result=await page.evaluate(()=>{
     const run=(plus,immune=false)=>{
@@ -564,8 +585,8 @@ try{
   });
   assert.deepEqual(result,[
     [[1000,9,0],915,9,2,2,840,3,[0,0],[0,0]],
-    [[1000,9,0],915,0,2,2,840,0,[-80,-60],[-80,-60]],
-    [[1000,9,0],915,0,2,2,1000,3,[-40,-30],[-40,-30]]
+    [[1000,9,0],915,0,2,2,840,0,[-30,-30],[-30,-30]],
+    [[1000,9,0],915,0,2,2,1000,3,[-30,-30],[-30,-30]]
   ]);
  });
  await check('Pyramid boss saves up for Gold Rush instead of renewing an active curse',async page=>{
