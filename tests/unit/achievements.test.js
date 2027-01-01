@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ACHIEVEMENTS, achievementProgress, resultAchievementProgress } from "../../src/app/achievements.js";
@@ -32,10 +33,7 @@ const cards = () => Array.from({ length: 70 }, (_, i) => ({ id: "c" + i, grade: 
 test("업적 ID와 보상은 중복되지 않고 기존 업적과 충돌하지 않는다", () => {
   assert.equal(ACHIEVEMENTS.length, 20);
   assert.equal(new Set(ACHIEVEMENTS.map(x => x[0])).size, ACHIEVEMENTS.length);
-  for (const [, , , goal, tickets, category] of ACHIEVEMENTS) {
-    assert.ok(goal > 0 && tickets > 0);
-    assert.ok(["battle", "cave", "adventure", "growth"].includes(category));
-  }
+  for (const [, , , goal, tickets] of ACHIEVEMENTS) assert.ok(goal > 0 && tickets > 0);
   const rows = objectives(questLog(null), { cleared: () => false, opened: () => false }, 11);
   assert.equal(new Set(rows.map(x => x.id)).size, rows.length);
   assert.equal(rows.length, 34); // 4 daily, 10 original lifetime, 20 new
@@ -143,7 +141,16 @@ test("기존 모험·수집 업적과 신규 업적은 같은 화면에서 수�
     assert.ok(!ids.includes("life/" + removed), removed);
   }
   assert.equal(ids.filter(id => id === "life/4-20").length, 1);
-  assert.ok(c.missions().every(x => x.daily || ["battle", "cave", "adventure", "growth"].includes(x.category)));
+  // 수집가는 수가 커지는 순서로 붙어 있다
+  const at = ids.indexOf("life/cards16");
+  assert.deepEqual(ids.slice(at, at + 4), [16, 30, 50, 60].map(n => "life/cards" + n));
+});
+
+test("업적마다 서로 다른 제 그림이 있다", () => {
+  const ids = ["cards16", "cards30", "cards50", ...ACHIEVEMENTS.map(x => x[0])];
+  const art = ids.map(id => readFileSync(new URL(`../../assets/media/achievements/${id}.svg`, import.meta.url), "utf8"));
+  for (const svg of art) assert.match(svg, /^<svg [^>]*viewBox="0 0 96 96">/);
+  assert.equal(new Set(art).size, ids.length);
 });
 
 // Exercise the real damage/heal/status paths through the runtime event emitter.

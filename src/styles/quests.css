@@ -18,7 +18,7 @@
 .quest-line{display:grid;align-items:center;gap:10px;grid-template-columns:auto 1fr auto;padding:clamp(10px,1.8dvh,17px) 12px;background:#fff;border-radius:18px;margin-bottom:10px;border:1px solid #efdfc9;box-shadow:0 2px #e0c9a9,0 5px 10px #813b1009}
 .quest-line[data-ready=true]{border-color:#f6ba51;box-shadow:0 2px #eda941;background:linear-gradient(110deg,#fff,#fff6df)}
 .quest-line[data-done=true]{background:#fffaf0}
-.quest-icon{position:relative;display:grid;place-items:center;overflow:hidden;width:clamp(44px,14vw,58px);aspect-ratio:1;border-radius:16px;container-type:size}
+.quest-icon{position:relative;display:grid;place-items:center;overflow:hidden;width:clamp(44px,14vw,58px);aspect-ratio:1;border-radius:16px;background:center/cover;container-type:size}
 .quest-icon::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #1f22282b,inset 0 -3px #22133c2b}
 .quest-icon.camp{background:url(./media/road/quest.svg) 90% 60%/auto 118%}
 .quest-icon.woods{background:url(./media/road/isle-cabin.svg) center 38%/100% auto no-repeat,#49877b}
@@ -28,10 +28,6 @@
 .quest-icon.pyramid{background:url(./media/road/isle-pyramid.svg) center 34%/104% auto no-repeat,#5a4257}
 .quest-icon.chest{background:#525089;--turf:#eca439;--turf-l:#984f42;--turf-r:#682e45;--stone-under-l:#a6674d;--stone-under-r:#69263e}
 .quest-icon.chest svg{width:86%;overflow:visible}
-.quest-icon.cards{background:linear-gradient(140deg,#ac7cef,#5644ae)}
-.quest-icon.cards i{position:absolute;inset:22% 35% 21% 23%;rotate:-18deg;border-radius:5px;background:#fca64f;border:2px solid #fff5de;box-shadow:0 2px 3px #29114d77}
-.quest-icon.cards i+i{rotate:14deg;translate:35% 0;background:linear-gradient(55deg,#376ce9 50%,#6da4f8 50%)}
-.quest-icon.cards i+i::before{content:"";position:absolute;inset:23% 16%;background:#fff596;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)}
 .quest-line strong{font-size:15px}
 .quest-line label{display:flex;align-items:center;gap:7px;margin:0;font-size:11px;color:#705a50}
 .quest-line progress{flex:1;width:0;height:7px;appearance:none;border:none;accent-color:#439a7c}
@@ -47,11 +43,3 @@
 #quests .ticket{gap:3px}
 #quests .ticket i{width:17px;height:17px}
 @media(min-width:820px){#quests .quest-list{display:grid;grid-template-columns:repeat(2,1fr);column-gap:10px;align-content:start}.quest-list small{grid-column:1/-1}}
-
-#quests .quest-categories{display:flex;gap:4px;overflow-x:auto;flex:none;box-sizing:border-box;width:min(calc(100% - 28px),652px);margin:0 auto 9px;padding:2px 0;scrollbar-width:thin}
-#quests .quest-categories[hidden]{display:none}
-#quests .quest-categories button{flex:1 0 auto;min-height:32px;padding:5px 11px;background:#f1dfc6;font-size:13px}
-#quests .quest-categories button[aria-pressed=true]{background:#fffefa}
-.quest-icon.combat{background:linear-gradient(145deg,#e07950,#803d49);color:#fff0cb}
-.quest-icon.cave{background:linear-gradient(145deg,#766ca3,#352a50)}
-.quest-icon:is(.combat,.cave) svg{width:76%;height:76%}

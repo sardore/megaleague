@@ -15,21 +15,21 @@ export function questLog(saved, day = questDay()) {
 }
 export function objectives(log, road, size) {
   const list = [];
-  function add(group, key, title, detail, goal, tickets, current, category = null) {
+  function add(group, key, title, detail, goal, tickets, current) {
     const id = group + "/" + key, done = log.collected.includes(id);
-    list.push({ id, title, detail, goal, tickets, current: Math.min(goal, current), done, ready: !done && current >= goal, daily: group !== "life", category });
+    list.push({ id, title, detail, goal, tickets, current: Math.min(goal, current), done, ready: !done && current >= goal, daily: group !== "life" });
   }
   for (const [key, ...row] of daily) add(log.day, key, ...row, log[key]);
   add(log.day, "draws", "새 얼굴", "카드 1장 뽑기", 1, 1, log.draws);
   for (const [id, title, tickets] of [["1-3","첫 갈림길",2],["1-10","숲의 수호자",4],["2-10","심해 돌파",5],["3-10","화산의 정상",8],["4-10","사막 횡단",10],["4-20","황금 피라미드",12]]) {
-    add("life",id,title,id+" 클리어",1,tickets,Number(road.cleared(id)),"adventure");
+    add("life",id,title,id+" 클리어",1,tickets,Number(road.cleared(id)));
   }
   const opened = STAGES.filter(s => s.chest && road.opened(s.id)).length;
-  add("life","chests","보물 사냥꾼","모험 상자 3개 열기",3,3,opened,"adventure");
-  for (const n of [16,30,50]) add("life","cards"+n,"수집가 "+n,"서로 다른 캐릭터 "+n+"종 보유",n,n===16?2:5,size,"growth");
-  for (const [id, title, detail, goal, tickets, category, key] of ACHIEVEMENTS) {
+  add("life","chests","보물 사냥꾼","모험 상자 3개 열기",3,3,opened);
+  for (const n of [16,30,50]) add("life","cards"+n,"수집가 "+n,"서로 다른 캐릭터 "+n+"종 보유",n,n===16?2:5,size);
+  for (const [id, title, detail, goal, tickets, key] of ACHIEVEMENTS) {
     const current = key === "cards" ? size : (log.progress?.[key] || 0);
-    add("life",id,title,detail,goal,tickets,current,category);
+    add("life",id,title,detail,goal,tickets,current);
   }
   return list;
 }
