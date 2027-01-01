@@ -47,3 +47,11 @@
 #quests .ticket{gap:3px}
 #quests .ticket i{width:17px;height:17px}
 @media(min-width:820px){#quests .quest-list{display:grid;grid-template-columns:repeat(2,1fr);column-gap:10px;align-content:start}.quest-list small{grid-column:1/-1}}
+
+#quests .quest-categories{display:flex;gap:4px;overflow-x:auto;flex:none;box-sizing:border-box;width:min(calc(100% - 28px),652px);margin:0 auto 9px;padding:2px 0;scrollbar-width:thin}
+#quests .quest-categories[hidden]{display:none}
+#quests .quest-categories button{flex:1 0 auto;min-height:32px;padding:5px 11px;background:#f1dfc6;font-size:13px}
+#quests .quest-categories button[aria-pressed=true]{background:#fffefa}
+.quest-icon.combat{background:linear-gradient(145deg,#e07950,#803d49);color:#fff0cb}
+.quest-icon.cave{background:linear-gradient(145deg,#766ca3,#352a50)}
+.quest-icon:is(.combat,.cave) svg{width:76%;height:76%}

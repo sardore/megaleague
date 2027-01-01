@@ -1,5 +1,6 @@
 import { onRaidUnitDefeated } from "../features/boss-raid.js";
 import { triggerGraveUp } from "../features/weller.js";
+import { recordAchievementStatus } from "./achievement-metrics.js";
 import { fillFreezeActive, healingBecomesDamage, isZombie, statusLabel, undeadPreventsDeath } from './status-rules.js';
 
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
@@ -81,7 +82,9 @@ export function applyStatus(g, u, s, d, source = null, presentationMeta = null, 
     queueCombatNotice(g, u, `${state_engine_entities.STATUS[s]} 면역`, "immune");
     return false;
   }
-  u.statuses[s] = Math.max(status(u, s), d);
+  const previousDuration = status(u, s);
+  u.statuses[s] = Math.max(previousDuration, d);
+  if (u.statuses[s] > previousDuration) recordAchievementStatus(g, source, u, s);
   if (s === "freeze") u.fillFreeze = !!options.untilEnergyFull;
   u.statusAppliedTurnSerial ||= {};
   u.statusAppliedTurnSerial[s] = g.turnSerial;

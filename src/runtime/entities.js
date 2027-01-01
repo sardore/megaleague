@@ -5,6 +5,7 @@ export const state_runtime_entities = {
   BattleEventEngine: undefined
 };
 import { findUnit } from "../engine/combat.js";
+import { recordAchievementEvent } from "../engine/achievement-metrics.js";
 import { canPayAction, energyStore, gainEnergy, spendAction } from "../engine/energy.js";
 import { cardHasCapability } from "../engine/entities.js";
 import { state_runtime_config } from "./config.js";
@@ -136,6 +137,7 @@ export function initializeRuntimeEntities() {
       g.appliedEventIds.add(event.eventId);
       g.eventLog.push(event);
       if (g.eventLog.length > state_runtime_config.GameConfig.maxEventLog) g.eventLog.splice(0, g.eventLog.length - state_runtime_config.GameConfig.maxEventLog);
+      recordAchievementEvent(g, event);
       state_runtime_config.EventBus.emit(event);
       return event;
     };
