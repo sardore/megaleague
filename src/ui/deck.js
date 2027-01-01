@@ -1,4 +1,4 @@
-import { banText } from "../app/road.js";
+import { banText, landOf } from "../app/road.js";
 import { ownsCard } from "../app/collection.js";
 import { leagueCrest } from "./league-crests.js";
 // Owned mutable state. Imported by the subsystem and its explicit consumers.
@@ -396,22 +396,39 @@ export function initializeUiDeck() {
     passive: true
   });
 }
+const adventureMusic = {
+  forest: "01-Canopy-Rush",
+  sea: "02-Riptide",
+  volcano: "03-Caldera",
+  desert: "04-Scarab-Throne",
+  pyramid: "04-Scarab-Throne"
+};
 export function ensureBgmAudio() {
-  if (state_ui_deck.bgm.audio) return true;
+  const bgm = state_ui_deck.bgm;
+  const game = state_ui_battle_state.game;
+  const track = game?.stage && adventureMusic[landOf(game.stage)];
+  const src = track ? `assets/media/adventure/${track}.mp3` : state_ui_deck.BGM_AUDIO_SRC;
   try {
-    const audio = new Audio();
-    audio.src = state_ui_deck.BGM_AUDIO_SRC;
-    audio.preload = "auto";
-    audio.loop = true;
-    audio.playsInline = true;
-    audio.setAttribute?.("playsinline", "");
-    audio.setAttribute?.("webkit-playsinline", "");
-    audio.addEventListener("error", () => {
-      console.warn("BGM 오디오를 불러오지 못했습니다.");
-    });
-    state_ui_deck.bgm.audio = audio;
-    updateBgmVolume();
-    audio.load?.();
+    if (!bgm.audio) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.loop = true;
+      audio.playsInline = true;
+      audio.setAttribute?.("playsinline", "");
+      audio.setAttribute?.("webkit-playsinline", "");
+      audio.addEventListener("error", () => {
+        console.warn("BGM 오디오를 불러오지 못했습니다.");
+      });
+      bgm.audio = audio;
+    }
+    if (bgm.src !== src) {
+      bgm.audio.src = src;
+      bgm.src = src;
+    } else if (track && bgm.token !== game.token) {
+      // 같은 지역 재도전은 처음부터, 진행 중인 전투 복귀는 듣던 위치부터.
+      bgm.audio.currentTime = 0;
+    }
+    bgm.token = game?.token;
     return true;
   } catch (err) {
     console.warn("BGM 초기화 실패", err);
