@@ -62,6 +62,8 @@ export function playVisualsCoreBase() {
     playInstantUnitPopup(v);
   }, delay));
 }
+/** 차례를 쥐고 있는 연출은 정해진 시간을 넘기지 못한다. 앱을 오가다 끊긴 연출을 기다리면 판이 멈춘다 */
+const within = (work, ms = 9000) => Promise.race([work, new Promise(resolve => TimerManager.native.setTimeout(resolve, ms))]);
 export function playVisuals() {
   const visualGame = state_ui_battle_state.game;
   const {raidStrikes, clocks, hypers, recalls, geno, weller, elixian, fox, jc, rest} =
@@ -94,11 +96,12 @@ export function playVisuals() {
   const extras = tracked.result?.extras || [];
   if (clocks.length) {
     state_ui_battle_state.visualHoldMs = Math.max(state_ui_battle_state.visualHoldMs, 4200);
-    state_features_timeora.timeVisualChain = state_features_timeora.timeVisualChain.then(() => Promise.allSettled([tracked.done, ...extras])).then(() => {
+    state_features_timeora.timeVisualChain = state_features_timeora.timeVisualChain.then(() => within(Promise.allSettled([tracked.done, ...extras]))).then(() => {
       if (state_ui_battle_state.game?.battleId !== visualGame?.battleId) return;
       timeSetInputLock(true, true);
-      return timePlayClockRotationOverlay(clocks);
+      return within(timePlayClockRotationOverlay(clocks));
     }).finally(() => {
+      document.querySelectorAll(".time-clock-action-overlay").forEach(overlay => overlay.remove());   // 기다리다 그만둔 시계가 화면을 덮은 채 남지 않게
       if (state_ui_battle_state.game?.battleId !== visualGame?.battleId) return;
       timeSetInputLock(false);
       timeMarkTimeline(state_ui_battle_state.game, "clockLockReleased");

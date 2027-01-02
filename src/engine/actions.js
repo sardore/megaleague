@@ -369,10 +369,11 @@ export function admitLegalAction(g, t, s, a) {
   const sameTarget = (x, y) => !x?.target && !y?.target || x?.target && y?.target && x.target.team === y.target.team && String(x.target.slot) === String(y.target.slot) && (y.target.uid == null || y.target.uid === unitAt(g, x.target.team, x.target.slot)?.uid);
   const actor = unitAt(g, t, s);
   const legal = legalActions(g, t, s).find(l => l.type === a.type && sameTarget(l, a)
-    && (!l.paymentPlan || !a.paymentPlan || ["R", "W", "B"].every(c => l.paymentPlan[c] === a.paymentPlan[c])) && ACTION_IDENTITY_KEYS.every(k => identityValue(l, k, actor) === identityValue(a, k, actor)));
+    && (!l.paymentPlan || !a.paymentPlan || l.copySkill || ["R", "W", "B"].every(c => l.paymentPlan[c] === a.paymentPlan[c])) && ACTION_IDENTITY_KEYS.every(k => identityValue(l, k, actor) === identityValue(a, k, actor)));
   if (!legal) return null;
   const admitted = { ...a };
-  if (legal.paymentPlan) admitted.paymentPlan = { ...legal.paymentPlan };
+  // 복사한 기술의 목록에는 낼 수 있는 조합 하나만 실린다. 다른 색을 골랐으면 고른 대로 두고, 낼 수 있는지는 실행부가 본다
+  if (legal.paymentPlan && !(legal.copySkill && a.paymentPlan)) admitted.paymentPlan = { ...legal.paymentPlan };
   for (const key of [...ACTION_IDENTITY_KEYS, "target", "targetShape", "copyTargetType"]) {
     if (key in legal) admitted[key] = legal[key]; else delete admitted[key];
   }

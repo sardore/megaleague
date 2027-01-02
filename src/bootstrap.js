@@ -29,6 +29,7 @@ import { initializeOnlineLobby } from './online/lobby.js';
 import { initializeOnlineStart } from './online/start.js';
 import { initializeOnlineCommands } from './online/commands.js';
 import { initializeOnlineSnapshots } from './online/snapshots.js';
+import { initializePresence } from './online/presence.js';
 import { initializeFeaturesTimeora } from './features/timeora.js';
 import { initializePresentationIntroductions } from './presentation/introductions.js';
 import { initializeAiSpecialists } from './ai/specialists.js';
@@ -83,6 +84,7 @@ export function initializeApplication() {
   initializeOnlineStart();
   initializeOnlineCommands();
   initializeOnlineSnapshots();
+  initializePresence();
   initializeFeaturesTimeora();
   initializeAiSpecialists();
   initializeOnlineChat();

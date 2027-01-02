@@ -29,6 +29,7 @@ import { closeSheet, faceHTML, gemsHTML, hpText, openChoice, pickDiscard, pickEn
 import { skillFaceHTML } from "./skill-tile.js";
 import { state_ui_results } from "./results.js";
 import { buildAIDeck } from "./setup.js";
+import { actionRefused, submitAction } from "./submit-action.js";
 import { state_ui_targeting } from "./targeting.js";
 export function openTimeAccelerationGather(a, t, s, u) {
   const peek = timePeekGather(u, state_ui_battle_state.game, t);
@@ -66,8 +67,8 @@ export function openGatherGainsOverflow(a, t, s, u, gains, {
       return;
     }
     submitted = false;
-    const lead = state_ui_battle_state.$("#modalContent header p");
-    if (lead) lead.textContent = "전투 상황이 바뀜. 닫고 다시 하기";
+    const lead = state_ui_battle_state.$("#modal.open header p");
+    if (lead) lead.textContent = "전투 상황이 바뀜. 닫고 다시 하기"; else actionRefused();
   };
   if (overflow <= .001) {
     submit({
@@ -121,8 +122,7 @@ export function playerGather(a) {
   a.gatherProposal = proposal;
   if (existingHalf) log(state_ui_battle_state.game, `${u.name}: 기존 ${col} 반에너지와 합치기 위해 자연 수급 색이 ${col}로 고정.`);
   if (totalEnergy(u, actor) + amt <= max + .001) {
-    const executed = execute(state_ui_battle_state.game, t, s, a);
-    if (executed) afterAction();
+    submitAction(t, s, a);
     return;
   }
   discardForGather(a, t, s, u, store, { c: col, a: amt }, max);
@@ -131,7 +131,7 @@ export function playerGather(a) {
 export function discardForGather(a, t, s, u, store, fresh, max) {
   const commit = () => {
     state_ui_battle_state.$("#modal").classList.remove("open");
-    if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
+    submitAction(t, s, a);
   };
   delete a.replaceIndices;
   pickDiscard({
@@ -176,7 +176,7 @@ export function openMysticExtras(actions, plan) {
     },
     onConfirm({ match }) {
       state_ui_battle_state.$("#modal").classList.remove("open");
-      if (execute(state_ui_battle_state.game, t, s, match)) afterAction();
+      submitAction(t, s, match);
     }
   });
 }
@@ -194,7 +194,7 @@ export function openTargetEnergyInteraction(actions, target) {
     commit = action => {
       state_ui_battle_state.$("#modal").classList.remove("open");
       const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn];
-      if (execute(state_ui_battle_state.game, t, s, action)) afterAction();
+      submitAction(t, s, action);
     };
   // Nothing to pick from: the rest of the skill (damage etc.) still happens, so run it without an empty chooser.
   if (!entries.length) return commit({
@@ -448,7 +448,9 @@ export function scheduleAI() {
     // and sends the resulting authoritative state to both clients.
     if (!forced || state_ui_deck.p2p?.role !== "host") return;
     if (state_ui_battle_state.onlineAutoCommandOwner) return;
+    const delay = Math.max(Number(state_ui_battle_state.$("#speed")?.value || 900), state_ui_battle_state.visualHoldMs);
     const automaticOwner = {
+      dueAt: Date.now() + delay,
       game: state_ui_battle_state.game,
       token,
       serial,
@@ -495,16 +497,16 @@ export function scheduleAI() {
       state_ui_battle_state.onlineAutoCommandActive = false;
       state_ui_battle_state.busy = false;
       if (!executed) {
+        // 여기서 그만두면 아무도 이 차례를 넘겨 줄 수 없다. 혼자 하는 판처럼 차례를 안전하게 끝낸다
         systems.__megaRecordRecoveredError?.(new Error("ONLINE_AUTOMATIC_ACTION_REJECTED"), "scheduleAI.online-automatic");
-        systems.OnlineRuntime?.projection?.request?.("automatic-rejected", {
-          phase: "IN_BATTLE",
-          canonicalRevision: Number(state_ui_battle_state.game.networkRevision || 0)
-        });
-        return;
+        const live = state_ui_battle_state.game;
+        if (live.turnSerial === serial && !live.winner && !live.pendingClockTurnAdvance) {
+          log(live, `${u?.name || "빈 슬롯"}: 예약 행동을 할 수 없어 차례를 넘김.`, "turn");
+          endTurn(live, t, s, false);
+        }
       }
       afterAction();
     };
-    const delay = (Math.max(Number(state_ui_battle_state.$("#speed")?.value || 900), state_ui_battle_state.visualHoldMs));
     const scope = systems.OnlineRuntime?.sessionScope;
     if (!scope || scope.closed) {
       state_ui_battle_state.onlineAutoCommandOwner = null;

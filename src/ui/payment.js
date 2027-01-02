@@ -2,6 +2,7 @@ import { syncStageScene } from "../presentation/stage-scene.js";
 import { state_runtime_presentation } from "../runtime/presentation.js";
 import { state_runtime_state } from "../runtime/state.js";
 import { paintChoiceTarget } from "./interactions.js";
+import { submitAction } from "./submit-action.js";
 import { timeClockVisualSaturation } from "../presentation/clock-saturation.js";
 import { renderRaidBattleStatus } from "../features/boss-raid.js";
 import { specDecorateBattle } from "../features/spectators.js";
@@ -19,7 +20,6 @@ import { collectTargetEnergyEntries, lifeRainHealPool } from "../engine/effects.
 import { owedFor } from "../engine/neg-energy.js";
 import { allEnergy, energyStore, findPaymentPlan, reqAcceptsCounts, spendPaymentPlan, switchCost, transformedSkillReq } from "../engine/energy.js";
 import { actionSkillHasEffect, actionSkillHasTag, card, cardHasCapability, skillDefHasEffect, skillOf } from "../engine/entities.js";
-import { execute } from "../engine/execution.js";
 import { colorAmount, enumerateDiscardSpecs } from "../features/character-rules.js";
 import { state_features_dragon_memory } from "../features/dragon-memory.js";
 import { openFoxStrikeChoice } from "../features/foxious.js";
@@ -264,7 +264,7 @@ export function openSwitchPayment(a) {
     need = switchCost(u),
     next = state_ui_battle_state.game.teams[t].bench[a.bench];
   if (!need) {
-    if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
+    submitAction(t, s, a);
     return;
   }
   const store = energyStore(u, cardHasCapability(u, "dualActor") ? "beast" : null),
@@ -287,10 +287,7 @@ export function openSwitchPayment(a) {
     check,
     onConfirm({ plan }) {
       state_ui_battle_state.$("#modal").classList.remove("open");
-      if (execute(state_ui_battle_state.game, t, s, {
-        ...a,
-        switchPaymentPlan: plan
-      })) afterAction();
+      submitAction(t, s, { ...a, switchPaymentPlan: plan });
     }
   });
 }
@@ -299,7 +296,7 @@ export function finalizeChosenPlayerAction(a) {
   if (overflowIntercept?.handled) return overflowIntercept.value;
   let [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn];
   state_ui_battle_state.$("#modal").classList.remove("open");
-  if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
+  submitAction(t, s, a);
 }
 export function openLifeRainSlider(a) {
   const [t, s] = state_ui_battle_state.game.order[state_ui_battle_state.game.turn],

@@ -8,7 +8,9 @@ export const state_online_commands = {
 import { unitAt } from "../engine/actions.js";
 import { execute } from "../engine/execution.js";
 import { applyManualSummonAction, normalizePendingSummonTurns } from "./emotes.js";
-import { applyAuthoritativeOnlineState, sendAuthoritativeOnlineState } from "./snapshots.js";
+import { applyAuthoritativeOnlineState, sendAuthoritativeOnlineState, stateOnTheWay } from "./snapshots.js";
+import { Pace, backlog, lineOf } from "./pace.js";
+import { sessionRuntime } from "./session-model.js";
 import { onlineStartIdentity, scheduleOnlineStartCommittedRetry, sendOnlineStartCommitted } from "./start.js";
 import { systems } from "../runtime/systems.js";
 import { afterAction, scheduleAI } from "../ui/action-choices.js";
@@ -22,6 +24,8 @@ export function initializeOnlineCommands() {
     let retryTimer = 0;
     let stateProbeTimer = 0;
     let commandSerial = 0;
+    const pace = new Pace({ most: 8000 });
+    const line = () => lineOf(sessionRuntime.activeSession);
     const hostResults = new Map();
     const resolutionTrace = [];
     const sessionScope = () => systems.OnlineRuntime?.sessionScope || null;
@@ -63,6 +67,7 @@ export function initializeOnlineCommands() {
     } = {}) => {
       const previous = pending;
       clearRetry();
+      pace.clear();
       pending = null;
       if (previous) {
         resolutionTrace.push(Object.freeze({
@@ -85,6 +90,8 @@ export function initializeOnlineCommands() {
     };
     const sendPending = () => {
       if (!pending || !state_ui_deck.p2p?.connected || pending.suspendedAt) return false;
+      if (pace.waiting(line()) || pending.attempts && backlog(sessionRuntime.activeSession) > 0) return false;
+      pace.sent(pending.acked ? "state" : "action", line());
       pending.attempts++;
       pending.lastSentAt = Date.now();
       if (!pending.acked) return onlineSafeSend(pending.packet);
@@ -243,6 +250,15 @@ export function initializeOnlineCommands() {
         reason: cached ? cached.reason || (cached.accepted ? "accepted-by-authority" : "rejected-by-authority") : "not-observed-by-authority"
       } : null;
     };
+    /** 행동은 받았지만 시계 연출이 끝나야 차례가 넘어간다. 그 전에 끝났다고 답하면 참가자의 버튼이 먼저 켜지고, 그때 누른 것은 버려진다 */
+    const committing = actionId => !!actionId && !!state_ui_battle_state.game?.pendingClockTurnAdvance && state_ui_deck.p2p?.__pendingAuthoritativeAck === actionId;
+    /** 되물음에 답한다. 그 답이 담긴 판이 이미 가는 중이면 또 보내지 않는다 */
+    const answer = actionId => {
+      const id = committing(actionId) ? "" : String(actionId || ""),
+        cached = id ? hostResults.get(id) : null;
+      if (stateOnTheWay(id)) return false;
+      return sendAuthoritativeOnlineState([], cached?.accepted ? id : null, true, resolutionFor(id));
+    };
     const receiveActionRequest = msg => {
       const bossMode = !!state_ui_battle_state.game?.bossRaid?.online,
         expectedMode = bossMode ? "BOSS_COOP" : "PVP";
@@ -263,7 +279,7 @@ export function initializeOnlineCommands() {
           reason: cached.reason || "duplicate",
           turnSerial: state_ui_battle_state.game.turnSerial
         });
-        sendAuthoritativeOnlineState([], cached.accepted ? actionId : null, true, resolutionFor(actionId));
+        answer(actionId);
         return true;
       }
       const current = state_ui_battle_state.game.order?.[state_ui_battle_state.game.turn] || [];
@@ -346,6 +362,7 @@ export function initializeOnlineCommands() {
         resolution: `authority:${status}`
       });
       state_ui_battle_state.busy = false;
+      if (status !== "accepted") state_ui_battle_state.actionNotice = { turnSerial: Number(state_ui_battle_state.game?.turnSerial || 0), text: "행동이 전해지지 않음. 다시 고르기" };
       return Object.freeze({
         settled: true,
         status,
@@ -353,7 +370,8 @@ export function initializeOnlineCommands() {
       });
     };
     const requestResolution = (reason = "authoritative-resume") => {
-      if (!pending || !state_ui_deck.p2p?.connected) return false;
+      if (!pending || !state_ui_deck.p2p?.connected || pace.waiting(line())) return false;
+      pace.sent("resume", line());
       pending.reconciliationRequestedAt = Date.now();
       pending.reconciliationReason = String(reason);
       return !!systems.OnlineRuntime?.sendControl?.({
@@ -401,13 +419,14 @@ export function initializeOnlineCommands() {
         pending.acked = true;
         pending.ackAt = Date.now();
         pending.ackRejected = msg.accepted !== true;
-        return sendPending();
+        pace.answered();
+        if (pending.ackRejected) return sendPending();
+        pace.sent("state", line());   // 방장이 받았으니 판이 곧 온다. 기다려도 안 올 때만 묻는다
+        return true;
       }
       if (msg.type === "authoritativeState") return applyAuthoritativeOnlineState(msg);
       if (msg.type === "stateRequest" && state_ui_deck.p2p?.role === "host") {
-        const actionId = String(msg.actionId || ""),
-          cached = actionId ? hostResults.get(actionId) : null;
-        sendAuthoritativeOnlineState([], cached?.accepted ? actionId : null, true, resolutionFor(actionId));
+        answer(msg.actionId);
         return true;
       }
       if (msg.type === "syncProbe" && state_ui_deck.p2p?.role === "host" && (state_ui_battle_state.game?.mode === "online" || state_ui_battle_state.game?.bossRaid?.online)) {
@@ -417,11 +436,7 @@ export function initializeOnlineCommands() {
           scheduleOnlineStartCommittedRetry(state_ui_deck.p2p.startCommitPacket, 1);
         }
         const differs = Number(msg.turnSerial) !== Number(state_ui_battle_state.game.turnSerial) || Number(msg.revision || 0) !== Number(state_online_commands.onlineAuthoritativeRevision || 0) || !!msg.pendingActionId || !!awaitingIdentity;
-        if (differs) {
-          const actionId = String(msg.pendingActionId || ""),
-            cached = actionId ? hostResults.get(actionId) : null;
-          sendAuthoritativeOnlineState([], cached?.accepted ? actionId : null, true, resolutionFor(actionId));
-        }
+        if (differs) answer(msg.pendingActionId);
         return true;
       }
       return false;
@@ -443,6 +458,7 @@ export function initializeOnlineCommands() {
         const scope = sessionScope();
         if (!scope || scope.closed) return false;
         pending.suspendedAt ||= Date.now();
+        pace.clear();
         requestResolution(`resume:${reason}`);
         retryTimer = scope.setInterval(() => requestResolution(`resume-retry:${reason}`), 650, "online-action-resolution-retry", {
           phase: "SESSION"
@@ -482,6 +498,11 @@ export function initializeOnlineCommands() {
       }
       return view();
     };
+    /** 상대가 돌아왔다. 늘어난 기다림을 접고 바로 다시 보낸다 */
+    const hurry = () => {
+      pace.clear();
+      return pending?.suspendedAt ? requestResolution("peer-returned") : sendPending();
+    };
     const resetBattle = () => {
       closeSession();
       return true;
@@ -496,6 +517,7 @@ export function initializeOnlineCommands() {
       resumeSession,
       closeSession,
       resetBattle,
+      hurry,
       clearPending,
       hasPending,
       pendingActionId,

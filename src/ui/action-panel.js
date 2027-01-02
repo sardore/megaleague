@@ -24,6 +24,8 @@ import { actionButton, openSwitchPayment } from "./payment.js";
 import { clearForecast, showForecast } from "./damage-forecast.js";
 import { skillPressed } from "./skill-feedback.js";
 import { skillTile } from "./skill-tile.js";
+import { submitAction } from "./submit-action.js";
+import { peerAwayText } from "../online/presence.js";
 import { state_ui_results } from "./results.js";
 import { localTeamFor, state_ui_setup } from "./setup.js";
 import { actionPanelSurfaceContext, chooseOrExecute } from "./targeting.js";
@@ -361,6 +363,7 @@ function fieldHint(g) {
     : "아로마필드 · 상대 진영 회복 +10 · 내 회복/방어 -10";
   return "";
 }
+const noticeFor = g => state_ui_battle_state.actionNotice?.turnSerial === Number(g.turnSerial || 0) ? state_ui_battle_state.actionNotice.text : "";
 export function renderBaseActions(viewModel = null) {
   const panelView = viewModel || state_ui_action_panel.ActionPanelViewModelOwner.build(state_ui_battle_state.game);
   let box = state_ui_battle_state.$("#actionButtons"),
@@ -370,8 +373,9 @@ export function renderBaseActions(viewModel = null) {
   const inputProjection = panelView.projection;
   box.innerHTML = "";
   let dual = cardHasCapability(u, "dualActor") && state_ui_battle_state.game.dualActorController?.uid === u.uid ? ` · ${state_ui_battle_state.game.dualActorController.actor === "beast" ? "빙마 행동" : "기수 행동"}` : "";
-  state_ui_battle_state.$("#actionTitle").textContent = state_ui_battle_state.game.winner ? "전투 종료" : state_ui_battle_state.busy ? state_ui_battle_state.game?.mode === "online" ? state_ui_battle_state.onlineAutoCommandActive ? "예약 행동 처리 중…" : state_online_commands.OnlineActionAdmissionOwner.hasPending() ? "행동 동기화 중…" : "온라인 처리 중…" : "AI 계산 중…" : inputProjection.ownsCurrentActor ? u && !u.dead ? `${u.name}${dual}` : `슬롯 ${s + 1} 출전` : state_ui_battle_state.game.mode === "online" ? "상대 행동 대기 중…" : "자동 진행 중";
-  state_ui_battle_state.$("#actionHint").textContent = state_ui_battle_state.pendingSkill ? "유효한 대상을 선택하세요." : fieldHint(state_ui_battle_state.game);
+  const away = (state_ui_battle_state.busy || !inputProjection.ownsCurrentActor) && peerAwayText();
+  state_ui_battle_state.$("#actionTitle").textContent = state_ui_battle_state.game.winner ? "전투 종료" : away ? away : state_ui_battle_state.busy ? state_ui_battle_state.game?.mode === "online" ? state_ui_battle_state.onlineAutoCommandActive ? "예약 행동 처리 중…" : state_online_commands.OnlineActionAdmissionOwner.hasPending() ? "행동 동기화 중…" : "온라인 처리 중…" : "AI 계산 중…" : inputProjection.ownsCurrentActor ? u && !u.dead ? `${u.name}${dual}` : `슬롯 ${s + 1} 출전` : state_ui_battle_state.game.mode === "online" ? "상대 행동 대기 중…" : "자동 진행 중";
+  state_ui_battle_state.$("#actionHint").textContent = state_ui_battle_state.pendingSkill ? "유효한 대상을 선택하세요." : noticeFor(state_ui_battle_state.game) || fieldHint(state_ui_battle_state.game);
   if (state_ui_battle_state.game.winner) {
     box.innerHTML = '<button id="sameRestart" data-action-panel-meta="terminal">같은 조건으로 재시작</button><button data-nav="home" data-action-panel-meta="terminal">메인 메뉴</button>';
     state_ui_battle_state.$("#sameRestart").onclick = () => startBattle(state_ui_battle_state.game.seed);
@@ -386,14 +390,11 @@ export function renderBaseActions(viewModel = null) {
   }
   if (state_ui_battle_state.busy || !controllable || !inputProjection.canAct) return;
   if (!u || u.dead) {
-    acts.forEach(a => actionButton(box, a.label, () => {
-      const executed = execute(state_ui_battle_state.game, t, s, a);
-      if (executed) afterAction();
-    }));
+    acts.forEach(a => actionButton(box, a.label, () => submitAction(t, s, a)));
     return;
   }
   let speedDelay = acts.find(a => a.type === "speedDelay");
-  if (speedDelay) {
+  if (speedDelay && state_ui_battle_state.game.mode !== "online") {
     let token = state_ui_battle_state.game.token,
       serial = state_ui_battle_state.game.turnSerial;
     state_ui_battle_state.busy = true;
@@ -409,7 +410,7 @@ export function renderBaseActions(viewModel = null) {
     });
     return;
   }
-  let scheduled = acts.find(a => a.type === "scheduled");
+  let scheduled = speedDelay || acts.find(a => a.type === "scheduled");
   if (scheduled) {
     if (state_ui_battle_state.game.mode === "online") {
       state_ui_battle_state.$("#actionTitle").textContent = state_ui_deck.p2p?.role === "host" ? "예약 행동 처리 중…" : "예약 행동 동기화 중…";
@@ -455,8 +456,7 @@ export function renderBaseActions(viewModel = null) {
     const button = actionButton(box, a.label, () => {
       if (a.type === "gather") return playerGather(a);
       if (a.type === "switch") return openSwitchPayment(a);
-      const executed = execute(state_ui_battle_state.game, t, s, a);
-      if (executed) afterAction();
+      submitAction(t, s, a);
     });
     button.dataset.command = a.type;
     if (a.type === "switch") {
@@ -485,7 +485,7 @@ export function openCustomNaturalGather(a, t, s, u) {
   delete a.forcedDirectColor;
   if (existingHalf) log(state_ui_battle_state.game, `${u.name}: 기존 ${col} 반에너지와 합치기 위해 자연 수급 색이 ${col}로 고정.`);
   if (overflow <= .001) {
-    if (execute(state_ui_battle_state.game, t, s, a)) afterAction();
+    submitAction(t, s, a);
     return;
   }
   discardForGather(a, t, s, u, store, { c: col, a: amt }, max);

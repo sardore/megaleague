@@ -43,11 +43,13 @@ export function p2pSend(data) {
   }
 }
 export function serializeOnlineBattleProjection(g = state_ui_battle_state.game) {
-  const eventTail = Array.isArray(g?.eventLog) ? g.eventLog.slice(-state_runtime_config.GameConfig.maxOnlineEventTail) : [];
+  // 지난 사건 기록은 방장이 규칙을 계산할 때만 쓴다. 판 무게의 대부분이라 함께 보내면 느린 데이터에서는 차례가 안 넘어간다. 상대는 끝났는지만 알면 된다
+  const ending = Array.isArray(g?.eventLog) ? g.eventLog.filter(event => event?.type === "BATTLE_ENDED") : [];
   const logTail = Array.isArray(g?.logs) ? g.logs.slice(-state_runtime_config.GameConfig.maxOnlineLogTail) : [];
   return JSON.stringify(g, function (k, v) {
     if (k === "token") return undefined;
-    if (this === g && k === "eventLog") return eventTail;
+    if (this === g && k === "clockTimeline") return undefined;
+    if (this === g && k === "eventLog") return ending;
     if (this === g && k === "logs") return logTail;
     return v;
   });

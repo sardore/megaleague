@@ -170,6 +170,8 @@ export function freshSession({
     queueReturnTimerId: 0,
     declinedMatchId: "",
     peerAway: false,
+    peerHidden: false,
+    heldAction: null,
     committed: false,
     committedAt: 0,
     connection: null,

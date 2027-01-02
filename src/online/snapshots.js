@@ -8,6 +8,8 @@ import { processPendingTraitChoice, scheduleAI } from "../ui/action-choices.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { startBgm, state_ui_deck } from "../ui/deck.js";
 import { visualDelivery } from "./visual-delivery.js";
+import { Pace, backlog, lineOf } from "./pace.js";
+import { sessionRuntime } from "./session-model.js";
 import { state_presentation_coordinates } from "../presentation/coordinates.js";
 // Capture against this client's current layout before restoring a snapshot that
 // may remove a defeated target. Never reuse another client's pixel coordinates.
@@ -32,6 +34,23 @@ function receiveAuthoritativeVisuals(msg) {
     }
     return delivery.batches(msg).filter(batch => delivery.received.has(batch.id)).map(batch => batch.id);
   };
+}
+const statePace = new Pace();
+const answeredBy = (packet, actionId) => !actionId || packet.ackActionId === actionId || packet.actionResolution?.actionId === actionId;
+/** 참가자가 기다리는 답(actionId)이 담긴 지금 판이 이미 가고 있는가 */
+export function stateOnTheWay(actionId = null) {
+  const packet = state_ui_deck.p2p?.__reliableStatePacket, session = sessionRuntime.activeSession;
+  if (!packet || Number(packet.revision) !== Number(state_online_commands.onlineAuthoritativeRevision || 0) || !answeredBy(packet, actionId)) return false;
+  if (Number(state_ui_deck.p2p.__reliableStateAck || 0) >= Number(packet.revision)) return false;
+  return statePace.waiting(lineOf(session)) || lineOf(session) === statePace.line && backlog(session) > 0;
+}
+export const stateArrived = revision => { if (Number(revision) === statePace.key) statePace.answered(); };
+export function resendOnlineState() {
+  const packet = state_ui_deck.p2p?.__reliableStatePacket;
+  if (!packet || Number(state_ui_deck.p2p.__reliableStateAck || 0) >= Number(packet.revision || 0) || stateOnTheWay()) return false;
+  const sent = onlineSafeSend(packet);
+  if (sent) statePace.sent(Number(packet.revision), lineOf(sessionRuntime.activeSession));
+  return sent;
 }
 export function sendAuthoritativeOnlineState(visuals = [], ackActionId = null, force = false, actionResolution = null) {
   systems.__megaSpectatorR18?.beforeAuthoritativeState?.(visuals);
@@ -63,12 +82,13 @@ export function sendAuthoritativeOnlineState(visuals = [], ackActionId = null, f
     ackActionId: ackActionId || null,
     actionResolution: normalizedResolution,
     visualPacketId: packet.length ? `${state_ui_battle_state.game.turnSerial}:${revision}` : null,
-    visuals: packet,
-    visualBatches,
+    visualBatches,   // 연출은 여기 한 번만 싣는다
     forced: !!force
   };
   const sent = onlineSafeSend(authoritativePacket);
-  systems.LifecycleManager?.continuity?.authoritativeSettled?.({
+  if (sent) statePace.sent(revision, lineOf(sessionRuntime.activeSession));
+  // 상대가 되물어 같은 판을 다시 보낸 것이면 내 화면은 그대로다
+  if (!force) systems.LifecycleManager?.continuity?.authoritativeSettled?.({
     source: "host-authoritative-publication",
     mode: bossOnline ? "BOSS_COOP" : "PVP",
     revision,
@@ -81,7 +101,6 @@ export function sendAuthoritativeOnlineState(visuals = [], ackActionId = null, f
     // The reliable retry loop can then publish this exact revision once transport recovers.
     state_ui_deck.p2p.__reliableStatePacket = authoritativePacket;
     state_ui_deck.p2p.__reliableStateAck = Math.min(Number(state_ui_deck.p2p.__reliableStateAck || 0), revision - 1);
-    state_ui_deck.p2p.__reliableStateSentAt = sent ? Date.now() : 0;
   }
   systems.__megaSpectatorR18?.afterAuthoritativeState?.(sent);
   return sent;

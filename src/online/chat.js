@@ -2,6 +2,7 @@ import { TimerManager } from "../runtime/timers.js";
 import { onlineCurrentMatchId } from "./commands.js";
 import { registerOnlineConnectionRoute } from "./connection.js";
 import { sendOnlineEmote } from "./emotes.js";
+import { resendOnlineState, stateArrived } from "./snapshots.js";
 import { systems } from "../runtime/systems.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { state_ui_deck } from "../ui/deck.js";
@@ -54,7 +55,6 @@ export function initializeOnlineChat() {
       if (state_ui_deck.p2p) {
         state_ui_deck.p2p.__reliableStatePacket = null;
         state_ui_deck.p2p.__reliableStateAck = 0;
-        state_ui_deck.p2p.__reliableStateSentAt = 0;
       }
       return this.debug();
     },
@@ -177,15 +177,10 @@ function sendOnlinePacketSafe(packet) {
     return false;
   }
 }
-function retryReliableOnlineState(force = false) {
+function retryReliableOnlineState() {
   if (!onlineConnectionReady() || state_ui_deck.p2p?.role !== "host" || !(state_ui_battle_state.game?.mode === "online" || state_ui_battle_state.game?.bossRaid?.online)) return;
-  const packet = state_ui_deck.p2p.__reliableStatePacket;
-  if (!packet) return;
-  if (Number(state_ui_deck.p2p.__reliableStateAck || 0) >= Number(packet.revision || 0)) return;
-  if (!force && Date.now() - Number(state_ui_deck.p2p.__reliableStateSentAt || 0) < 720) return;
   // Reliable retries are immutable: state/turn must stay paired with packet.revision.
-  state_ui_deck.p2p.__reliableStateSentAt = Date.now();
-  sendOnlinePacketSafe(packet);
+  resendOnlineState();
 }
 function chatTimeLabel(ts) {
   try {
@@ -475,5 +470,6 @@ function handleOnlineResiliencePacket(msg) {
     if (!incoming || !local || incoming !== local || revision <= 0 || !latest || revision > latest) return false;
     state_ui_deck.p2p.visualDelivery?.acknowledge(msg.visualAckIds);
     state_ui_deck.p2p.__reliableStateAck = Math.max(Number(state_ui_deck.p2p.__reliableStateAck || 0), revision);
+    stateArrived(revision);
   }
 }

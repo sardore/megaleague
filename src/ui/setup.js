@@ -439,14 +439,17 @@ export function renderBattleBoard() {
       isLocal = t === localSide,
       pre = displaySideFor(state_ui_battle_state.game, t),
       displayTeam = isLocal ? "P" : "A";
-    repaint(state_ui_battle_state.$(`#${pre}Slots`), tm.field.map((u, i) => `<div class="slot" data-slotteam="${t}" data-slotindex="${i}">${tm.traps[i] ? '<span class="trap">⚡ 전기태클</span>' : ""}${unitHTML(u, t, i, false, displayTeam)}</div>`).join(""));
+    repaint(state_ui_battle_state.$(`#${pre}Slots`), tm.field.map((u, i) => `<div class="slot" data-slotteam="${t}" data-slotindex="${i}">${tm.traps[i] ? '<span class="trap">⚡ 전기태클</span>' : ""}${unitHTML(u, t, i, false, displayTeam)}</div>`));
     if (t !== localSide) {
       let known = tm.bench.filter(u => u && !u.dead && state_ui_battle_state.game.revealed[t].includes(u.uid)),
         hidden = tm.bench.filter(u => u && !u.dead && !state_ui_battle_state.game.revealed[t].includes(u.uid)).length,
         parts = known.map((u, i) => unitHTML(u, t, i, true, "A"));
       if (hidden) parts.push(`<div class="unknown-bench"><b>정체불명 후열</b><span>남은 카드 ${hidden}장</span></div>`);
-      repaint(state_ui_battle_state.$(`#${pre}Bench`), parts.join("") || '<span class="muted">후열 없음</span>');
-    } else repaint(state_ui_battle_state.$(`#${pre}Bench`), tm.bench.map((u, i) => unitHTML(u, t, i, true, "P")).join("") || '<span class="muted">후열 없음</span>');
+      repaint(state_ui_battle_state.$(`#${pre}Bench`), parts.some(Boolean) ? parts : ['<span class="muted">후열 없음</span>']);
+    } else {
+      const bench = tm.bench.map((u, i) => unitHTML(u, t, i, true, "P"));
+      repaint(state_ui_battle_state.$(`#${pre}Bench`), bench.some(Boolean) ? bench : ['<span class="muted">후열 없음</span>']);
+    }
     state_ui_battle_state.$(`#${pre}Alive`).textContent = `생존 ${aliveUnits(tm).length}/${state_ui_deck.LeagueFormatOwner.deckSize(state_ui_battle_state.game.league)} · 교체 ${tm.switchUses || 0}/3`;
   }
   let turns = [];

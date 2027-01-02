@@ -673,7 +673,7 @@ export function renderSummonZones() {
       const slots = side.querySelector('.slots');
       slots?.insertAdjacentElement('afterend', zone);
     }
-    if (zone) repaint(zone, `<div class="summon-zone-title">소환물 ${list.length}/2</div><div class="summon-list">${list.map(u => summonPanelHTML(state_ui_battle_state.game, t, u)).join('')}</div>`);
+    if (zone) repaint(zone, [`<div class="summon-zone-title">소환물 ${list.length}/2</div>`, `<div class="summon-list">${list.map(u => summonPanelHTML(state_ui_battle_state.game, t, u)).join('')}</div>`]);
   }
   if (state_ui_battle_state.pendingSkill) for (const tar of state_ui_battle_state.pendingSkill.targets || []) {
     const uid = tar?.uid ? CSS.escape(String(tar.uid)) : "";

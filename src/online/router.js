@@ -74,7 +74,7 @@ export function initializeOnlineRouter() {
           return true;
         case "session.peer-reconnected":
           {
-            session.peerAway = false;
+            session.peerAway = session.peerHidden = false;
             sessionRuntime.projectStatus();
             if (state_ui_deck.p2p) {
               state_ui_deck.p2p.connected = true;
@@ -114,8 +114,10 @@ export function initializeOnlineRouter() {
             return true;
           }
           if (!session.routesReady && !bypassAdmission) {
-            const allowed = new Set(["lobbyMutationR2", "lobbyEnvelopeR2", "lobbyStateRequestR2", "rules", "bossLobbyState", "state", "authoritativeState", "stateRequest", "syncProbe", "commandAck", "start", "startAckR1", "startRequestR1", "startCommittedR1", "startCommittedAckR1", "startAbortR1", "emote", "emoteAckR1"]);
+            const allowed = new Set(["lobbyMutationR2", "lobbyEnvelopeR2", "lobbyStateRequestR2", "rules", "bossLobbyState", "state", "authoritativeState", "stateRequest", "syncProbe", "commandAck", "start", "startAckR1", "startRequestR1", "startCommittedR1", "startCommittedAckR1", "startAbortR1", "emote", "emoteAckR1", "presence"]);
             if (!allowed.has(String(packet.payload?.type || ""))) {
+              // 자리를 비운 사이 온 상대의 행동은 돌아와서 처리한다. 버리면 상대가 다시 보낼 때까지 판이 멎는다
+              if (packet.payload?.type === "actionRequest") session.heldAction = packet.payload;
               sessionRuntime.counters.staleCallbackDropCount++;
               session.scope?.record?.("application-route-closed-drop", {
                 payloadType: packet.payload?.type || null,

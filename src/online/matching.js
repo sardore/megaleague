@@ -1,3 +1,4 @@
+import { startTurnKeeper } from "./turn-keeper.js";
 import { sessionRuntime } from "./session-model.js";
 import { failSession, beginSession } from "./cleanup.js";
 import { state_ui_deck } from "../ui/deck.js";
@@ -210,6 +211,7 @@ export function activateOnlineApplicationRoutes(session, phase, reason = "applic
   if (normalizedPhase === "IN_BATTLE") {
     systems.OnlineReliableStateEngine?.start?.();
     state_online_commands.OnlineActionAdmissionOwner.startProbe();
+    session.turnKeeper ||= startTurnKeeper(session.scope);
   }
   if (normalizedPhase === "LOBBY" && session.role === "host" && !session.rulesPublished) {
     state_ui_deck.p2p.rules = state_ui_deck.p2p.rules || onlineRulesPayload();

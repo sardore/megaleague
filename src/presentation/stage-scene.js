@@ -3,7 +3,7 @@
 import { TAU, P, usePalette, random, mix, fill, ramp, alpha, footing, beams, floor, grass } from './stage-brush.js';
 import { hasPlace, paintPlace } from './stage-places.js';
 import { onReturn } from './redraw.js';
-let stage, observer, waiting = 0, painted = '';
+let stage, observer, waiting = 0, painted = '', motions = null;
 
 export function syncStageScene() {
   const arena = document.querySelector('#game .arena'), enemy = document.getElementById('aiSlots'), ally = document.getElementById('playerSlots');
@@ -14,6 +14,7 @@ export function syncStageScene() {
     stage.setAttribute('aria-hidden', 'true');
     stage.innerHTML = '<canvas data-layer="sky"></canvas><i class="rays"></i><canvas data-layer="clouds"></canvas><canvas data-layer="front"></canvas><i class="shade"></i><canvas data-layer="beams"></canvas><canvas data-layer="cloth"></canvas><canvas data-layer="grass"></canvas><div class="dust">' + '<i></i>'.repeat(9) + '</div>';
     setInterval(breatheStage, 66);
+    for (const change of ['animationstart', 'animationcancel']) stage.addEventListener(change, () => { motions = null; });
     observer = new ResizeObserver(paintStage);
     [arena, enemy, ally].forEach(el => observer.observe(el));
     // 하단 고정 행동창이 차지한 만큼만 아래를 비운다. 고정 여백은 빈 스크롤을 만든다.
@@ -28,9 +29,10 @@ export function syncStageScene() {
 /** 배경은 느리게 움직여 초당 15번이면 충분하다. 층들을 한 박자에 옮겨, 배경 때문에 화면을 60번씩 합성하지 않게 한다 */
 function breatheStage() {
   if (document.hidden || !stage.offsetParent) return;
+  // 모션을 세는 일은 화면 전체의 스타일을 다시 셈하게 해서 비싸다. 새로 생기거나 그친 모션이 있을 때만 센다
+  motions ||= stage.getAnimations({ subtree: true }).filter(motion => motion.effect.target !== stage);   // 지진 같은 전투 연출은 제 속도대로
   const now = performance.now();
-  for (const motion of stage.getAnimations({ subtree: true })) {
-    if (motion.effect.target === stage) continue;   // 지진 같은 전투 연출은 제 속도대로
+  for (const motion of motions) {
     if (motion.playState !== 'paused') motion.pause();
     motion.currentTime = now;
   }

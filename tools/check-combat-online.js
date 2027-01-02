@@ -92,7 +92,8 @@ try {
       p.snapshots.sendAuthoritativeOnlineState([{type:'skillFx',uid:'u0',targetUid:'u4',skillName:'물총세례',kind:'water'}]);
       return p.deck.p2p.__reliableStatePacket;
     });
-    assert.equal(result.visuals.length, 1);
+    assert.equal(result.visualBatches.length, 1);
+    assert.equal(result.visualBatches[0].visuals.length, 1);
     assert.ok(result.visualPacketId);
   });
   await check('long multi-hit visual batches are not silently truncated', async page => {
@@ -160,7 +161,7 @@ try {
       p.battle.visualEvents=[{type:'skillFx',uid:'u0',targetUid:'u4',kind:'projectile',skillName:'물총세례'}];
       p.afterAction();
       const packet=sent.find(m=>m.type==='authoritativeState');
-      return {count:packet?.visuals?.length||0,revision:packet?.revision,before:revision,remaining:p.battle.visualEvents.length};
+      return {count:packet?.visualBatches?.flatMap(batch=>batch.visuals).length||0,revision:packet?.revision,before:revision,remaining:p.battle.visualEvents.length};
     });
     assert.equal(result.count,1); assert.equal(result.revision,result.before); assert.equal(result.remaining,0);
   });
@@ -275,6 +276,80 @@ try {
       return {actionId,pendingAfterStale,pending:p.commands.OnlineActionAdmissionOwner.hasPending(),busy:p.battle.busy};
     });
     assert.ok(result.actionId);assert.equal(result.pendingAfterStale,true);assert.equal(result.pending,false);assert.equal(result.busy,false);
+  });
+  await check('the state packet leaves the host-only event history behind', async page => {
+    const result = await page.evaluate(() => {
+      const p = probe, sent = p.setupHost(), g = p.battle.game;
+      for (let i = 0; i < 400; i++) g.eventLog.push({type:'DAMAGE',eventId:`e${i}`,amount:i,detail:'x'.repeat(200)});
+      g.eventLog.push({type:'BATTLE_ENDED',eventId:'end'});
+      p.snapshots.sendAuthoritativeOnlineState([]);
+      const packet = sent.find(m => m.type === 'authoritativeState');
+      return {types:JSON.parse(packet.state).eventLog.map(e=>e.type),size:packet.state.length,kept:g.eventLog.length};
+    });
+    assert.deepEqual(result.types, ['BATTLE_ENDED']);
+    assert.ok(result.size < 20000, `${result.size}`);
+    assert.ok(result.kept > 400);
+  });
+  await check('a repeated question is not answered again while the answer is on its way', async page => {
+    const sent = await page.evaluate(() => {
+      const p = probe, sent = p.setupHost(), g = p.battle.game;
+      const states = () => sent.filter(m => m.type === 'authoritativeState').length, ask = () => p.commands.OnlineActionAdmissionOwner.receive({type:'syncProbe',protocol:p.commands.ONLINE_TURN_SYNC_VERSION,mode:'PVP',matchId:'visual-test',turnSerial:-1,revision:0});
+      p.snapshots.sendAuthoritativeOnlineState([]);
+      const first = states(); ask(); ask(); ask();
+      const jammed = states();
+      p.sessionRuntime.activeSession.transport.activeBinding.id = 'new line';   // 연결이 바뀌면 그 전 것은 잃었을 수 있다
+      ask();
+      return [first, jammed, states()];
+    });
+    assert.deepEqual(sent, [1, 1, 2]);
+  });
+  await check('a clock turn is not confirmed to the guest before it really passes', async page => {
+    const result = await page.evaluate(async () => {
+      const p = probe, sent = p.setupHost(['timeora','hermit','wayli','hermit']), g = p.battle.game, owner = p.commands.OnlineActionAdmissionOwner;
+      const say = (type, more) => owner.receive({type,protocol:p.commands.ONLINE_TURN_SYNC_VERSION,mode:'PVP',matchId:'visual-test',actionId:'guest-action',...more});
+      const confirmed = () => sent.some(m => m.type === 'authoritativeState' && (m.ackActionId === 'guest-action' || m.actionResolution?.actionId === 'guest-action'));
+      g.turn = g.order.findIndex(([team, slot]) => team === 'A' && slot === 0);
+      g.teams.A.field[0].energy = ['W','B','R','W'].map(c => ({c,a:1}));
+      const before = g.turnSerial, until = Date.now() + 12000, skill = Megaleague.legalActions(g,'A',0).find(a => a.type === 'skill');
+      say('actionRequest', {expectedTurnSerial:before,expectedTurn:g.turn,team:'A',slot:0,action:{...skill,actionId:'guest-action'}});
+      const clock = !!g.pendingClockTurnAdvance;
+      let early = false;
+      while (g.turnSerial === before && Date.now() < until) { say('stateRequest'); early ||= confirmed(); await new Promise(r => setTimeout(r, 100)); }
+      await new Promise(r => setTimeout(r, 100));
+      return {clock,early,passed:g.turnSerial > before,confirmed:confirmed()};
+    });
+    assert.deepEqual(result, {clock:true,early:false,passed:true,confirmed:true});
+  });
+  await check('a reserved action that is refused still passes the turn', async page => {
+    const result = await page.evaluate(async () => {
+      const p = probe; p.setupHost(); const g = p.battle.game, before = g.turnSerial;
+      const execute = p.commands.OnlineActionAdmissionOwner;
+      g.teams.P.field[0].statuses.paralyze = 0;
+      g.teams.P.field[0].speedDelayTurns = 1;
+      const forced = Megaleague.legalActions(g,'P',0).map(a=>a.type);
+      p.commands.OnlineActionAdmissionOwner = {...execute,execute:(...a)=>a[4]?.admissionSource==='host-automatic'?false:execute.execute(...a)};
+      p.battle.onlineAutoCommandOwner = null; p.battle.busy = false;
+      p.scheduleAI();
+      const until = Date.now() + 5000;
+      while (g.turnSerial === before && Date.now() < until) await new Promise(r=>setTimeout(r,50));
+      return {forced,passed:g.turnSerial>before,owner:!!p.battle.onlineAutoCommandOwner,active:!!p.battle.onlineAutoCommandActive};
+    });
+    assert.ok(result.forced.length); assert.equal(result.passed, true); assert.equal(result.active, false);
+  });
+  await check('a turn nobody is going to advance is picked up again', async page => {
+    const result = await page.evaluate(() => {
+      const p = probe; p.setupHost(); const g = p.battle.game, now = Date.now(), seen = {};
+      seen.fine = p.keepTurn(now) || p.keepTurn(now + 9000);
+      p.battle.busy = true;   // 내 차례인데 잠긴 채 남은 버튼
+      g.networkRevision = 90; p.keepTurn(now + 10000);
+      seen.early = p.keepTurn(now + 12000); seen.buttons = p.keepTurn(now + 14000); seen.released = !p.battle.busy;
+      g.pendingClockTurnAdvance = {teamId:'P',slotIndex:0,actorEntityId:'u0',turnSerial:g.turnSerial};
+      g.networkRevision = 91; p.keepTurn(now + 20000);
+      seen.clockEarly = p.keepTurn(now + 35000); const before = g.turnSerial;
+      seen.clock = p.keepTurn(now + 41000); seen.advanced = g.turnSerial > before;
+      return seen;
+    });
+    assert.deepEqual(result, {fine:null,early:null,buttons:'buttons',released:true,clockEarly:null,clock:'clock',advanced:true});
   });
   await check('boss and regular aura providers share the stat and ignore path', async page => {
     const result=await page.evaluate(()=>{

@@ -6,6 +6,7 @@ import { state_runtime_config } from "../runtime/config.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { state_runtime_presentation } from "../runtime/presentation.js";
 import { state_ui_action_panel } from "../ui/action-panel.js";
+import { tellPresence } from "./presence.js";
 import { clearMatchReadyCommitWatchdog, resumePrecommitIntent } from "./matching.js";
 export function initializeOnlineLifecycle() {
   sessionRuntime.LifecycleCoordinator = Object.freeze({
@@ -15,6 +16,7 @@ export function initializeOnlineLifecycle() {
       if (!session.lifecycleBackgrounded) {
         session.lifecycleBackgrounded = true;
         session.lifecycleEpoch = Number(session.lifecycleEpoch || 0) + 1;
+        tellPresence(true);
       }
       session.hiddenAt ||= Date.now();
       session.backgroundReason = String(reason);

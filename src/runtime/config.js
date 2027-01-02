@@ -63,7 +63,6 @@ export function initializeRuntimeConfig() {
     protocolVersion: state_runtime_config.PROTOCOL_VERSION,
     maxEnergyDefault: 4,
     maxEventLog: 1200,
-    maxOnlineEventTail: 128,
     maxOnlineLogTail: 160,
     animationFallbackMs: 12000,
     networkSyncTimeoutMs: 12000,

@@ -4,6 +4,7 @@ import { state_online_lobby } from "./lobby.js";
 import { sendAuthoritativeOnlineState } from "./snapshots.js";
 import { state_runtime_config } from "../runtime/config.js";
 import { requestOnlineStartReplay } from "./start.js";
+import { tellPresence } from "./presence.js";
 import { state_online_commands } from "./commands.js";
 import { state_ui_battle_state } from "../ui/battle-state.js";
 import { activateOnlineApplicationRoutes } from "./matching.js";
@@ -131,6 +132,10 @@ export function initializeOnlineRestore() {
         routesReady: session.routesReady,
         canonicalRevision: Number(detail.canonicalRevision || tx.authoritativeRevision || 0)
       });
+      tellPresence(document.visibilityState === "hidden");
+      const held = session.heldAction;
+      session.heldAction = null;
+      if (held && phase === "IN_BATTLE") session.scope?.setTimeout?.(() => session.connection?._receive(held), 0, "restore-held-action", { phase: "IN_BATTLE" });
       if (session.routesReady && phase === "LOBBY" && state_ui_deck.p2p?.role === "host") state_online_lobby.LobbyEngine.onTransportReady("restore-host-complete");
       if (session.routesReady && phase === "IN_BATTLE") requestAuthoritativePhaseState(session, phase, "restore-peer-complete");
       if (session.routesReady && phase === "IN_BATTLE" && state_ui_deck.p2p?.role === "host" && !state_ui_battle_state.pendingSkill) session.scope?.setTimeout?.(() => scheduleAI(), 0, "restore-reschedule-host-turn", {
