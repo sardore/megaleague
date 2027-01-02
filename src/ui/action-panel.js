@@ -449,7 +449,7 @@ export function renderBaseActions(viewModel = null) {
     }
     box.appendChild(tile);
   }
-  const moves = acts.filter(a => ["gather", "switch", "dualPass"].includes(a.type));
+  const moves = acts.filter(a => ["gather", "switch", "dualPass", "turnPass"].includes(a.type));
   box.dataset.moves = moves.length;
   for (const a of moves) {
     const button = actionButton(box, a.label, () => {

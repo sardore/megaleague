@@ -334,7 +334,7 @@ export function legalActions(g, t, s) {
     if (!status(actor, "freeze") && !status(actor, "skillSeal")) {
       actions.push(...listCostVariantActions(g, t, s), ...listEnergyInteractionActions(g, t, s), ...listDeepSeaActions(g, t, s), ...listSummonSkillActions(g, t, s), ...listStrikeActions(g, t, s), ...listResonanceActions(g, t, s), ...listReactiveEnergyActions(g, t, s), ...listClockSkillActions(g, t, s), ...listMemoryActions(g, t, s), ...listRaidSkillActions(g, t, s));
     }
-    return actions.filter(a => {
+    const legal = actions.filter(a => {
       if (!battleActionConstraintsMet(g, t, s, a)) return false;
       if (!rosterActionAllowed(g, t, s, actor, a)) return false;
       if (status(actor, "freeze") && (a.type === "skill" || a.type === "switch")) return false;
@@ -343,6 +343,11 @@ export function legalActions(g, t, s) {
       const skill = skillOf(actor, a.skill);
       return !status(actor, "skillSeal") && !actor.skillSeals?.[a.skill] && skillRequirementsMet(actor, skill) && !(skillDefHasRuntimeKind(skill, "openingGuard") && actor.firstGuardUsesRemaining <= 0) && !(firstSkillByEffect(actor, "junglesVineWhip") && skillDefHasTag(skill, "summon") && summonLimitReached(g, t, actor));
     });
+    // 교체조차 불가능한 빈 목록은 기존 자동 넘기기에서 처리한다.
+    if (legal.length && legal.every(a => a.type === "switch")) {
+      legal.unshift({ type: "turnPass", label: "턴 넘기기" });
+    }
+    return legal;
   } finally {
     state_engine_actions.timeTraitGame = previous;
   }

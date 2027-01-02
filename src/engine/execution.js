@@ -219,7 +219,10 @@ export function executeCoreBase(g, t, s, a, {
   }
   let usedSkill = false,
     switched = false;
-  if (a.type === "dualPass") {
+  if (a.type === "turnPass") {
+    u.lastAction = "pass";
+    log(g, `${u.name}: 턴을 넘김.`, "turn");
+  } else if (a.type === "dualPass") {
     u.lastAction = "pass";
     log(g, `${u.name}: ${a.actor === "rider" ? "기수" : "빙마"} 행동을 넘김.`);
   } else if (a.type === "gather") {

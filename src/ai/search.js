@@ -81,7 +81,7 @@ export function actionHeuristicBase(g, t, s, a) {
     let k = u.scheduledAction?.kind;
     return k === "bloom" ? 260 : k === "rubyFollow" ? 150 : 120;
   }
-  if (a.type === "dualPass") return -8;
+  if (a.type === "dualPass" || a.type === "turnPass") return -8;
   if (a.type === "switch") {
     let x = g.teams[t].bench[a.bench],
       trap = g.teams[t].traps[s];
@@ -221,7 +221,7 @@ export function megaTacticalAdjustment(g, t, s, a) {
       sc += Math.min(170, mean * 0.7) + (mean >= bloom.hp + bloom.shield ? 180 : 0);
     }
     if (actionSkillHasRuntimeKind(a, "openingGuard")) sc += 105;
-    if (a.type === "gather" || a.type === "dualPass") sc -= avoided * 0.65;
+    if (a.type === "gather" || a.type === "dualPass" || a.type === "turnPass") sc -= avoided * 0.65;
   }
   if (a.type === "switch" && sequenceThreatening(g, t, u)) sc += 145;
   if (a.type === "switch") {
@@ -601,6 +601,7 @@ export function aiReason(g, t, s, a) {
   if (a.type === "deploy") return `공개된 슬롯 함정과 역할 기대값을 비교해 자기 후열 카드를 출전시켰다.`;
   if (a.type === "scheduled" || a.type === "sequence") return `예약된 공격을 자동 실행했다.`;
   if (a.type === "dualPass") return `다음 복합 행동의 에너지를 보존했다.`;
+  if (a.type === "turnPass") return `교체하지 않고 턴을 넘겼다.`;
   if (a.type === "switch") return cardHasCapability(u, "dualActor") && activeIruma(g, other(t)) ? `상대 이루마가 냉동을 즉시 치료하므로 빙마기수를 교체했다.` : `${u.name}의 생존·교체 코스트·남은 교체 횟수를 비교해 교체했다.`;
   if (a.type === "gather") return `${u.name}의 실제 기술 완성에 도움이 되는 에너지를 준비했다.`;
   let sk = skillOf(u, a.skill);
