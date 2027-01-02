@@ -263,7 +263,7 @@ toxious.1
 {D:140}
 [다른 적] {D:70} {burn:4}
 toxious.2
-{D:100}
+{D:90}
 abigate.t
 = 다운 프레셔
 상대가 독으로 더 내는 코스트 ? {any} → {B}

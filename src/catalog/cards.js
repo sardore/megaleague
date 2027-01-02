@@ -513,7 +513,7 @@ export function initializeCatalogCards() {
     }
   }), state_catalog_cards.S("groundZero", "그라운드제로", "RRR", "140D. 다른 적에게 70D, 화상 4턴.", "enemy", [{
     type: "groundZero"
-  }], ["damage", "status"]), state_catalog_cards.S("dustWave", "더스트웨이브", "WWorBB", "120D.", "enemy", [{
+  }], ["damage", "status"]), state_catalog_cards.S("dustWave", "더스트웨이브", "WWorBB", "90D.", "enemy", [{
     type: "dustWave"
   }], ["damage"])], {
     grade: "4☆",

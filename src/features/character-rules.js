@@ -404,7 +404,7 @@ export function applyDeepSeaEffect(g, actor, target, e, skill, ctx) {
     return main + splash;
   }
   if (e.type === "dustWave") {
-    const dealt = deepTrioDamageSkill(g, actor, target, 120, skill, ctx.sim);
+    const dealt = deepTrioDamageSkill(g, actor, target, 90, skill, ctx.sim);
     queueVisual(g, {
       type: "deepTrioFx",
       skill: skillIdByEffectGlobal("dustWave"),
