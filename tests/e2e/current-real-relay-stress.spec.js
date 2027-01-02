@@ -281,8 +281,9 @@ test('scheduled-action identity survives repeated background restore without dup
     await startBattle(host.page, guest.page);
     await Promise.all([waitBattleReady(host.page), waitBattleReady(guest.page)]);
     const scheduled = await host.page.evaluate(() => {
-      const units = [...(window.Megaleague.game?.teams?.P?.field || []), ...(window.Megaleague.game?.teams?.P?.bench || [])].filter(Boolean);
-      const unit = units[0];
+      const game = window.Megaleague.game, [team, slot] = game.order[game.turn];
+      // 지금 차례인 캐릭터의 예약은 곧바로 실행되는 것이 맞다. 기다리는 예약은 차례가 아닌 캐릭터에게만 있다
+      const unit = game.teams.P.field.find((u, i) => u && !(team === 'P' && slot === i));
       if (!unit) throw new Error('HOST_TEAM_HAS_NO_UNIT_FOR_SCHEDULE_TEST');
       const action = window.Megaleague.registerScheduledAction(window.Megaleague.game, unit, {
         kind: 'bloom',
