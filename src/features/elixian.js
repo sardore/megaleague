@@ -378,8 +378,6 @@ export function renderAromaField() {
     installAromaLayer(document.querySelector(`.${goodDisplay}-side`), true);
     installAromaLayer(document.querySelector(`.${badDisplay}-side`), false);
     installArenaAromaEffect(goodDisplay);
-    const hint = state_ui_battle_state.$("#actionHint");
-    if (hint && !state_ui_battle_state.pendingSkill) hint.textContent = `아로마필드: ${state_ui_battle_state.game.fieldEffect.team === "P" ? "플레이어" : "AI"} 진영 회복 +10 · 상대 회복 -10 / 방어 -10`;
   }
   return;
 }

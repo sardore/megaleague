@@ -18,13 +18,13 @@ export const state_ui_cards = {
 };
 import { state_catalog_cards } from "../catalog/cards.js";
 import { eclipseBlocks, findUnit, teamOf } from "../engine/combat.js";
-import { allEnergy, energyStore } from "../engine/energy.js";
+import { allEnergy, energyStore, transformedSkillReq } from "../engine/energy.js";
 import { negEnergy, negEnergyAttackPenalty } from "../engine/neg-energy.js";
 import { fillFreezeActive, statusDescription, statusLabel } from "../engine/status-rules.js";
 import { card, cardDefinition, cardHasCapability, isTargetMagnet, skillDefHasEffect, state_engine_entities } from "../engine/entities.js";
 import { zombieCaveAffixBadge, zombieCaveBadge, zombieCaveSlotInfo, zombieCaveDoorInfo } from "../features/zombie-cave.js";
 import { elixianHpProtection, totalHpProtection } from "../features/elixian.js";
-import { shieldLayerHTML } from "../features/foxious.js";
+import { foxSingleCost, shieldLayerHTML } from "../features/foxious.js";
 import { timeClockCardHTMLState, timeClockMiniHTML } from "../features/timeora.js";
 import { combatInt, costPipsHTML, effectsHTML, energyAmountText, storeHTML, state_ui_battle_state } from "./battle-state.js";
 export function initializeUiCards() {
@@ -464,9 +464,14 @@ export function gradeTierClass(c, effectiveCard) {
   return tier >= 3 ? `grade-t${Math.round(tier * 10)}` : "";
 }
 /* 싱글 리그는 필드가 1칸이라 남는 가로 공간에 이 캐릭터의 기술 목록을 미리 보여 준다. */
-function duelSkillListHTML(effectiveCard, bench) {
+function duelSkillListHTML(effectiveCard, bench, u, team) {
   if (bench || state_ui_battle_state.game?.league !== "duel" || !effectiveCard?.skills?.length) return "";
-  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(sk.cost)}</span><div class="tiny">${noteHTML(sk.description || "", { mini: true })}</div></div>`).join("")}</div>`;
+  const cost = sk => {
+    const convert = value => transformedSkillReq(state_ui_battle_state.game, team, u, value).text;
+    if (sk.id === "foxStrike") return convert(foxSingleCost(u)) + " or " + convert("**");
+    return convert(sk.cost) + (sk.cost.match(/[+-]$/)?.[0] || "");
+  };
+  return `<div class="unit-skill-list">${effectiveCard.skills.map(sk => `<div class="skill-line"><span class="skill-heading"><b>${sk.name}</b>${costPipsHTML(cost(sk))}</span><div class="tiny">${noteHTML(sk.description || "", { mini: true })}</div></div>`).join("")}</div>`;
 }
 /* 죽은 유닛 카드는 사망을 일으킨 행동의 연출(기술·피해 표시)이 끝날 때까지 화면에 남겨 두고 서서히 사라지게 한다.
    연출은 카드 DOM에서 시전자·대상 위치를 찾으므로, 사망 즉시 카드를 지우면 치명타 기술 연출이 통째로 사라진다.
@@ -541,7 +546,7 @@ export function unitHTML(u, team, slot, bench = false, displayTeam = team) {
   const stageClass = bossRedRole ? "unit-stage boss-red-live-stage" : "unit-stage";
   const nameplate = `<div class="unit-nameplate">${effectiveCard.displayName}</div>`,
     grade = `<i class="unit-grade">${String(effectiveCard.rarity || c.grade).replace("☆", "★")}</i>`;
-  return `<div class="card battle-unit-card ${bench ? "bench-card" : "field-card"} ${displayTeam === "P" ? "player" : "ai"} ${effectiveCard.rarity !== "2☆" ? "mega-card" : ""} ${u.dead ? "" : gradeTierClass(c, effectiveCard)} ${redClass} ${magnetClass} ${effectiveCard.visualModifiers.glowClass} ${unitInvulnerabilityState(u) ? "invulnerable-active" : ""} ${u.scheduledAction?.kind === "bloom" ? "cc-immune-active" : ""} ${u.dead ? "dead death-fade" : ""} ${u.zombified ? "zombified" : ""} ${u.mirage ? "mirage" : ""} ${clockCard.className}"${cardStyle ? ` style="${cardStyle}"` : ""} data-info-card="unit" data-info-surface="battle-card" data-card-id="${effectiveCard.effectiveCharacterId}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" data-zone="${bench ? "bench" : "field"}" data-team="${team}" data-slot="${slot}" data-uid="${u.uid}" data-entity-id="${u.uid}"${bossRedRole ? ' data-boss-red-timeora="true"' : ""}><div class="character-effect-popup-layer"></div>${undeadAuraHTML(u)}${bench ? unitBarsHTML(u) : `<div class="unit-plate">${grade}${nameplate}${unitBarsHTML(u)}</div>`}<div class="${stageClass}">${bench ? pictogramHTML("small", effectiveCard.effectiveCharacterId) : `<div class="unit-actor">${pictogramHTML("default", effectiveCard.effectiveCharacterId)}</div>`}${unitEffectBadgesHTML(u)}${bench ? nameplate : ""}</div>${duelSkillListHTML(effectiveCard, bench)}</div>`;
+  return `<div class="card battle-unit-card ${bench ? "bench-card" : "field-card"} ${displayTeam === "P" ? "player" : "ai"} ${effectiveCard.rarity !== "2☆" ? "mega-card" : ""} ${u.dead ? "" : gradeTierClass(c, effectiveCard)} ${redClass} ${magnetClass} ${effectiveCard.visualModifiers.glowClass} ${unitInvulnerabilityState(u) ? "invulnerable-active" : ""} ${u.scheduledAction?.kind === "bloom" ? "cc-immune-active" : ""} ${u.dead ? "dead death-fade" : ""} ${u.zombified ? "zombified" : ""} ${u.mirage ? "mirage" : ""} ${clockCard.className}"${cardStyle ? ` style="${cardStyle}"` : ""} data-info-card="unit" data-info-surface="battle-card" data-card-id="${effectiveCard.effectiveCharacterId}" data-effective-character-id="${effectiveCard.effectiveCharacterId}" data-effective-plus-star="${effectiveCard.plusStar}" data-effective-deck-slot="${effectiveCard.exactDeckSlot || ""}" data-zone="${bench ? "bench" : "field"}" data-team="${team}" data-slot="${slot}" data-uid="${u.uid}" data-entity-id="${u.uid}"${bossRedRole ? ' data-boss-red-timeora="true"' : ""}><div class="character-effect-popup-layer"></div>${undeadAuraHTML(u)}${bench ? unitBarsHTML(u) : `<div class="unit-plate">${grade}${nameplate}${unitBarsHTML(u)}</div>`}<div class="${stageClass}">${bench ? pictogramHTML("small", effectiveCard.effectiveCharacterId) : `<div class="unit-actor">${pictogramHTML("default", effectiveCard.effectiveCharacterId)}</div>`}${unitEffectBadgesHTML(u)}${bench ? nameplate : ""}</div>${duelSkillListHTML(effectiveCard, bench, u, team)}</div>`;
 }
 export function safeCssValue(value) {
   const raw = String(value ?? "");

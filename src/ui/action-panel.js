@@ -25,7 +25,7 @@ import { clearForecast, showForecast } from "./damage-forecast.js";
 import { skillPressed } from "./skill-feedback.js";
 import { skillTile } from "./skill-tile.js";
 import { state_ui_results } from "./results.js";
-import { state_ui_setup } from "./setup.js";
+import { localTeamFor, state_ui_setup } from "./setup.js";
 import { actionPanelSurfaceContext, chooseOrExecute } from "./targeting.js";
 export function initializeUiActionPanel() {
   state_ui_action_panel.ActionPanelViewModelOwner = Object.freeze({
@@ -63,6 +63,8 @@ export function initializeUiActionPanel() {
         canonicalRevision,
         authoritativeDigest,
         turnSerial: Number(g?.turnSerial || 0),
+        fieldType: g?.fieldEffect?.type,
+        fieldTeam: g?.fieldEffect?.team,
         surfaceKind: surface.kind,
         surfaceSignature,
         currentActorUid: inputProjection.currentActorUid || null,
@@ -349,6 +351,16 @@ export function initializeUiActionPanel() {
     });
   })();
 }
+function fieldHint(g) {
+  const field = g.fieldEffect;
+  if (!field) return "";
+  const mine = field.team === localTeamFor(g);
+  if (field.type === "grand") return `그랜드필드 · ${mine ? "내 진영" : "상대 진영"}`;
+  if (field.type === "aroma") return mine
+    ? "아로마필드 · 내 진영 회복 +10 · 상대 회복/방어 -10"
+    : "아로마필드 · 상대 진영 회복 +10 · 내 회복/방어 -10";
+  return "";
+}
 export function renderBaseActions(viewModel = null) {
   const panelView = viewModel || state_ui_action_panel.ActionPanelViewModelOwner.build(state_ui_battle_state.game);
   let box = state_ui_battle_state.$("#actionButtons"),
@@ -359,7 +371,7 @@ export function renderBaseActions(viewModel = null) {
   box.innerHTML = "";
   let dual = cardHasCapability(u, "dualActor") && state_ui_battle_state.game.dualActorController?.uid === u.uid ? ` · ${state_ui_battle_state.game.dualActorController.actor === "beast" ? "빙마 행동" : "기수 행동"}` : "";
   state_ui_battle_state.$("#actionTitle").textContent = state_ui_battle_state.game.winner ? "전투 종료" : state_ui_battle_state.busy ? state_ui_battle_state.game?.mode === "online" ? state_ui_battle_state.onlineAutoCommandActive ? "예약 행동 처리 중…" : state_online_commands.OnlineActionAdmissionOwner.hasPending() ? "행동 동기화 중…" : "온라인 처리 중…" : "AI 계산 중…" : inputProjection.ownsCurrentActor ? u && !u.dead ? `${u.name}${dual}` : `슬롯 ${s + 1} 출전` : state_ui_battle_state.game.mode === "online" ? "상대 행동 대기 중…" : "자동 진행 중";
-  state_ui_battle_state.$("#actionHint").textContent = state_ui_battle_state.pendingSkill ? "유효한 대상을 선택하세요." : state_ui_battle_state.game.fieldEffect?.type === "grand" ? `그랜드필드: ${state_ui_battle_state.game.fieldEffect.team === "P" ? "플레이어" : "AI"} 진영 소유` : "";
+  state_ui_battle_state.$("#actionHint").textContent = state_ui_battle_state.pendingSkill ? "유효한 대상을 선택하세요." : fieldHint(state_ui_battle_state.game);
   if (state_ui_battle_state.game.winner) {
     box.innerHTML = '<button id="sameRestart" data-action-panel-meta="terminal">같은 조건으로 재시작</button><button data-nav="home" data-action-panel-meta="terminal">메인 메뉴</button>';
     state_ui_battle_state.$("#sameRestart").onclick = () => startBattle(state_ui_battle_state.game.seed);
